@@ -1,10 +1,20 @@
-# Assemble l'app en un seul fichier : dist/index.html
-import pathlib
+# Assemble l'app : dist/index.html (un seul fichier) + les fichiers de l'app installable (web/)
+import hashlib, pathlib, shutil
 root = pathlib.Path(__file__).parent
 logic = (root / 'src/scan_logic.js').read_text(encoding='utf-8')
 seed = (root / 'src/seed_empty.json').read_text(encoding='utf-8').replace('</', '<\\/')
 tpl = (root / 'src/app_template.html').read_text(encoding='utf-8')
 out = tpl.replace('__SCAN_LOGIC__', logic).replace('__SEED__', seed)
-(root / 'dist').mkdir(exist_ok=True)
-(root / 'dist/index.html').write_text(out, encoding='utf-8')
-print('dist/index.html :', len(out), 'octets')
+dist = root / 'dist'
+if dist.exists():
+    shutil.rmtree(dist)
+shutil.copytree(root / 'web', dist)
+(dist / 'index.html').write_text(out, encoding='utf-8')
+# la version du service worker change dès qu'un fichier de l'app change
+h = hashlib.sha256()
+for f in sorted(p for p in dist.rglob('*') if p.is_file() and p.name != 'sw.js'):
+    h.update(f.relative_to(dist).as_posix().encode()); h.update(f.read_bytes())
+version = h.hexdigest()[:12]
+sw = dist / 'sw.js'
+sw.write_text(sw.read_text(encoding='utf-8').replace('__VERSION__', version), encoding='utf-8')
+print('dist/index.html :', len(out), 'octets · version', version)

@@ -7,7 +7,8 @@ Le plan complet est dans le document « Lost in Frames · plan de développement
 - `src/app_template.html` : toute l'interface et la logique (HTML + CSS + JavaScript, sans framework).
 - `src/scan_logic.js` : analyse des noms de fichiers et assemblage du catalogue (identifiants des films, séries, épisodes).
 - `src/seed_empty.json` : catalogue de départ vide.
-- `build.py` : `python3 build.py` produit `dist/index.html` (un seul fichier autonome).
+- `web/` : fichiers de l'app installable (manifeste, service worker `sw.js`, icônes provisoires).
+- `build.py` : `python3 build.py` produit `dist/` : `index.html` (un seul fichier autonome) + le contenu de `web/`, avec une version de service worker recalculée à chaque changement.
 
 ## À savoir avant de toucher au code
 - `__SCAN_LOGIC__` et `__SEED__` dans le gabarit sont remplacés par `build.py`.
@@ -16,7 +17,9 @@ Le plan complet est dans le document « Lost in Frames · plan de développement
 - `KNOWN_YEARS` (dans `scan_logic.js`) est vide dans le dépôt. Les années connues de Tito sont des données personnelles,
   livrées à part (`known_years_PRIVE.json`), à importer dans SON compte et à exposer via `globalThis.LIF_KNOWN_YEARS`
   **avant** tout scan. Sans elles, une centaine de ses films changent d'identifiant et perdent leurs coches.
-- Stockage actuel : localStorage (`mediatheque_*`) + IndexedDB `mediatheque` (handles, posters, cache). Voir le plan, section « L'existant ».
+- Stockage : les clés `mediatheque_*` passent par `KV` (même usage que localStorage), gardé dans IndexedDB `lostinframes`/`kv`.
+  Au premier lancement, les clés présentes dans localStorage sont copiées (jamais effacées). IndexedDB `mediatheque` (handles, posters, cache) est inchangé.
+  La page à partager générée pour les amis garde son propre localStorage.
 - Ne jamais committer : données, sauvegardes, `known_years_PRIVE.json`, captures avec de vrais titres.
 
 ## Branches et adresses
