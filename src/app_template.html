@@ -612,6 +612,8 @@
 <script>
 window.__LIF_MAIN = function(){
 "use strict";
+// années connues des films sans année dans le nom de fichier : donnée privée, gardée sur l'appareil, jamais dans le dépôt
+try{ globalThis.LIF_KNOWN_YEARS = JSON.parse(KV.getItem('lif_known_years') || 'null') || {}; }catch(e){ globalThis.LIF_KNOWN_YEARS = {}; }
 const SL = window.ScanLogic;
 const SEED = JSON.parse(document.getElementById('seed').textContent);
 const KEYS = {
@@ -1653,6 +1655,15 @@ function openSettings(){
         <ol class="set-steps" style="margin-top:6px;"><li>Copie cette adresse dans la barre d'adresse de Brave : <b>brave://flags/#file-system-access-api</b></li>
         <li>Mets le réglage « File System Access API » sur <b>Enabled</b>.</li>
         <li>Clique sur <b>Relaunch</b> en bas (Brave redémarre), puis reviens ici.</li></ol></div>`}
+    <h3 class="set-h">🚚 Importer depuis Ma Médiathèque</h3>
+    <div style="font-size:13px;line-height:1.6;">À faire une fois, sur l'ordinateur. Rien n'est modifié dans l'ancienne page ni dans son dossier : ils sont seulement lus.
+      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+        ${FS_API ? '<button class="btn small mm-folder">📁 Depuis son dossier de données</button>' : ''}
+        <button class="btn ghost small mm-file">📄 Depuis un fichier d'export</button>
+        <button class="btn ghost small mm-years">🗓 Années connues${Object.keys(globalThis.LIF_KNOWN_YEARS || {}).length ? ' (' + Object.keys(globalThis.LIF_KNOWN_YEARS).length + ' titres)' : ''}</button>
+        <button class="btn ghost small mm-recap">📊 Récapitulatif</button>
+      </div>
+      <div class="count" style="margin-top:4px;">Importe les années connues <b>avant</b> tout scan du disque : sans elles, une partie de tes films changent d'identifiant et perdent leurs coches.</div></div>
     <h3 class="set-h">💾 Sauvegarde et disque</h3>
     <div style="font-size:13px;line-height:1.6;">Exporter crée un fichier de sauvegarde de tes coches, notes et ajouts. Importer le recharge.
       <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
@@ -1678,6 +1689,10 @@ function openSettings(){
     if (e.target.closest('.dl-unreg')){ download('desinstaller-lecture-vlc.reg', regUninstaller()); return; }
     if (e.target.closest('.do-export')){ document.getElementById('exportBtn').click(); return; }
     if (e.target.closest('.do-import')){ ov.remove(); document.getElementById('importBtn').click(); return; }
+    if (e.target.closest('.mm-folder')){ ov.remove(); importFromMaMediatheque(); return; }
+    if (e.target.closest('.mm-file')){ ov.remove(); document.getElementById('importBtn').click(); return; }
+    if (e.target.closest('.mm-years')){ ov.remove(); importKnownYears(); return; }
+    if (e.target.closest('.mm-recap')){ ov.remove(); showRecap(); return; }
     if (e.target.closest('.do-folder')){ ov.remove(); document.getElementById('changeFolderBtn').click(); return; }
     if (e.target.closest('.mk-share')){
       try{ KV.setItem('mediatheque_share_name', ov.querySelector('.share-name').value.trim()); }catch(err){}
@@ -2089,6 +2104,86 @@ async function loadFromFolder(dir){
   lsSet(KEYS.tmdb, tmdb); lsSet(KEYS.tmdbTv, tmdbTv); lsSet(KEYS.tmdbMovie, tmdbMovie); lsSet(KEYS.tmdbColl, tmdbColl);
   reindex(); invalidateViews(); render();
   return true;
+}
+// ---------- Import depuis Ma Médiathèque (lecture seule de son dossier de données) ----------
+async function importFromMaMediatheque(){
+  let dir;
+  try{ dir = await window.showDirectoryPicker({id: 'mediatheque-import', mode: 'read'}); }
+  catch(e){ if (!e || e.name !== 'AbortError') toast("Impossible d'ouvrir ce dossier : " + (e && e.message), 7000); return; }
+  const c = await readJson(dir, 'coches.json');
+  if (!c){ alert("Je ne trouve pas coches.json dans ce dossier. Choisis le dossier de données de Ma Médiathèque (celui qui contient coches.json, catalogue.json, tmdb.json et affiches)."); return; }
+  if (!browserIsEmpty() && !confirm("Lost in Frames contient déjà des données sur cet appareil.\n\nOK : les remplacer par celles de Ma Médiathèque.\nAnnuler : ne rien changer.")) return;
+  // copie de l'état d'avant, au cas où (jamais d'écrasement sans copie)
+  try{ KV.setItem('lif_before_import_' + Date.now(), JSON.stringify({state, custom, overrides, addedAt})); }catch(e){}
+  if (!(await loadFromFolder(dir))){ alert("Ce dossier ne contient pas de données lisibles."); return; }
+  let posters = 0;
+  try{
+    const pd = await dir.getDirectoryHandle('affiches');
+    for await (const [name, h] of pd.entries()){
+      if (h.kind !== 'file') continue;
+      try{ await idbPut('posters', '/' + name, await h.getFile()); posters++; }catch(e){}
+    }
+  }catch(e){}
+  migrateLegacySeasonStates(); invalidateViews(); render();
+  showRecap({source: 'dossier « ' + dir.name + ' »', posters});
+}
+async function importKnownYears(){
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.addEventListener('change', () => {
+    const f = inp.files[0]; if (!f) return;
+    f.text().then(txt => {
+      let t;
+      try{ t = JSON.parse(txt); }catch(e){ alert("Ce fichier n'est pas un JSON lisible (" + e.message + ")."); return; }
+      if (!t || typeof t !== 'object' || Array.isArray(t)){ alert("Ce fichier n'a pas la bonne forme : il faut { \"titre\": \"année\", … }."); return; }
+      const clean = {};
+      for (const [k, v] of Object.entries(t)){ const y = parseInt(v, 10); if (k && y >= 1880 && y <= 2100) clean[String(k)] = y; }
+      const before = Object.keys(globalThis.LIF_KNOWN_YEARS || {}).length;
+      const merged = Object.assign({}, globalThis.LIF_KNOWN_YEARS || {}, clean);
+      KV.setItem('lif_known_years', JSON.stringify(merged));
+      globalThis.LIF_KNOWN_YEARS = merged;
+      toast(Object.keys(clean).length + ' années lues · ' + Object.keys(merged).length + ' titres connus en tout' + (before ? ' (avant : ' + before + ')' : '') + '.', 7000);
+    });
+  });
+  inp.click();
+}
+function recapCounts(){
+  const n = {films: 0, animeMovies: 0, shows: 0, catEpisodes: 0};
+  if (catalog){
+    n.films = (catalog.films || []).length; n.animeMovies = (catalog.animeMovies || []).length; n.shows = (catalog.shows || []).length;
+    for (const sh of catalog.shows || []) for (const g of sh.groups || []) n.catEpisodes += (g.episodes || []).length;
+  }
+  let titresVus = 0, episodesVus = 0, notes = 0, possedes = 0;
+  for (const [id, f] of Object.entries(state)){
+    if (!f) continue;
+    const ep = id.startsWith('e-') || id.startsWith('v-');
+    if (f.vu){ if (ep) episodesVus++; else titresVus++; }
+    if (f.note) notes++;
+    if (f.possede) possedes++;
+  }
+  return Object.assign(n, {coches: Object.keys(state).length, titresVus, episodesVus, notes, possedes,
+    ajouts: custom.length, envies: custom.filter(c => c.wish).length, corrections: Object.keys(overrides).length,
+    datesAjout: Object.keys(addedAt || {}).length, anneesConnues: Object.keys(globalThis.LIF_KNOWN_YEARS || {}).length,
+    fichesTmdb: Object.keys(tmdb).length});
+}
+function showRecap(info){
+  const r = recapCounts();
+  const rows = [['Films sur le disque', r.films], ['Films d\u2019animation sur le disque', r.animeMovies], ['Séries et animes sur le disque', r.shows], ['Épisodes sur le disque', r.catEpisodes],
+    ['Titres vus (films, séries…)', r.titresVus], ['Épisodes cochés vus', r.episodesVus], ['Notes', r.notes], ['Marqués « possédé »', r.possedes],
+    ['Titres ajoutés à la main', r.ajouts], ['dont envies', r.envies], ['Titres ou années corrigés', r.corrections], ['Dates d\u2019ajout connues', r.datesAjout],
+    ['Fiches TMDB', r.fichesTmdb], ['Années connues (privées)', r.anneesConnues]];
+  if (info && info.posters !== undefined) rows.push(['Affiches importées', info.posters]);
+  const ov = document.createElement('div');
+  ov.className = 'overlay'; ov.style.zIndex = 170;
+  ov.innerHTML = `<div class="modal" style="max-width:520px;">
+    <button class="close" title="Fermer">✕</button>
+    <h2>📊 Récapitulatif${info && info.source ? ' de l\u2019import' : ''}</h2>
+    ${info && info.source ? `<div class="count" style="margin-bottom:8px;">Importé depuis le ${esc(info.source)}, lu sans rien y modifier.</div>` : ''}
+    <table style="width:100%;border-collapse:collapse;font-size:14px;">${rows.map(([k, v]) => `<tr><td style="padding:5px 0;border-bottom:1px solid var(--border);">${esc(k)}</td><td style="padding:5px 0;border-bottom:1px solid var(--border);text-align:right;font-weight:700;">${Number(v).toLocaleString('fr-FR')}</td></tr>`).join('')}</table>
+    <div class="hint" style="margin-top:12px;">Pour vérifier : ouvre la page <b>Stats</b> ici et dans l\u2019ancienne Ma Médiathèque, elles doivent afficher les mêmes chiffres. Garde aussi ce récapitulatif sous la main pour la suite. Rien n\u2019est envoyé en ligne pour l\u2019instant.</div>
+  </div>`;
+  document.body.appendChild(ov);
+  ov.addEventListener('click', e => { if (e.target === ov || e.target.classList.contains('close')) ov.remove(); });
 }
 function browserIsEmpty(){ return !Object.keys(state).length && !KV.getItem(KEYS.catalog) && !Object.keys(tmdb).length; }
 async function connectDataDir(h, opts){
@@ -4139,6 +4234,7 @@ document.getElementById('importFile').addEventListener('change', e => {
       invalidateViews();
       render();
       toast('Import terminé : tes coches et ajouts ont été fusionnés.');
+      showRecap({source: 'fichier « ' + file.name + ' »'});
     }catch(err){ alert("Impossible de lire ce fichier (" + err.message + ")."); }
   };
   reader.readAsText(file);
