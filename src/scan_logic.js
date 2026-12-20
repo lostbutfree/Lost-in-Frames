@@ -329,9 +329,11 @@ function dedupeByTitle(items){
 
 // Années connues pour des fichiers sans année dans le nom : données PERSONNELLES de l'utilisateur,
 // fournies à l'exécution (jamais dans le dépôt). Elles entrent dans les identifiants : ne pas les perdre.
-const KNOWN_YEARS = (typeof globalThis !== 'undefined' && globalThis.LIF_KNOWN_YEARS) || {};
+// Lue à chaque scan (et non une seule fois au chargement) : Lost in Frames la charge depuis le stockage de l'appareil.
+function knownYearsTable(){ return (typeof globalThis !== 'undefined' && globalThis.LIF_KNOWN_YEARS) || {}; }
 
 function applyKnownYears(items){
+  const KNOWN_YEARS = knownYearsTable();
   for (const it of items){
     if (!it.year){
       const y = KNOWN_YEARS[norm(it.title)];
@@ -494,7 +496,8 @@ function reconcile(oldCat, newCat, isPrecious){
 const EXPORTS = {
   VIDEO_EXT, stripAccents, norm, slugify, makeUidFactory, cleanTitle, extractYear,
   parseEpisode, seasonNumberFromLabel, buildFilmsCatalog, buildShows, assembleCatalog,
-  dedupeByTitle, similarity, reconcile, flattenItems, KNOWN_YEARS
+  dedupeByTitle, similarity, reconcile, flattenItems,
+  get KNOWN_YEARS(){ return knownYearsTable(); }
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = EXPORTS;
 root.ScanLogic = EXPORTS;
