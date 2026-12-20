@@ -3,7 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Ma Médiathèque</title>
+<title>Lost in Frames</title>
+<meta name="theme-color" content="#0f1115">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
   :root{
     --bg:#0f1115; --bg2:#161922; --card:#1b1f2a; --card-hover:#222736;
@@ -510,7 +514,87 @@
 <script>__SCAN_LOGIC__</script>
 <script id="seed" type="application/json">__SEED__</script>
 <script>
+/* ---------- Lost in Frames : stockage sur l'appareil (IndexedDB) ----------
+   L'app lit et écrit ses réglages et ses coches via KV (même usage que localStorage),
+   mais tout est gardé dans IndexedDB (base « lostinframes », magasin « kv ») :
+   pas de limite de ~5 Mo, et le navigateur ne l'efface pas s'il a obtenu le stockage persistant.
+   Au premier lancement, les clés mediatheque_* déjà présentes dans localStorage sont COPIÉES
+   (jamais effacées : l'ancienne copie reste en place). */
 (function(){
+  "use strict";
+  const DB_NAME = 'lostinframes', STORE = 'kv';
+  const mem = new Map();
+  const pending = new Map();
+  let dbp = null, flushTimer = null;
+  function openDb(){
+    if (!dbp) dbp = new Promise((res, rej) => {
+      const r = indexedDB.open(DB_NAME, 1);
+      r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE); };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    return dbp;
+  }
+  function flush(){
+    flushTimer = null;
+    if (!pending.size) return Promise.resolve();
+    const batch = [...pending]; pending.clear();
+    return openDb().then(d => new Promise((res, rej) => {
+      const tx = d.transaction(STORE, 'readwrite'), os = tx.objectStore(STORE);
+      for (const [k, v] of batch){ if (v === null) os.delete(k); else os.put(v, k); }
+      tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+    })).catch(e => {
+      console.warn('stockage KV', e);
+      for (const [k, v] of batch) if (!pending.has(k)) pending.set(k, v);
+      schedule(1500);
+    });
+  }
+  function schedule(ms){ if (!flushTimer) flushTimer = setTimeout(flush, ms || 0); }
+  const KV = {
+    getItem(k){ k = String(k); return mem.has(k) ? mem.get(k) : null; },
+    setItem(k, v){ k = String(k); v = String(v); mem.set(k, v); pending.set(k, v); schedule(); },
+    removeItem(k){ k = String(k); mem.delete(k); pending.set(k, null); schedule(); },
+    key(i){ return [...mem.keys()][i] ?? null; },
+    get length(){ return mem.size; },
+    keys(){ return [...mem.keys()]; },
+    flush
+  };
+  window.KV = KV;
+  // ne rien perdre si l'app passe en arrière-plan ou se ferme juste après une coche
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+  window.addEventListener('pagehide', () => { flush(); });
+
+  async function load(){
+    const d = await openDb();
+    const all = await new Promise((res, rej) => {
+      const out = new Map(), tx = d.transaction(STORE, 'readonly');
+      const c = tx.objectStore(STORE).openCursor();
+      c.onsuccess = () => { const cur = c.result; if (cur){ out.set(cur.key, cur.value); cur.continue(); } else res(out); };
+      c.onerror = () => rej(c.error);
+    });
+    for (const [k, v] of all) mem.set(k, v);
+    if (!all.has('lif_kv_migrated')){
+      let n = 0;
+      try{
+        for (let i = 0; i < localStorage.length; i++){
+          const k = localStorage.key(i);
+          if (k && k.startsWith('mediatheque_') && !mem.has(k)){ const v = localStorage.getItem(k); mem.set(k, v); pending.set(k, v); n++; }
+        }
+      }catch(e){ console.warn('lecture localStorage', e); }
+      mem.set('lif_kv_migrated', new Date().toISOString()); pending.set('lif_kv_migrated', mem.get('lif_kv_migrated'));
+      await flush();
+      if (n) console.info('Lost in Frames : ' + n + ' clé(s) copiée(s) depuis localStorage vers IndexedDB (originaux conservés).');
+    }
+  }
+  window.KV_READY = load().catch(e => {
+    console.error('IndexedDB indisponible, repli en mémoire', e);
+  });
+  // demander au navigateur de ne pas effacer les données en cas de manque de place
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {});
+})();
+</script>
+<script>
+window.__LIF_MAIN = function(){
 "use strict";
 const SL = window.ScanLogic;
 const SEED = JSON.parse(document.getElementById('seed').textContent);
@@ -524,17 +608,17 @@ const IMG_BASE = 'https://image.tmdb.org/t/p/w342';
 const IMG_SMALL = 'https://image.tmdb.org/t/p/w154';
 const ICONS = {films: '🎬', series: '📺', animes: '🀄', animeMovies: '🎴', animeShows: '🀄'};
 
-function lsGet(k, def){ try{ const v = localStorage.getItem(k); return v == null ? def : JSON.parse(v); }catch(e){ return def; } }
+function lsGet(k, def){ try{ const v = KV.getItem(k); return v == null ? def : JSON.parse(v); }catch(e){ return def; } }
 const BIG_KEYS = new Set(['mediatheque_tmdb_v1', 'mediatheque_tmdb_tv_v1', 'mediatheque_tmdb_movie_v1', 'mediatheque_tmdb_coll_v1', 'mediatheque_discover_v1']);
 let bigInIdb = false;
 function lsSet(k, v){
   let ok = true;
   if (BIG_KEYS.has(k) && bigInIdb){
-    idbPut('cache', k, v).catch(e => { console.warn('stockage', e); try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e2){} });
+    idbPut('cache', k, v).catch(e => { console.warn('stockage', e); try{ KV.setItem(k, JSON.stringify(v)); }catch(e2){} });
     if (typeof scheduleDataSave === 'function') scheduleDataSave();
     return true;
   }
-  try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ console.warn('stockage', e); ok = false; }
+  try{ KV.setItem(k, JSON.stringify(v)); }catch(e){ console.warn('stockage', e); ok = false; }
   if (typeof scheduleDataSave === 'function') scheduleDataSave();
   return ok;
 }
@@ -563,7 +647,7 @@ let tmdbTv = lsGet(KEYS.tmdbTv, {});       // id série TMDB -> saisons + épiso
 let tmdbMovie = lsGet(KEYS.tmdbMovie, {}); // id film TMDB -> durée, saga, genres
 let tmdbColl = lsGet(KEYS.tmdbColl, {});   // id saga TMDB -> films de la saga
 let discover = lsGet(KEYS.discover, {});   // onglet Découvrir : recommandations, sorties, tendances
-try{ localStorage.removeItem('mediatheque_tmdb_eps_v1'); }catch(e){}
+try{ KV.removeItem('mediatheque_tmdb_eps_v1'); }catch(e){}
 const TODAY = new Date().toISOString().slice(0, 10);
 let catalog = lsGet(KEYS.catalog, null);
 // date à laquelle chaque fichier est apparu sur le disque (au scan) ; « nouveau » pendant 30 jours ou jusqu'à « Vu »
@@ -649,7 +733,7 @@ async function idbPut(store, key, val){
   });
 }
 
-// Les infos TMDB vivent dans IndexedDB ; on y déplace une fois ce qui était encore dans localStorage
+// Les infos TMDB vivent dans IndexedDB ; on y déplace une fois ce qui était encore dans KV
 async function loadCaches(){
   try{
     const vals = {};
@@ -661,7 +745,7 @@ async function loadCaches(){
       }
       vals[k] = v || {};
     }
-    for (const k of BIG_KEYS) try{ localStorage.removeItem(k); }catch(e){}
+    for (const k of BIG_KEYS) try{ KV.removeItem(k); }catch(e){}
     tmdb = vals[KEYS.tmdb]; tmdbTv = vals[KEYS.tmdbTv]; tmdbMovie = vals[KEYS.tmdbMovie]; tmdbColl = vals[KEYS.tmdbColl]; discover = vals[KEYS.discover];
     bigInIdb = true;
   }catch(e){ console.warn('IndexedDB indisponible, on reste sur le stockage simple', e); }
@@ -1015,8 +1099,8 @@ function showCard(sh){
   </div>`;
 }
 
-let sortMode = localStorage.getItem('mediatheque_sortmode') || 'dossiers';
-let sortOrder = localStorage.getItem('mediatheque_sortorder') || 'alpha';
+let sortMode = KV.getItem('mediatheque_sortmode') || 'dossiers';
+let sortOrder = KV.getItem('mediatheque_sortorder') || 'alpha';
 function orderBy(title, year, note, added){
   const t = (a, b) => title(a).localeCompare(title(b), 'fr', {numeric: true});
   if (sortOrder === 'ajout' && added) return (a, b) => (added(b) || 0) - (added(a) || 0) || t(a, b);
@@ -1302,7 +1386,7 @@ function render(){
   hydratePosters(content);
   window.scrollTo(0, scrollY);
   renderStats();
-  const ls = localStorage.getItem(KEYS.lastScan);
+  const ls = KV.getItem(KEYS.lastScan);
   if (!scanning && !syncing) setStatus(ls ? 'Dernière mise à jour : ' + new Date(ls).toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'}) : 'Jamais mis à jour depuis le disque');
 }
 function setStatus(t){ document.getElementById('scanStatus').textContent = t; }
@@ -1480,7 +1564,7 @@ function onShowPanelClick(e){
 }
 
 // ---------- Lecture dans VLC ----------
-function rootPath(){ return localStorage.getItem(KEYS.rootPath) || ''; }
+function rootPath(){ return KV.getItem(KEYS.rootPath) || ''; }
 function encodeForVlc(str){ return Array.from(new TextEncoder().encode(str)).map(b => /[A-Za-z0-9]/.test(String.fromCharCode(b)) ? String.fromCharCode(b) : '%' + b.toString(16).toUpperCase().padStart(2, '0')).join(''); }
 function playHref(relPath){
   if (!relPath) return null;
@@ -1543,7 +1627,7 @@ function openSettings(){
     </ol>
     <h3 class="set-h">📁 Dossier de données</h3>
     ${FS_API ? `<div style="font-size:13px;line-height:1.6;">
-        ${dataDir ? `Connecté : <b>${esc(dataDir.name)}</b>${localStorage.getItem('mediatheque_lastdatasave') ? ' · dernière sauvegarde le ' + esc(new Date(+localStorage.getItem('mediatheque_lastdatasave')).toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'})) : ''}`
+        ${dataDir ? `Connecté : <b>${esc(dataDir.name)}</b>${KV.getItem('mediatheque_lastdatasave') ? ' · dernière sauvegarde le ' + esc(new Date(+KV.getItem('mediatheque_lastdatasave')).toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'})) : ''}`
           : "Pas encore choisi. Toutes tes données (coches, catalogue, infos TMDB, affiches) y seront copiées en fichiers ordinaires, tenus à jour automatiquement. Choisis plutôt un dossier sur ton ordinateur que sur le disque externe, pour qu'il reste disponible disque débranché."}
         <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn small pick-data">${dataDir ? 'Changer de dossier' : '📁 Choisir le dossier de données'}</button>
@@ -1562,7 +1646,7 @@ function openSettings(){
     <h3 class="set-h">📤 Partager ma liste</h3>
     <div style="font-size:13px;line-height:1.6;">Crée une page à envoyer à un ami (WhatsApp, mail, clé USB) : tout ce qui est sur ton disque, avec l'année, l'affiche et le résumé.
       Il peut y cocher ce qui l'intéresse et te renvoyer sa liste. Rien de privé dedans : ni tes coches, ni tes notes, ni l'emplacement des fichiers.
-      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><input type="text" class="share-name" placeholder="Ton prénom (titre de la page)" value="${esc(localStorage.getItem('mediatheque_share_name') || '')}" style="width:230px;"><button class="btn small mk-share">📤 Créer la page à partager</button></div></div>
+      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><input type="text" class="share-name" placeholder="Ton prénom (titre de la page)" value="${esc(KV.getItem('mediatheque_share_name') || '')}" style="width:230px;"><button class="btn small mk-share">📤 Créer la page à partager</button></div></div>
     <h3 class="set-h">🌐 TMDB</h3>
     <div style="font-size:13px;">Clé : ${tmdbKey() ? 'enregistrée' : 'aucune'} — <button class="link chg-key">changer la clé</button></div>
   </div>`;
@@ -1571,7 +1655,7 @@ function openSettings(){
     if (e.target === ov || e.target.classList.contains('close')){ ov.remove(); render(); if (openShowId) renderShowPanel(); return; }
     if (e.target.closest('.save-rp')){
       const v = ov.querySelector('.rp').value.trim().replace(/[\\/]+$/, '');
-      if (v){ localStorage.setItem(KEYS.rootPath, v); toast('Emplacement enregistré : ' + v); }
+      if (v){ KV.setItem(KEYS.rootPath, v); toast('Emplacement enregistré : ' + v); }
       return;
     }
     if (e.target.closest('.dl-reg')){ download('installer-lecture-vlc.reg', regInstaller()); return; }
@@ -1580,7 +1664,7 @@ function openSettings(){
     if (e.target.closest('.do-import')){ ov.remove(); document.getElementById('importBtn').click(); return; }
     if (e.target.closest('.do-folder')){ ov.remove(); document.getElementById('changeFolderBtn').click(); return; }
     if (e.target.closest('.mk-share')){
-      try{ localStorage.setItem('mediatheque_share_name', ov.querySelector('.share-name').value.trim()); }catch(err){}
+      try{ KV.setItem('mediatheque_share_name', ov.querySelector('.share-name').value.trim()); }catch(err){}
       const d = new Date(), n = buildShareData();
       download(`Liste de films - ${d.toISOString().slice(0, 10)}.html`, shareHTML(n));
       toast(`Page créée : ${n.items.length} titres. Elle est dans tes Téléchargements.`, 6000);
@@ -1628,7 +1712,7 @@ function buildShareData(){
     items.push(x);
   }
   items.sort((a, b) => a.t.localeCompare(b.t, 'fr', {numeric: true}));
-  return {date: new Date().toLocaleDateString('fr-FR', {day: 'numeric', month: 'long', year: 'numeric'}), name: (localStorage.getItem('mediatheque_share_name') || '').trim(), items};
+  return {date: new Date().toLocaleDateString('fr-FR', {day: 'numeric', month: 'long', year: 'numeric'}), name: (KV.getItem('mediatheque_share_name') || '').trim(), items};
 }
 function shareHTML(data){
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
@@ -1934,12 +2018,12 @@ async function saveDataNow(){
   dataSaving = true;
   try{
     await writeFile(dataDir, 'coches.json', JSON.stringify({app: 'mediatheque', version: 5, savedAt: new Date().toISOString(),
-      state, custom, overrides, addedAt, settings: {rootPath: rootPath(), sortMode: localStorage.getItem('mediatheque_sortmode') || ''}}));
+      state, custom, overrides, addedAt, settings: {rootPath: rootPath(), sortMode: KV.getItem('mediatheque_sortmode') || ''}}));
     await writeFile(dataDir, 'catalogue.json', JSON.stringify(catalog));
     await writeFile(dataDir, 'tmdb.json', JSON.stringify({tmdb, tmdbTv, tmdbMovie, tmdbColl, discover}));
     await writeFile(dataDir, 'LISEZMOI.txt', README);
     await weeklySnapshot();
-    localStorage.setItem('mediatheque_lastdatasave', String(Date.now()));
+    KV.setItem('mediatheque_lastdatasave', String(Date.now()));
     savePostersToFolder();
   }catch(e){
     console.warn('dossier de données', e);
@@ -1980,8 +2064,8 @@ async function loadFromFolder(dir){
   if (c){
     state = c.state || {}; custom = c.custom || []; overrides = c.overrides || {};
     if (c.addedAt){ addedAt = c.addedAt; lsSet(ADDED_KEY, addedAt); }
-    if (c.settings && c.settings.rootPath) localStorage.setItem(KEYS.rootPath, c.settings.rootPath);
-    if (c.settings && c.settings.sortMode){ localStorage.setItem('mediatheque_sortmode', c.settings.sortMode); sortMode = c.settings.sortMode; }
+    if (c.settings && c.settings.rootPath) KV.setItem(KEYS.rootPath, c.settings.rootPath);
+    if (c.settings && c.settings.sortMode){ KV.setItem('mediatheque_sortmode', c.settings.sortMode); sortMode = c.settings.sortMode; }
   }
   if (cat && cat.version === 3) catalog = cat;
   if (t){ tmdb = t.tmdb || {}; tmdbTv = t.tmdbTv || {}; tmdbMovie = t.tmdbMovie || {}; tmdbColl = t.tmdbColl || {}; discover = t.discover || {}; lsSet(KEYS.discover, discover); }
@@ -1990,7 +2074,7 @@ async function loadFromFolder(dir){
   reindex(); invalidateViews(); render();
   return true;
 }
-function browserIsEmpty(){ return !Object.keys(state).length && !localStorage.getItem(KEYS.catalog) && !Object.keys(tmdb).length; }
+function browserIsEmpty(){ return !Object.keys(state).length && !KV.getItem(KEYS.catalog) && !Object.keys(tmdb).length; }
 async function connectDataDir(h, opts){
   dataDir = h;
   if (opts && opts.restoreIfEmpty && browserIsEmpty()){
@@ -2851,12 +2935,12 @@ function fmtHoursShort(min){
 }
 
 // ---------- TMDB ----------
-function tmdbKey(){ return localStorage.getItem(KEYS.tmdbKey) || ''; }
+function tmdbKey(){ return KV.getItem(KEYS.tmdbKey) || ''; }
 function askTmdbKey(){
   const cur = tmdbKey();
   const k = prompt("Colle ta clé API TMDB (« Clé de l'API » ou « Jeton d'accès en lecture »).\nElle reste uniquement dans ce navigateur." + (cur ? "\n\nUne clé est déjà enregistrée : laisse vide pour la garder." : ''), '');
   if (k === null) return false;
-  if (k.trim()) localStorage.setItem(KEYS.tmdbKey, k.trim());
+  if (k.trim()) KV.setItem(KEYS.tmdbKey, k.trim());
   return !!tmdbKey();
 }
 async function tmdbGet(path, params){
@@ -2928,7 +3012,7 @@ async function fetchMissingPosters(){
         tmdb[job.id] = res;
         if (res.poster) found++;
       }catch(err){
-        if (err.auth){ stop = true; toast('TMDB refuse la clé. Clique sur « 🖼 Affiches » pour la ressaisir.', 7000); localStorage.removeItem(KEYS.tmdbKey); }
+        if (err.auth){ stop = true; toast('TMDB refuse la clé. Clique sur « 🖼 Affiches » pour la ressaisir.', 7000); KV.removeItem(KEYS.tmdbKey); }
         else if (!navigator.onLine){ stop = true; toast('Pas de connexion internet : les affiches seront cherchées plus tard.'); }
       }
       done++;
@@ -3012,7 +3096,7 @@ async function syncDetails(){
         else if (kind === 'movie') await fetchMovie(id);
         else await fetchColl(id);
       }catch(err){
-        if (err.auth){ stop = true; toast('TMDB refuse la clé. Clique sur « Affiches & infos » pour la ressaisir.', 7000); localStorage.removeItem(KEYS.tmdbKey); }
+        if (err.auth){ stop = true; toast('TMDB refuse la clé. Clique sur « Affiches & infos » pour la ressaisir.', 7000); KV.removeItem(KEYS.tmdbKey); }
         else if (!navigator.onLine) stop = true;
       }
       done++;
@@ -3318,7 +3402,7 @@ async function processScan(buckets){
     markAdded(catalog, newCat, rec, confirmedMoves);
     catalog = newCat;
     if (!lsSet(KEYS.catalog, catalog)) toast("Attention : le catalogue est trop gros pour être mémorisé par le navigateur.", 9000);
-    localStorage.setItem(KEYS.lastScan, new Date().toISOString());
+    KV.setItem(KEYS.lastScan, new Date().toISOString());
     reindex();
     invalidateViews();
     render();
@@ -3938,13 +4022,13 @@ document.querySelectorAll('.chip[data-filter]').forEach(chip => chip.addEventLis
 document.getElementById('genreFilter').addEventListener('change', e => { currentGenre = e.target.value; render(); });
 document.getElementById('sortMode').addEventListener('change', e => {
   sortMode = e.target.value; currentGenre = '';
-  localStorage.setItem('mediatheque_sortmode', sortMode);
+  KV.setItem('mediatheque_sortmode', sortMode);
   render();
   if ((sortMode === 'genres' || sortMode === 'realisateurs') && tmdbKey()) syncDetails();
 });
 document.getElementById('sortOrder').addEventListener('change', e => {
   sortOrder = e.target.value;
-  localStorage.setItem('mediatheque_sortorder', sortOrder);
+  KV.setItem('mediatheque_sortorder', sortOrder);
   render();
 });
 document.getElementById('scanBtn').addEventListener('click', () => startScan(false));
@@ -3961,10 +4045,10 @@ document.getElementById('tmdbBtn').addEventListener('click', e => {
 });
 function setSize(sz){
   document.body.dataset.size = sz;
-  try{ localStorage.setItem('mediatheque_cardsize', sz); }catch(e){}
+  try{ KV.setItem('mediatheque_cardsize', sz); }catch(e){}
   document.querySelectorAll('#sizes button').forEach(b => b.classList.toggle('on', b.dataset.size === sz));
 }
-setSize(localStorage.getItem('mediatheque_cardsize') || 'm');
+setSize(KV.getItem('mediatheque_cardsize') || 'm');
 document.getElementById('sizes').addEventListener('click', e => { const b = e.target.closest('[data-size]'); if (b) setSize(b.dataset.size); });
 document.getElementById('addBtn').onclick = () => document.getElementById('addForm').classList.toggle('open');
 document.getElementById('cancelNewBtn').onclick = () => document.getElementById('addForm').classList.remove('open');
@@ -3993,8 +4077,8 @@ document.addEventListener('click', e => {
   setTimeout(() => {
     window.removeEventListener('blur', onBlur);
     vlcWaiting = false;
-    if (left){ localStorage.setItem('mediatheque_vlc_ok', '1'); return; }
-    if (localStorage.getItem('mediatheque_vlc_ok'))
+    if (left){ KV.setItem('mediatheque_vlc_ok', '1'); return; }
+    if (KV.getItem('mediatheque_vlc_ok'))
       toast(`VLC ne s'est pas ouvert : ton disque est-il bien branché (${rootPath() || 'D:\\Videos'}) ? Si le disque a changé de lettre, corrige l'emplacement dans ⚙.`, 9000);
     else
       toast("VLC ne s'est pas ouvert. Vérifie que le disque est branché. Si c'est le cas, il manque sans doute l'installation de la lecture VLC : clique sur ⚙ pour voir comment faire.", 11000);
@@ -4003,17 +4087,17 @@ document.addEventListener('click', e => {
 function maybeRemindBackup(){
   if (dataDir) return;
   const DAYMS = 86400000;
-  const last = +localStorage.getItem('mediatheque_lastexport') || 0;
-  const lastReminder = +localStorage.getItem('mediatheque_lastreminder') || 0;
+  const last = +KV.getItem('mediatheque_lastexport') || 0;
+  const lastReminder = +KV.getItem('mediatheque_lastreminder') || 0;
   if (Date.now() - last < 30 * DAYMS || Date.now() - lastReminder < DAYMS) return;
   if (!Object.keys(state).length && !custom.length) return;
-  localStorage.setItem('mediatheque_lastreminder', String(Date.now()));
+  KV.setItem('mediatheque_lastreminder', String(Date.now()));
   const days = last ? Math.floor((Date.now() - last) / DAYMS) : 0;
   toastAction(last ? `Ta dernière sauvegarde date de ${days} jours.` : 'Aucune sauvegarde récente de tes coches.',
     '⬇ Sauvegarder maintenant', () => document.getElementById('exportBtn').click());
 }
 document.getElementById('exportBtn').onclick = () => {
-  localStorage.setItem('mediatheque_lastexport', String(Date.now()));
+  KV.setItem('mediatheque_lastexport', String(Date.now()));
   const payload = {app: 'mediatheque', version: 4, exportedAt: new Date().toISOString(), state, custom, overrides, tmdb};
   const blob = new Blob([JSON.stringify(payload)], {type: 'application/json'});
   const a = document.createElement('a');
@@ -4093,6 +4177,54 @@ cachesReady.then(() => {
   if (tmdbKey() && navigator.onLine !== false) setTimeout(() => refreshTmdb(), 1200);
 });
 setTimeout(maybeRemindBackup, 4000);
+};
+</script>
+<script>
+window.KV_READY.then(() => window.__LIF_MAIN());
+/* ---------- App installable : service worker + bandeau de nouvelle version ---------- */
+(function(){
+  if (!('serviceWorker' in navigator) || !window.isSecureContext || location.protocol === 'file:') return;
+  const showUpdate = (reg) => {
+    if (document.getElementById('lifUpdate')) return;
+    const b = document.createElement('div');
+    b.id = 'lifUpdate';
+    b.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;background:#1b1f2a;border:1px solid #2a2f3d;color:#eef0f5;border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:center;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.5)';
+    b.innerHTML = '<span>Nouvelle version</span>';
+    const go = document.createElement('button');
+    go.textContent = 'Recharger';
+    go.style.cssText = 'background:#e6b655;color:#1d1500;border:none;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer';
+    go.addEventListener('click', () => {
+      go.disabled = true;
+      Promise.resolve(window.KV && window.KV.flush()).finally(() => { if (reg.waiting) reg.waiting.postMessage('skipWaiting'); });
+    });
+    const x = document.createElement('button');
+    x.textContent = '×';
+    x.title = 'Plus tard';
+    x.style.cssText = 'background:none;border:none;color:#9aa3b5;font-size:18px;cursor:pointer';
+    x.addEventListener('click', () => b.remove());
+    b.append(go, x);
+    document.body.appendChild(b);
+  };
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    // seulement après un clic sur « Recharger » : jamais de rechargement forcé
+    if (reloading || !document.getElementById('lifUpdate')) return;
+    reloading = true; location.reload();
+  });
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', {scope: './'}).then(reg => {
+      if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg);
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) showUpdate(reg);
+        });
+      });
+      // vérifie une nouvelle version à chaque retour sur l'app
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+    }).catch(e => console.warn('service worker', e));
+  });
 })();
 </script>
 </body>
