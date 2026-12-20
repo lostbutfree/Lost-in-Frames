@@ -1016,6 +1016,379 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EXPORTS;
 root.ScanLogic = EXPORTS;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
+<script>/* Lost in Frames · chiffrement de bout en bout (Web Crypto uniquement, aucune bibliothèque).
+ *
+ *  - Clé de données : AES-GCM 256 bits, tirée au hasard sur l'appareil à l'inscription. Elle chiffre tous les paquets.
+ *  - Clé de la phrase : PBKDF2-SHA256 (600 000 itérations, sel aléatoire) → AES-KW. Elle « emballe » la clé de données.
+ *  - Clé de secours : 128 bits aléatoires, montrés une fois (XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX) → HKDF → AES-KW.
+ *  - Mot de passe du compte : PBKDF2-SHA256 de la même phrase, sel « auth:<e-mail> », autre chemin.
+ *    Le service de comptes reçoit ce dérivé, jamais la phrase, et il ne permet pas de retrouver la clé de la phrase.
+ *  - Paquets : JSON → gzip (CompressionStream) → AES-GCM, IV aléatoire 96 bits, données associées « uid|nom|version ».
+ */
+(function(root){
+"use strict";
+const subtle = (root.crypto || globalThis.crypto).subtle;
+const rnd = n => (root.crypto || globalThis.crypto).getRandomValues(new Uint8Array(n));
+const enc = new TextEncoder(), dec = new TextDecoder();
+const ITER = 600000;
+
+function b64(u8){ let s = ''; const a = new Uint8Array(u8); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); }
+function unb64(s){ const b = atob(s); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+const b64url = u8 => b64(u8).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+// phrase : espaces normalisés, Unicode NFC (même phrase tapée sur deux appareils = même clé)
+const normPhrase = p => String(p || '').normalize('NFC').trim().replace(/\s+/g, ' ');
+const normEmail = e => String(e || '').trim().toLowerCase();
+
+async function pbkdf2Bits(secret, salt, iter){
+  const base = await subtle.importKey('raw', enc.encode(secret), 'PBKDF2', false, ['deriveBits']);
+  return new Uint8Array(await subtle.deriveBits({name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter}, base, 256));
+}
+async function phraseKek(phrase, salt, iter){
+  const bits = await pbkdf2Bits(normPhrase(phrase), salt, iter || ITER);
+  return subtle.importKey('raw', bits, 'AES-KW', false, ['wrapKey', 'unwrapKey']);
+}
+// mot de passe du compte, dérivé par un autre chemin (sel différent) : ne révèle pas la clé de la phrase
+async function accountPassword(phrase, email){
+  const bits = await pbkdf2Bits(normPhrase(phrase), enc.encode('auth:' + normEmail(email)), ITER);
+  return 'lif1.' + b64url(bits);
+}
+
+// ----- clé de secours : 128 bits, en 26 caractères Crockford + 2 de contrôle -----
+const ALPH = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+function toCrockford(u8){
+  let bits = '', out = '';
+  for (const b of u8) bits += b.toString(2).padStart(8, '0');
+  while (bits.length % 5) bits += '0';
+  for (let i = 0; i < bits.length; i += 5) out += ALPH[parseInt(bits.slice(i, i + 5), 2)];
+  return out;
+}
+function fromCrockford(s, nBytes){
+  let bits = '';
+  for (const ch of s){ const v = ALPH.indexOf(ch); if (v < 0) throw new Error('caractère invalide'); bits += v.toString(2).padStart(5, '0'); }
+  const u = new Uint8Array(nBytes);
+  for (let i = 0; i < nBytes; i++) u[i] = parseInt(bits.slice(i * 8, i * 8 + 8), 2);
+  return u;
+}
+function checksum(u8){ let a = 7; for (const b of u8) a = (a * 31 + b) % 1024; return ALPH[a >> 5] + ALPH[a & 31]; }
+function newRecoveryCode(){
+  const raw = rnd(16);
+  const s = toCrockford(raw) + checksum(raw);           // 26 + 2 = 28 caractères
+  return {raw, text: s.match(/.{4}/g).join('-')};
+}
+function parseRecoveryCode(text){
+  const s = String(text || '').toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+  if (s.length !== 28) throw new Error('La clé de secours doit avoir 28 caractères (7 groupes de 4).');
+  const raw = fromCrockford(s.slice(0, 26), 16);
+  if (checksum(raw) !== s.slice(26)) throw new Error('Clé de secours incorrecte : vérifie chaque groupe.');
+  return raw;
+}
+async function recoveryKek(raw, salt){
+  const base = await subtle.importKey('raw', raw, 'HKDF', false, ['deriveKey']);
+  return subtle.deriveKey({name: 'HKDF', hash: 'SHA-256', salt, info: enc.encode('lif-recovery-v1')}, base, {name: 'AES-KW', length: 256}, false, ['wrapKey', 'unwrapKey']);
+}
+
+// ----- clé de données -----
+const newDataKey = () => subtle.generateKey({name: 'AES-GCM', length: 256}, true, ['encrypt', 'decrypt']);
+async function wrap(dataKey, kek){ return b64(await subtle.wrapKey('raw', dataKey, kek, 'AES-KW')); }
+async function unwrap(wrapped, kek, extractable){
+  return subtle.unwrapKey('raw', unb64(wrapped), kek, 'AES-KW', {name: 'AES-GCM', length: 256}, !!extractable, ['encrypt', 'decrypt']);
+}
+
+/* Inscription : crée la clé de données et le « trousseau » à stocker en ligne (rien de lisible dedans).
+   Renvoie aussi la clé de secours à montrer UNE fois, et la clé de données non extractible pour l'appareil. */
+async function createKeyring(phrase){
+  const dataKey = await newDataKey();
+  const saltP = rnd(16), saltR = rnd(16);
+  const rec = newRecoveryCode();
+  const keyring = {v: 1, alg: 'AES-GCM-256/AES-KW', kdf: 'PBKDF2-SHA256', iter: ITER,
+    saltPhrase: b64(saltP), byPhrase: await wrap(dataKey, await phraseKek(phrase, saltP, ITER)),
+    saltRecovery: b64(saltR), byRecovery: await wrap(dataKey, await recoveryKek(rec.raw, saltR))};
+  const deviceKey = await unwrap(keyring.byPhrase, await phraseKek(phrase, saltP, ITER), false);
+  return {keyring, recoveryCode: rec.text, deviceKey};
+}
+async function unlockWithPhrase(keyring, phrase, extractable){
+  try{ return await unwrap(keyring.byPhrase, await phraseKek(phrase, unb64(keyring.saltPhrase), keyring.iter), extractable); }
+  catch(e){ throw new Error('Phrase secrète incorrecte.'); }
+}
+async function unlockWithRecovery(keyring, code, extractable){
+  const raw = parseRecoveryCode(code);
+  try{ return await unwrap(keyring.byRecovery, await recoveryKek(raw, unb64(keyring.saltRecovery)), extractable); }
+  catch(e){ throw new Error('Clé de secours incorrecte.'); }
+}
+// nouvelle phrase : on ré-emballe la même clé de données (aucun paquet à rechiffrer)
+async function rewrapForPhrase(keyring, extractableDataKey, newPhrase){
+  const saltP = rnd(16);
+  return Object.assign({}, keyring, {iter: ITER, saltPhrase: b64(saltP), byPhrase: await wrap(extractableDataKey, await phraseKek(newPhrase, saltP, ITER))});
+}
+
+// ----- paquets -----
+async function gzip(u8){ return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); }
+async function gunzip(u8){ return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }
+const aad = (uid, name, version) => enc.encode(uid + '|' + name + '|' + version);
+async function sealPack(dataKey, uid, name, version, obj){
+  const iv = rnd(12);
+  const ct = await subtle.encrypt({name: 'AES-GCM', iv, additionalData: aad(uid, name, version)}, dataKey, await gzip(enc.encode(JSON.stringify(obj))));
+  return {iv: b64(iv), ct: b64(new Uint8Array(ct))};
+}
+async function openPack(dataKey, uid, name, version, sealed){
+  let pt;
+  try{ pt = await subtle.decrypt({name: 'AES-GCM', iv: unb64(sealed.iv), additionalData: aad(uid, name, version)}, dataKey, unb64(sealed.ct)); }
+  catch(e){ throw new Error('Paquet « ' + name + ' » illisible (mauvaise clé, ou paquet déplacé ou modifié).'); }
+  return JSON.parse(dec.decode(await gunzip(new Uint8Array(pt))));
+}
+
+const API = {ITER, normPhrase, normEmail, accountPassword, newRecoveryCode, parseRecoveryCode, createKeyring,
+  unlockWithPhrase, unlockWithRecovery, rewrapForPhrase, sealPack, openPack, b64, unb64};
+if (typeof module !== 'undefined' && module.exports) module.exports = API;
+root.LIFCrypto = API;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>/* Lost in Frames · adaptateur de synchro « Firebase ».
+ * TOUT ce qui parle à Firebase vit ici, par les API REST publiques (aucune bibliothèque) :
+ *   comptes (Identity Toolkit), jetons (Secure Token), documents (Firestore).
+ * Passer un jour à un autre service (plan B Cloudflare) = réécrire ce seul fichier, avec la même interface.
+ * Les identifiants ci-dessous sont publics par nature (ils sont dans toute app web Firebase) :
+ * la protection vient des règles de sécurité côté serveur, pas du secret de ces valeurs.
+ */
+(function(root){
+"use strict";
+const CONFIG = {apiKey: 'AIzaSyB4-t2piHYyJA267NwIBHfAlIMwAjr-Kvo', projectId: 'lost-in-frames'};
+// tests uniquement : root.LIF_FIREBASE_EMULATOR = {auth: 'http://127.0.0.1:9099', firestore: 'http://127.0.0.1:8080'}
+const emu = () => root.LIF_FIREBASE_EMULATOR || null;
+const authUrl = m => (emu() ? emu().auth + '/' : 'https://') + 'identitytoolkit.googleapis.com/v1/accounts:' + m + '?key=' + CONFIG.apiKey;
+const tokenUrl = () => (emu() ? emu().auth + '/' : 'https://') + 'securetoken.googleapis.com/v1/token?key=' + CONFIG.apiKey;
+const docsBase = () => (emu() ? emu().firestore : 'https://firestore.googleapis.com') + '/v1/projects/' + CONFIG.projectId + '/databases/(default)/documents';
+
+// messages d'erreur lisibles
+const MSG = {
+  EMAIL_EXISTS: 'Un compte existe déjà avec cette adresse. Utilise « Se connecter ».',
+  EMAIL_NOT_FOUND: 'Adresse e-mail ou phrase secrète incorrecte.',
+  INVALID_PASSWORD: 'Adresse e-mail ou phrase secrète incorrecte.',
+  INVALID_LOGIN_CREDENTIALS: 'Adresse e-mail ou phrase secrète incorrecte.',
+  USER_DISABLED: 'Ce compte est désactivé.',
+  TOO_MANY_ATTEMPTS_TRY_LATER: 'Trop d\u2019essais : attends quelques minutes.',
+  INVALID_EMAIL: 'Adresse e-mail invalide.',
+  EXPIRED_OOB_CODE: 'Ce lien a expiré : redemande un e-mail.',
+  INVALID_OOB_CODE: 'Ce lien n\u2019est plus valable : redemande un e-mail.',
+  OPERATION_NOT_ALLOWED: 'La connexion par e-mail n\u2019est pas activée sur le service.',
+  PERMISSION_DENIED: 'Accès refusé : ton adresse n\u2019est peut-être pas (encore) invitée, ou pas vérifiée.'
+};
+class SyncError extends Error{ constructor(code, msg){ super(msg || MSG[code] || code); this.code = code; } }
+async function call(url, body, token, method){
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new SyncError('OFFLINE', 'Pas de réseau pour l\u2019instant.');
+  let r;
+  try{
+    r = await fetch(url, {method: method || 'POST', headers: Object.assign({'Content-Type': 'application/json'}, token ? {Authorization: 'Bearer ' + token} : {}, /accounts:sendOobCode/.test(url) ? {'X-Firebase-Locale': 'fr'} : {}),
+      body: body === undefined ? undefined : JSON.stringify(body)});
+  }catch(e){ throw new SyncError('NETWORK', 'Service injoignable (réseau ?).'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok){
+    // Auth : le code est en tête du message (« EMAIL_EXISTS », « WEAK_PASSWORD : ... »).
+    // Firestore : le message est du texte libre, le code est dans status (« PERMISSION_DENIED »).
+    const e = j.error || {}, first = String(e.message || '').trim().split(/[ :]/)[0];
+    const code = /^[A-Z][A-Z_]+$/.test(first) ? first : (e.status || ('HTTP_' + r.status));
+    throw new SyncError(code);
+  }
+  return j;
+}
+
+// ----- session (propre à l'appareil, jamais synchronisée) -----
+function sessionFrom(j, prev){
+  const s = Object.assign({}, prev || {});
+  s.uid = j.localId || j.user_id || s.uid;
+  s.email = j.email || s.email;
+  s.idToken = j.idToken || j.id_token;
+  s.refreshToken = j.refreshToken || j.refresh_token || s.refreshToken;
+  s.expiresAt = Date.now() + (parseInt(j.expiresIn || j.expires_in || '3600', 10) - 120) * 1000;
+  try{ s.emailVerified = !!JSON.parse(atob(s.idToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email_verified; }catch(e){}
+  return s;
+}
+const signUp = async (email, password) => sessionFrom(await call(authUrl('signUp'), {email, password, returnSecureToken: true}));
+const signIn = async (email, password) => sessionFrom(await call(authUrl('signInWithPassword'), {email, password, returnSecureToken: true}));
+async function refresh(s){
+  const j = await call(tokenUrl(), {grant_type: 'refresh_token', refresh_token: s.refreshToken});
+  return sessionFrom(j, s);
+}
+const fresh = async s => (s.idToken && Date.now() < s.expiresAt) ? s : refresh(s);
+const sendVerifyEmail = s => call(authUrl('sendOobCode'), {requestType: 'VERIFY_EMAIL', idToken: s.idToken});
+const applyVerifyCode = oobCode => call(authUrl('update'), {oobCode});
+const sendPasswordReset = email => call(authUrl('sendOobCode'), {requestType: 'PASSWORD_RESET', email});
+const confirmPasswordReset = (oobCode, newPassword) => call(authUrl('resetPassword'), {oobCode, newPassword});
+async function changePassword(s, newPassword){ return sessionFrom(await call(authUrl('update'), {idToken: s.idToken, password: newPassword, returnSecureToken: true}), s); }
+
+// ----- documents Firestore (valeurs simples : chaînes, entiers, booléens) -----
+function toFields(o){
+  const f = {};
+  for (const [k, v] of Object.entries(o)){
+    if (typeof v === 'string') f[k] = {stringValue: v};
+    else if (typeof v === 'boolean') f[k] = {booleanValue: v};
+    else if (Number.isInteger(v)) f[k] = {integerValue: String(v)};
+    else if (typeof v === 'number') f[k] = {doubleValue: v};
+    else if (v === null) f[k] = {nullValue: null};
+    else throw new Error('type non pris en charge : ' + k);
+  }
+  return {fields: f};
+}
+function fromFields(doc){
+  const o = {};
+  for (const [k, v] of Object.entries((doc && doc.fields) || {})){
+    if ('stringValue' in v) o[k] = v.stringValue;
+    else if ('integerValue' in v) o[k] = parseInt(v.integerValue, 10);
+    else if ('doubleValue' in v) o[k] = v.doubleValue;
+    else if ('booleanValue' in v) o[k] = v.booleanValue;
+    else o[k] = null;
+  }
+  return o;
+}
+async function getDoc(s, path){
+  try{ const d = await call(docsBase() + '/' + path, undefined, s.idToken, 'GET'); return {data: fromFields(d), updateTime: d.updateTime}; }
+  catch(e){ if (e.code === 'NOT_FOUND') return null; throw e; }
+}
+// mustExist : false = création seulement ; une date = modification seulement si personne n'a écrit entre-temps
+async function setDoc(s, path, data, precondition){
+  let q = '';
+  if (precondition && precondition.mustNotExist) q = '?currentDocument.exists=false';
+  else if (precondition && precondition.updateTime) q = '?currentDocument.updateTime=' + encodeURIComponent(precondition.updateTime);
+  const d = await call(docsBase() + '/' + path + q, toFields(data), s.idToken, 'PATCH');
+  return {updateTime: d.updateTime};
+}
+
+// trousseau : la clé de données emballée deux fois (phrase, clé de secours) + sels. Rien de lisible.
+const keyringPath = uid => 'users/' + uid + '/meta/keyring';
+const getKeyring = async s => { const d = await getDoc(s, keyringPath(s.uid)); return d ? d.data : null; };
+const createKeyring = (s, keyring) => setDoc(s, keyringPath(s.uid), keyring, {mustNotExist: true});
+const updateKeyring = (s, keyring) => setDoc(s, keyringPath(s.uid), keyring);
+
+const API = {name: 'firebase', CONFIG, SyncError, signUp, signIn, refresh, fresh, sendVerifyEmail, applyVerifyCode,
+  sendPasswordReset, confirmPasswordReset, changePassword, getDoc, setDoc, getKeyring, createKeyring, updateKeyring};
+if (typeof module !== 'undefined' && module.exports) module.exports = API;
+root.LIFSync = API;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>/* Lost in Frames · compte et clés (logique seulement, sans interface).
+ * Utilise LIFCrypto (chiffrement) et LIFSync (adaptateur du service en ligne), et KV (stockage de l'appareil).
+ * Sur l'appareil : la session (jetons) dans KV, la clé de données comme CryptoKey NON extractible dans IndexedDB.
+ * La phrase secrète et la clé de secours ne sont jamais enregistrées nulle part.
+ */
+(function(root){
+"use strict";
+const C = () => root.LIFCrypto, S = () => root.LIFSync, KV = () => root.KV;
+const SESSION = 'lif_session', PENDING = 'lif_keyring_pending';
+const MIN_PHRASE = 12;
+
+function session(){ try{ return JSON.parse(KV().getItem(SESSION) || 'null'); }catch(e){ return null; } }
+function saveSession(s){ if (s) KV().setItem(SESSION, JSON.stringify(s)); else KV().removeItem(SESSION); return s; }
+async function freshSession(){
+  const s = session(); if (!s) throw new Error('Pas de compte sur cet appareil.');
+  const f = await S().fresh(s); if (f !== s) saveSession(f); return f;
+}
+function checkPhrase(p){
+  const n = C().normPhrase(p);
+  if (n.length < MIN_PHRASE) throw new Error('Phrase secrète trop courte : au moins ' + MIN_PHRASE + ' caractères (une petite phrase à toi, facile à retenir).');
+  return n;
+}
+function checkEmail(e){
+  const n = C().normEmail(e);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(n)) throw new Error('Adresse e-mail invalide.');
+  return n;
+}
+
+async function status(){
+  const s = session();
+  const key = await KV().getKey('data');
+  return {hasAccount: !!s, email: s && s.email, verified: !!(s && s.emailVerified), unlocked: !!key,
+    pendingKeyring: !!KV().getItem(PENDING)};
+}
+
+/* 1. Inscription : compte créé, trousseau préparé sur l'appareil, e-mail de vérification envoyé.
+      Renvoie la clé de secours à montrer une seule fois. Le trousseau part en ligne une fois l'e-mail vérifié. */
+/* 0. Avant le compte : le trousseau est fabriqué sur l'appareil, pour montrer la clé de secours
+      (et la faire recopier) AVANT de créer quoi que ce soit en ligne. */
+async function prepare(email, phrase){ checkEmail(email); return C().createKeyring(checkPhrase(phrase)); }
+async function create(email, phrase, prepared){
+  email = checkEmail(email); phrase = checkPhrase(phrase);
+  const password = await C().accountPassword(phrase, email);
+  const ring = prepared || await C().createKeyring(phrase);
+  const s = saveSession(await S().signUp(email, password));
+  KV().setItem(PENDING, JSON.stringify(ring.keyring));
+  await KV().putKey('data', ring.deviceKey);
+  try{ await S().sendVerifyEmail(s); }catch(e){ console.warn('e-mail de vérification', e); }
+  return {recoveryCode: ring.recoveryCode};
+}
+const resendVerify = async () => S().sendVerifyEmail(await freshSession());
+
+/* 2. Après le clic dans l'e-mail : jeton rafraîchi (e-mail vérifié), trousseau envoyé. */
+async function finishSetup(){
+  let s = session(); if (!s) throw new Error('Pas de compte sur cet appareil.');
+  s = saveSession(await S().refresh(s));
+  if (!s.emailVerified) throw Object.assign(new Error('Adresse pas encore vérifiée : clique sur le lien reçu par e-mail.'), {code: 'NOT_VERIFIED'});
+  const pending = KV().getItem(PENDING);
+  if (pending){
+    const ring = JSON.parse(pending);
+    try{ await S().createKeyring(s, ring); }
+    catch(e){ if (e.code !== 'ALREADY_EXISTS') throw e; }
+    KV().removeItem(PENDING);
+  }
+  return status();
+}
+
+/* 3. Nouvel appareil : connexion, puis déverrouillage avec la phrase. */
+async function signIn(email, phrase){
+  email = checkEmail(email); phrase = C().normPhrase(phrase);
+  const s = saveSession(await S().signIn(email, await C().accountPassword(phrase, email)));
+  if (!s.emailVerified) throw Object.assign(new Error('Adresse pas encore vérifiée : clique sur le lien reçu par e-mail, puis réessaie.'), {code: 'NOT_VERIFIED'});
+  const ring = await S().getKeyring(s);
+  if (!ring) throw Object.assign(new Error('Aucune clé en ligne pour ce compte : termine l\u2019inscription sur l\u2019appareil où tu l\u2019as commencée.'), {code: 'NO_KEYRING'});
+  await KV().putKey('data', await C().unlockWithPhrase(ring, phrase, false));
+  return status();
+}
+
+/* 4. Phrase oubliée : e-mail de réinitialisation, puis lien → clé de secours + nouvelle phrase. */
+const forgotPhrase = email => S().sendPasswordReset(checkEmail(email));
+/* Le lien de réinitialisation pose directement le mot de passe dérivé de la nouvelle phrase. */
+async function resetPhrase(oobCode, email, recoveryCode, newPhrase){
+  C().parseRecoveryCode(recoveryCode);
+  email = checkEmail(email); newPhrase = checkPhrase(newPhrase);
+  const pwd = await C().accountPassword(newPhrase, email);
+  const info = await S().confirmPasswordReset(oobCode, pwd);
+  if (info.email && C().normEmail(info.email) !== email) throw new Error('Ce lien a été envoyé à une autre adresse (' + info.email + ').');
+  const s = saveSession(await S().signIn(email, pwd));
+  return recoverAndRewrap(s, recoveryCode, newPhrase);
+}
+async function recoverAndRewrap(s, recoveryCode, newPhrase){
+  s = s || await freshSession();
+  const ring = await S().getKeyring(s);
+  if (!ring) throw new Error('Aucune clé en ligne pour ce compte.');
+  const key = await C().unlockWithRecovery(ring, recoveryCode, true);
+  const ring2 = await C().rewrapForPhrase(ring, key, newPhrase);
+  await S().updateKeyring(s, ring2);
+  await KV().putKey('data', await C().unlockWithPhrase(ring2, newPhrase, false));
+  return status();
+}
+
+/* 5. Changer de phrase (connecté) : on ré-emballe la clé de données et on change le mot de passe dérivé. */
+async function changePhrase(oldPhrase, newPhrase){
+  newPhrase = checkPhrase(newPhrase);
+  let s = await freshSession();
+  const ring = await S().getKeyring(s);
+  const key = await C().unlockWithPhrase(ring, oldPhrase, true);
+  const ring2 = await C().rewrapForPhrase(ring, key, newPhrase);
+  await S().updateKeyring(s, ring2);
+  s = saveSession(await S().changePassword(s, await C().accountPassword(newPhrase, s.email)));
+  await KV().putKey('data', await C().unlockWithPhrase(ring2, newPhrase, false));
+  return status();
+}
+
+/* 6. Verrouiller cet appareil : efface la clé et la session (les données locales restent). */
+async function lock(){ await KV().delKey('data'); saveSession(null); KV().removeItem(PENDING); return status(); }
+
+const dataKey = () => KV().getKey('data');
+
+const API = {MIN_PHRASE, status, prepare, session, freshSession, create, resendVerify, finishSetup, signIn, forgotPhrase, resetPhrase, recoverAndRewrap, changePhrase, lock, dataKey};
+root.LIFAccount = API;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
 <script id="seed" type="application/json">{"version": 3, "films": [], "animeMovies": [], "shows": []}</script>
 <script>
 /* ---------- Lost in Frames : stockage sur l'appareil (IndexedDB) ----------
@@ -1026,7 +1399,7 @@ root.ScanLogic = EXPORTS;
    (jamais effacées : l'ancienne copie reste en place). */
 (function(){
   "use strict";
-  const DB_NAME = 'lostinframes', STORE = 'kv';
+  const DB_NAME = 'lostinframes', STORE = 'kv', KEYS_STORE = 'keys';
   const mem = new Map();
   const pending = new Map();
   let dbp = null, flushTimer = null, failing = false;
@@ -1044,8 +1417,11 @@ root.ScanLogic = EXPORTS;
   }
   function openDb(){
     if (!dbp) dbp = new Promise((res, rej) => {
-      const r = indexedDB.open(DB_NAME, 1);
-      r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE); };
+      const r = indexedDB.open(DB_NAME, 2);
+      r.onupgradeneeded = () => {
+        if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE);
+        if (!r.result.objectStoreNames.contains(KEYS_STORE)) r.result.createObjectStore(KEYS_STORE);   // CryptoKey non extractibles
+      };
       r.onsuccess = () => res(r.result);
       r.onerror = () => rej(r.error);
     });
@@ -1075,7 +1451,11 @@ root.ScanLogic = EXPORTS;
     key(i){ return [...mem.keys()][i] ?? null; },
     get length(){ return mem.size; },
     keys(){ return [...mem.keys()]; },
-    flush
+    flush,
+    // clés de chiffrement de l'appareil (objets CryptoKey, jamais du texte)
+    putKey(name, key){ return openDb().then(d => new Promise((res, rej) => { const tx = d.transaction(KEYS_STORE, 'readwrite'); tx.objectStore(KEYS_STORE).put(key, name); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); })); },
+    getKey(name){ return openDb().then(d => new Promise((res, rej) => { const r = d.transaction(KEYS_STORE, 'readonly').objectStore(KEYS_STORE).get(name); r.onsuccess = () => res(r.result || null); r.onerror = () => rej(r.error); })); },
+    delKey(name){ return openDb().then(d => new Promise((res, rej) => { const tx = d.transaction(KEYS_STORE, 'readwrite'); tx.objectStore(KEYS_STORE).delete(name); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); })); }
   };
   window.KV = KV;
   // ne rien perdre si l'app passe en arrière-plan ou se ferme juste après une coche
@@ -2136,6 +2516,8 @@ function openSettings(){
   ov.innerHTML = `<div class="modal" style="max-width:620px;">
     <button class="close" title="Fermer">✕</button>
     <h2>Réglages</h2>
+    ${window.LIFAccount ? `<h3 class="set-h">🔐 Compte et synchro</h3>
+    <div style="font-size:13px;line-height:1.6;display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><span class="acc-line">…</span><button class="btn ghost small open-acc">Ouvrir</button></div>` : ''}
     <h3 class="set-h">▶ Lecture dans VLC</h3>
     <ol class="set-steps">
       <li>Emplacement du dossier qui contient Films / Séries / Animes :<br>
@@ -2182,8 +2564,10 @@ function openSettings(){
     <div style="font-size:13px;">Clé : ${tmdbKey() ? 'enregistrée' : 'aucune'} — <button class="link chg-key">changer la clé</button></div>
   </div>`;
   document.body.appendChild(ov);
+  if (window.LIFAccount) window.LIFAccount.status().then(st => { const l = ov.querySelector('.acc-line'); if (l) l.innerHTML = accountLine(st); });
   ov.addEventListener('click', e => {
     if (e.target === ov || e.target.classList.contains('close')){ ov.remove(); render(); if (openShowId) renderShowPanel(); return; }
+    if (e.target.closest('.open-acc')){ ov.remove(); openAccount(); return; }
     if (e.target.closest('.save-rp')){
       const v = ov.querySelector('.rp').value.trim().replace(/[\\/]+$/, '');
       if (v){ KV.setItem(KEYS.rootPath, v); toast('Emplacement enregistré : ' + v); }
@@ -2688,6 +3072,185 @@ function showRecap(info){
   </div>`;
   document.body.appendChild(ov);
   ov.addEventListener('click', e => { if (e.target === ov || e.target.classList.contains('close')) ov.remove(); });
+}
+// ---------- Compte et synchro (étape 4 : compte, phrase secrète, clé de secours) ----------
+// Toute la logique est dans LIFAccount ; ici seulement l'écran, ouvert depuis ⚙ Réglages.
+function accountLine(st){
+  if (!st.hasAccount) return 'Pas de compte sur cet appareil.';
+  if (st.pendingKeyring) return 'Compte <b>' + esc(st.email) + '</b> : e-mail à vérifier.';
+  return st.unlocked ? 'Connecté : <b>' + esc(st.email) + '</b>' : 'Compte <b>' + esc(st.email) + '</b> : appareil verrouillé.';
+}
+function openAccount(start){
+  const A = window.LIFAccount;
+  const ov = document.createElement('div');
+  ov.className = 'overlay'; ov.style.zIndex = 170;
+  ov.innerHTML = '<div class="modal" style="max-width:480px;"><button class="close" title="Fermer">✕</button><div class="acc"></div></div>';
+  document.body.appendChild(ov);
+  const box = ov.querySelector('.acc');
+  let view = null, ctx = {}, busy = false;
+  const MIN = A.MIN_PHRASE;
+  const field = (cls, label, type, val, extra) => `<label style="display:block;margin:10px 0 4px;font-size:13px;">${label}</label>
+    <input class="${cls}" type="${type || 'text'}" value="${esc(val || '')}" style="width:100%;box-sizing:border-box;" ${extra || ''}>`;
+  const phraseHelp = `<div class="count" style="margin-top:4px;">Au moins ${MIN} caractères. Une petite phrase à toi, facile à retenir, que tu n\u2019utilises nulle part ailleurs.</div>`;
+  const err = m => `<div class="acc-err" style="color:#ff8a80;font-size:13px;margin-top:10px;${m ? '' : 'display:none;'}">${esc(m || '')}</div>`;
+  const val = c => (box.querySelector('.' + c) || {}).value || '';
+  const showErr = m => { const e = box.querySelector('.acc-err'); if (e){ e.textContent = m; e.style.display = ''; } };
+  async function go(v, extra){
+    view = v; if (extra) Object.assign(ctx, extra);
+    if (v === 'home'){
+      const st = await A.status();
+      if (!st.hasAccount) v = 'welcome';
+      else if (st.pendingKeyring) v = 'verify';
+      else if (st.unlocked) v = 'ok';
+      else { v = 'signin'; ctx.email = ctx.email || st.email; }
+      view = v; ctx.st = st;
+    }
+    const st = ctx.st || {};
+    const H = {
+      welcome: `<h2>🔐 Compte et synchro</h2>
+        <div style="font-size:13px;line-height:1.6;">Un compte sert à retrouver ta médiathèque sur tes autres appareils.
+        Tout est chiffré sur l\u2019appareil avec ta <b>phrase secrète</b> avant de partir en ligne : personne d\u2019autre ne peut le lire, pas même le service qui l\u2019héberge.
+        Sans compte, l\u2019app marche aussi, seulement sur cet appareil.</div>
+        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn small a-new">Créer mon compte</button><button class="btn ghost small a-have">J\u2019ai déjà un compte</button></div>`,
+      create: `<h2>Créer mon compte</h2>
+        ${field('a-email', 'Adresse e-mail', 'email', ctx.email, 'autocomplete="email"')}
+        ${field('a-p1', 'Phrase secrète', 'password', '', 'autocomplete="new-password"')}${phraseHelp}
+        ${field('a-p2', 'La même phrase, encore une fois', 'password', '', 'autocomplete="new-password"')}
+        ${err()}
+        <div style="margin-top:14px;display:flex;gap:8px;"><button class="btn small a-create">Continuer</button><button class="btn ghost small a-back">Retour</button></div>`,
+      code: `<h2>Ta clé de secours</h2>
+        <div style="font-size:13px;line-height:1.6;">Si tu oublies ta phrase secrète, c\u2019est la <b>seule</b> façon de récupérer tes données. Elle ne sera plus jamais affichée.
+        Écris-la sur papier ou garde le fichier en lieu sûr, hors de cet appareil.</div>
+        <div class="a-code" style="font:700 16px/1.5 ui-monospace,monospace;letter-spacing:.5px;white-space:nowrap;overflow-x:auto;text-align:center;margin:14px 0;padding:12px;border:1px dashed var(--border2);border-radius:10px;user-select:all;">${esc(ctx.ring && ctx.ring.recoveryCode)}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn ghost small a-copy">Copier</button><button class="btn ghost small a-save">⬇ Enregistrer en fichier</button></div>
+        ${field('a-retype', 'Recopie-la ici pour vérifier', 'text', '', 'autocomplete="off" autocapitalize="characters" spellcheck="false"')}
+        ${err()}
+        <div style="margin-top:14px;display:flex;gap:8px;"><button class="btn small a-signup">Créer le compte</button><button class="btn ghost small a-back">Retour</button></div>`,
+      verify: `<h2>Vérifie ton adresse</h2>
+        <div style="font-size:13px;line-height:1.6;">Un e-mail a été envoyé à <b>${esc(st.email || ctx.email)}</b>. Ouvre le lien qu\u2019il contient, puis reviens ici.</div>
+        ${err(ctx.msg)}
+        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn small a-verified">J\u2019ai cliqué sur le lien</button><button class="btn ghost small a-resend">Renvoyer l\u2019e-mail</button></div>
+        <div class="count" style="margin-top:10px;">Pas reçu ? Regarde dans les indésirables. <button class="link a-forget">Abandonner sur cet appareil</button></div>`,
+      signin: `<h2>Se connecter</h2>
+        ${field('a-email', 'Adresse e-mail', 'email', ctx.email, 'autocomplete="email"')}
+        ${field('a-p1', 'Phrase secrète', 'password', '', 'autocomplete="current-password"')}
+        ${err()}
+        <div style="margin-top:14px;display:flex;gap:8px;"><button class="btn small a-login">Se connecter</button>${st.hasAccount ? '' : '<button class="btn ghost small a-back">Retour</button>'}</div>
+        <div class="count" style="margin-top:10px;"><button class="link a-forgot">Phrase secrète oubliée ?</button></div>`,
+      forgot: `<h2>Phrase secrète oubliée</h2>
+        <div style="font-size:13px;line-height:1.6;">Tu vas recevoir un lien par e-mail. Ouvre-le <b>sur cet appareil</b>, avec ta clé de secours sous la main : tu choisiras une nouvelle phrase.</div>
+        ${field('a-email', 'Adresse e-mail', 'email', ctx.email, 'autocomplete="email"')}
+        ${err()}
+        <div style="margin-top:14px;display:flex;gap:8px;"><button class="btn small a-sendreset">Envoyer le lien</button><button class="btn ghost small a-tosignin">Retour</button></div>`,
+      sent: `<h2>E-mail envoyé</h2><div style="font-size:13px;line-height:1.6;">Si un compte existe pour <b>${esc(ctx.email)}</b>, le lien vient d\u2019y partir. Tu peux fermer cette fenêtre.</div>`,
+      reset: `<h2>Nouvelle phrase secrète</h2>
+        ${field('a-email', 'Adresse e-mail', 'email', ctx.email, 'autocomplete="email"')}
+        ${field('a-code', 'Clé de secours', 'text', '', 'autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-…"')}
+        ${field('a-p1', 'Nouvelle phrase secrète', 'password', '', 'autocomplete="new-password"')}${phraseHelp}
+        ${field('a-p2', 'La même, encore une fois', 'password', '', 'autocomplete="new-password"')}
+        ${err()}
+        <div style="margin-top:14px;"><button class="btn small a-doreset">Valider</button></div>`,
+      recover: `<h2>Encore une étape</h2>
+        <div style="font-size:13px;line-height:1.6;">Ta nouvelle phrase est enregistrée, mais tes données n\u2019ont pas pu être rouvertes. Vérifie ta clé de secours et réessaie.</div>
+        ${field('a-code', 'Clé de secours', 'text', '', 'autocomplete="off" autocapitalize="characters" spellcheck="false"')}
+        ${field('a-p1', 'Ta nouvelle phrase secrète', 'password', '', 'autocomplete="current-password"')}
+        ${err()}
+        <div style="margin-top:14px;"><button class="btn small a-dorecover">Valider</button></div>`,
+      ok: `<h2>🔐 Compte et synchro</h2>
+        <div style="font-size:13px;line-height:1.6;">Connecté : <b>${esc(st.email)}</b>. Cet appareil a ta clé, tes données pourront y être déchiffrées.
+        <div class="count" style="margin-top:4px;">La synchronisation entre appareils arrive à l\u2019étape suivante : pour l\u2019instant rien n\u2019est envoyé.</div></div>
+        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn ghost small a-tochange">Changer de phrase secrète</button><button class="btn ghost small a-lock">Verrouiller cet appareil</button></div>`,
+      change: `<h2>Changer de phrase secrète</h2>
+        ${field('a-p0', 'Phrase actuelle', 'password', '', 'autocomplete="current-password"')}
+        ${field('a-p1', 'Nouvelle phrase', 'password', '', 'autocomplete="new-password"')}${phraseHelp}
+        ${field('a-p2', 'La même, encore une fois', 'password', '', 'autocomplete="new-password"')}
+        ${err()}
+        <div style="margin-top:14px;display:flex;gap:8px;"><button class="btn small a-dochange">Changer</button><button class="btn ghost small a-home">Retour</button></div>`
+    };
+    box.innerHTML = H[v];
+    const first = box.querySelector('input'); if (first && !first.value) first.focus();
+  }
+  const same = () => { if (val('a-p1') !== val('a-p2')) throw new Error('Les deux phrases ne sont pas identiques.'); };
+  const normCode = s => s.toUpperCase().replace(/[^0-9A-Z]/g, '');
+  async function run(btn, fn){
+    if (busy) return; busy = true;
+    const b = box.querySelector(btn), label = b && b.textContent; if (b){ b.disabled = true; b.textContent = 'Un instant…'; }
+    try{ await fn(); }
+    catch(e){ console.warn(e); if (box.contains(b)){ b.disabled = false; b.textContent = label; } showErr(e.message || String(e)); }
+    finally{ busy = false; }
+  }
+  ov.addEventListener('click', e => {
+    const t = e.target, on = c => t.closest('.' + c);
+    if (t === ov || t.classList.contains('close')){
+      if (view === 'code' && !confirm('Fermer sans créer le compte ? La clé de secours affichée ne servira plus.')) return;
+      ov.remove(); return;
+    }
+    if (on('a-new')) return go('create');
+    if (on('a-have') || on('a-tosignin')) return go('signin');
+    if (on('a-back')) return go(view === 'code' ? 'create' : 'home');
+    if (on('a-home')) return go('home');
+    if (on('a-forgot')){ ctx.email = val('a-email'); return go('forgot'); }
+    if (on('a-tochange')) return go('change');
+    if (on('a-copy')){ (navigator.clipboard ? navigator.clipboard.writeText(ctx.ring.recoveryCode) : Promise.reject()).then(() => toast('Clé de secours copiée.'), () => toast('Copie impossible : sélectionne la clé et copie-la.')); return; }
+    if (on('a-save')){ download('Lost in Frames - cle de secours.txt', 'Lost in Frames · clé de secours\r\nCompte : ' + ctx.email + '\r\n\r\n' + ctx.ring.recoveryCode + '\r\n\r\nElle permet de récupérer tes données si tu oublies ta phrase secrète. Garde-la en lieu sûr, hors de ton téléphone.\r\n'); return; }
+    if (on('a-create')) return run('.a-create', async () => {
+      same(); ctx.email = val('a-email'); ctx.phrase = val('a-p1');
+      ctx.ring = await A.prepare(ctx.email, ctx.phrase);
+      go('code');
+    });
+    if (on('a-signup')) return run('.a-signup', async () => {
+      if (normCode(val('a-retype')) !== normCode(ctx.ring.recoveryCode)) throw new Error('Ce n\u2019est pas la même clé : recopie-la exactement.');
+      await A.create(ctx.email, ctx.phrase, ctx.ring);
+      ctx.phrase = null; ctx.ring = null;
+      go('home');
+    });
+    if (on('a-verified')) return run('.a-verified', async () => {
+      try{ await A.finishSetup(); }
+      catch(e){ if (e.code === 'PERMISSION_DENIED') e.message = 'Adresse vérifiée, mais Lost in Frames est pour l\u2019instant sur invitation et celle-ci n\u2019est pas (encore) invitée.'; throw e; }
+      toast('Compte prêt.'); go('home');
+    });
+    if (on('a-resend')) return run('.a-resend', async () => { await A.resendVerify(); toast('E-mail renvoyé.'); });
+    if (on('a-forget')){
+      if (confirm('Abandonner ce compte sur cet appareil ? La clé de secours notée ne servira plus. Tu pourras te reconnecter plus tard.')) A.lock().then(() => go('home'));
+      return;
+    }
+    if (on('a-login')) return run('.a-login', async () => { await A.signIn(val('a-email'), val('a-p1')); toast('Connecté.'); go('home'); });
+    if (on('a-sendreset')) return run('.a-sendreset', async () => { ctx.email = val('a-email'); await A.forgotPhrase(ctx.email); go('sent'); });
+    if (on('a-doreset')) return run('.a-doreset', async () => {
+      same(); ctx.email = val('a-email');
+      try{ await A.resetPhrase(ctx.oobCode, ctx.email, val('a-code'), val('a-p1')); }
+      catch(e){ if (A.session() && !(await A.status()).unlocked){ go('recover'); setTimeout(() => showErr(e.message), 0); return; } throw e; }
+      toast('Nouvelle phrase enregistrée.'); go('home');
+    });
+    if (on('a-dorecover')) return run('.a-dorecover', async () => { await A.recoverAndRewrap(null, val('a-code'), val('a-p1')); toast('Nouvelle phrase enregistrée.'); go('home'); });
+    if (on('a-dochange')) return run('.a-dochange', async () => { same(); await A.changePhrase(val('a-p0'), val('a-p1')); toast('Phrase secrète changée.'); go('home'); });
+    if (on('a-lock')){
+      if (confirm('Verrouiller cet appareil ? Tes données restent ici. Il faudra ta phrase secrète pour te reconnecter.')) { ctx.email = (ctx.st || {}).email; A.lock().then(() => { toast('Appareil verrouillé.'); ctx.st = {}; go('signin'); }); }
+      return;
+    }
+  });
+  ov.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT'){ const b = box.querySelector('.btn:not(.ghost)'); if (b) b.click(); } });
+  go(start || 'home');
+  return {go, ctx};
+}
+// Liens reçus par e-mail (vérification d'adresse, phrase oubliée) : ils rouvrent l'app avec ?mode=…&oobCode=…
+async function handleEmailLink(){
+  const q = new URLSearchParams(location.search), mode = q.get('mode'), code = q.get('oobCode');
+  if (!mode || !code || !window.LIFAccount) return;
+  history.replaceState(null, '', location.pathname + location.hash);
+  if (mode === 'verifyEmail'){
+    try{
+      await window.LIFSync.applyVerifyCode(code);
+      const st = await window.LIFAccount.status();
+      if (st.pendingKeyring){ try{ await window.LIFAccount.finishSetup(); }catch(e){ openAccount(); return; } }
+      toast('Adresse vérifiée.' + (st.hasAccount ? '' : ' Reviens sur l\u2019appareil où tu as créé le compte.'), 6000);
+      if (st.hasAccount) openAccount();
+    }catch(e){ toast(e.message, 7000); }
+  } else if (mode === 'resetPassword'){
+    const s = window.LIFAccount.session();
+    const ui = openAccount('reset'); ui.ctx.oobCode = code; ui.ctx.email = s ? s.email : '';
+    ui.go('reset');
+  }
 }
 function browserIsEmpty(){ return !Object.keys(state).length && !KV.getItem(KEYS.catalog) && !Object.keys(tmdb).length; }
 async function connectDataDir(h, opts){
@@ -4793,6 +5356,7 @@ cachesReady.then(() => {
   if (tmdbKey() && navigator.onLine !== false) setTimeout(() => refreshTmdb(), 1200);
 });
 setTimeout(maybeRemindBackup, 4000);
+handleEmailLink();
 };
 </script>
 <script>
