@@ -436,7 +436,7 @@
 </head>
 <body>
 <aside id="sidebar">
-  <div class="brand">🎬 <span>Ma médiathèque</span></div>
+  <div class="brand">🎬 <span>Lost in Frames</span></div>
   <nav id="tabs"></nav>
   <div class="side-bottom">
     <button class="side-btn primary" id="scanBtn" title="Relire le disque : nouveaux fichiers, renommés, déplacés"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg><span>Mettre à jour</span></button>
@@ -525,7 +525,19 @@
   const DB_NAME = 'lostinframes', STORE = 'kv';
   const mem = new Map();
   const pending = new Map();
-  let dbp = null, flushTimer = null;
+  let dbp = null, flushTimer = null, failing = false;
+  // bandeau rouge, visible tant que le problème dure (jamais d'échec silencieux)
+  function storageAlert(msg){
+    let b = document.getElementById('lifStorageAlert');
+    if (!msg){ if (b){ b.remove(); } return; }
+    if (!b){
+      b = document.createElement('div');
+      b.id = 'lifStorageAlert'; b.setAttribute('role', 'alert');
+      b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:10000;background:#e05a5a;color:#fff;padding:10px 16px;font:600 14px/1.4 system-ui,sans-serif;text-align:center';
+      (document.body || document.documentElement).appendChild(b);
+    }
+    b.textContent = '⚠ ' + msg;
+  }
   function openDb(){
     if (!dbp) dbp = new Promise((res, rej) => {
       const r = indexedDB.open(DB_NAME, 1);
@@ -543,10 +555,12 @@
       const tx = d.transaction(STORE, 'readwrite'), os = tx.objectStore(STORE);
       for (const [k, v] of batch){ if (v === null) os.delete(k); else os.put(v, k); }
       tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
-    })).catch(e => {
+    })).then(() => { if (failing){ failing = false; storageAlert(null); } }).catch(e => {
       console.warn('stockage KV', e);
       for (const [k, v] of batch) if (!pending.has(k)) pending.set(k, v);
-      schedule(1500);
+      failing = true;
+      storageAlert("Enregistrement impossible sur cet appareil : tes derniers changements ne sont pas encore sauvés. L'app réessaie. Garde la page ouverte et fais une sauvegarde (Réglages → Exporter).");
+      flushTimer = null; schedule(3000);
     });
   }
   function schedule(ms){ if (!flushTimer) flushTimer = setTimeout(flush, ms || 0); }
@@ -588,6 +602,8 @@
   }
   window.KV_READY = load().catch(e => {
     console.error('IndexedDB indisponible, repli en mémoire', e);
+    failing = true;
+    storageAlert("Le stockage de cet appareil est indisponible : ce que tu fais maintenant ne sera pas gardé après fermeture. Vérifie que tu n'es pas en navigation privée.");
   });
   // demander au navigateur de ne pas effacer les données en cas de manque de place
   if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {});
@@ -1966,7 +1982,7 @@ const FS_API = typeof window.showDirectoryPicker === 'function';
 var dataDir = null;
 var dataTimer = null, dataSaving = false, postersSaving = false;
 const README = [
-  'Ma Médiathèque - dossier de données',
+  'Lost in Frames - dossier de données',
   '====================================',
   '',
   'Ce dossier contient TOUTES les données de ta médiathèque, en fichiers ordinaires.',

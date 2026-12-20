@@ -1,6 +1,6 @@
 # Lost in Frames · code de départ (= Ma Médiathèque V2.1, 20/12/2026)
 
-Ce dossier contient le code de « Ma Médiathèque » tel qu'il tourne chez Tito, **sans aucune donnée personnelle**.
+Ce dossier contient le code de « Ma Médiathèque » tel qu'il tourne chez son premier utilisateur, **sans aucune donnée personnelle**.
 Le plan complet est dans le document « Lost in Frames · plan de développement ».
 
 ## Fichiers
@@ -14,8 +14,8 @@ Le plan complet est dans le document « Lost in Frames · plan de développement
 - `__SCAN_LOGIC__` et `__SEED__` dans le gabarit sont remplacés par `build.py`.
 - Les identifiants viennent du nom de fichier et de l'année (`i-film-<titre>-<année>`, `e-<type>-<série>-<saison>-<épisode>`)
   ou de TMDB (`v-<idTMDB>-<s>-<e>`, `tm-<id>`). **Ne jamais changer leur fabrication** : les coches de l'utilisateur y sont accrochées.
-- `KNOWN_YEARS` (dans `scan_logic.js`) est vide dans le dépôt. Les années connues de Tito sont des données personnelles,
-  livrées à part (`known_years_PRIVE.json`), à importer dans SON compte et à exposer via `globalThis.LIF_KNOWN_YEARS`
+- `KNOWN_YEARS` (dans `scan_logic.js`) est vide dans le dépôt. Les années connues de l'utilisateur sont des données personnelles,
+  livrées à part (`known_years_PRIVE.json`), à importer dans le compte de l'utilisateur et à exposer via `globalThis.LIF_KNOWN_YEARS`
   **avant** tout scan. Sans elles, une centaine de ses films changent d'identifiant et perdent leurs coches.
 - Stockage : les clés `mediatheque_*` passent par `KV` (même usage que localStorage), gardé dans IndexedDB `lostinframes`/`kv`.
   Au premier lancement, les clés présentes dans localStorage sont copiées (jamais effacées). IndexedDB `mediatheque` (handles, posters, cache) est inchangé.
@@ -24,6 +24,6 @@ Le plan complet est dans le document « Lost in Frames · plan de développement
 
 ## Branches et adresses
 - `dev` : site de test, publié automatiquement sur https://lostbutfree.github.io/Lost-in-Frames/dev/
-- `main` : prod, publiée sur https://lostbutfree.github.io/Lost-in-Frames/ — **seul Tito fusionne vers `main`**.
+- `main` : prod, publiée sur https://lostbutfree.github.io/Lost-in-Frames/ — **seul le propriétaire du dépôt fusionne vers `main`**.
 - Le workflow `.github/workflows/pages.yml` lance `build.py` et copie `dist/` dans la branche `gh-pages`.
   Réglage à faire une fois : Settings → Pages → Source « Deploy from a branch », branche `gh-pages`, dossier `/ (root)`.
