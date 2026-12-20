@@ -1,0 +1,49 @@
+# Construit l'app (build.py) et la publie sur la branche gh-pages :
+#   main -> racine du site (prod)  : https://lostbutfree.github.io/lost-in-frames/
+#   dev  -> sous-dossier /dev/      : https://lostbutfree.github.io/lost-in-frames/dev/ (site de test)
+name: Publier sur GitHub Pages
+on:
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Construire dist/index.html
+        run: python3 build.py
+      - name: Copier dans gh-pages
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null; then
+            git fetch --depth 1 origin gh-pages
+            git worktree add site FETCH_HEAD
+            git -C site checkout -B gh-pages
+          else
+            git worktree add --detach site
+            git -C site checkout --orphan gh-pages
+            git -C site rm -rf --quiet .
+          fi
+          if [ "${GITHUB_REF_NAME}" = "main" ]; then
+            find site -mindepth 1 -maxdepth 1 ! -name .git ! -name dev -exec rm -rf {} +
+            cp -r dist/. site/
+          else
+            rm -rf site/dev && mkdir -p site/dev
+            cp -r dist/. site/dev/
+          fi
+          touch site/.nojekyll
+          git -C site add -A
+          if git -C site diff --cached --quiet; then echo "Rien a publier"; exit 0; fi
+          git -C site commit -m "Publication ${GITHUB_REF_NAME} ${GITHUB_SHA::7}"
+          git -C site push origin gh-pages
