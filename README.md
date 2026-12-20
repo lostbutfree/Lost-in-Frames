@@ -20,6 +20,12 @@ Le plan complet est dans le document « Lost in Frames · plan de développement
 - Stockage : les clés `mediatheque_*` passent par `KV` (même usage que localStorage), gardé dans IndexedDB `lostinframes`/`kv`.
   Au premier lancement, les clés présentes dans localStorage sont copiées (jamais effacées). IndexedDB `mediatheque` (handles, posters, cache) est inchangé.
   La page à partager générée pour les amis garde son propre localStorage.
+- Compte et chiffrement (étape 4) : `src/crypto.js` (phrase secrète, clé de secours, paquets chiffrés, Web Crypto),
+  `src/account.js` (compte, sans interface), `src/sync_firebase.js` (seul fichier qui parle au service en ligne, par REST).
+  Tout est chiffré sur l'appareil : le service ne reçoit jamais la phrase, la clé de secours ni des données lisibles.
+  Règles de sécurité du service : `firestore.rules` (copie de celles publiées dans la console).
+- Tests : `node tests/crypto.test.js`, puis contre les émulateurs Firebase (jamais le vrai service) :
+  `npx firebase-tools@14 emulators:exec --only auth,firestore --project demo-lif "node tests/account.emulator.test.js"`.
 - Ne jamais committer : données, sauvegardes, `known_years_PRIVE.json`, captures avec de vrais titres.
 
 ## Branches et adresses

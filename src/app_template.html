@@ -512,6 +512,9 @@
 </div>
 
 <script>__SCAN_LOGIC__</script>
+<script>__CRYPTO__</script>
+<script>__SYNC__</script>
+<script>__ACCOUNT__</script>
 <script id="seed" type="application/json">__SEED__</script>
 <script>
 /* ---------- Lost in Frames : stockage sur l'appareil (IndexedDB) ----------
@@ -522,7 +525,7 @@
    (jamais effacées : l'ancienne copie reste en place). */
 (function(){
   "use strict";
-  const DB_NAME = 'lostinframes', STORE = 'kv';
+  const DB_NAME = 'lostinframes', STORE = 'kv', KEYS_STORE = 'keys';
   const mem = new Map();
   const pending = new Map();
   let dbp = null, flushTimer = null, failing = false;
@@ -540,8 +543,11 @@
   }
   function openDb(){
     if (!dbp) dbp = new Promise((res, rej) => {
-      const r = indexedDB.open(DB_NAME, 1);
-      r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE); };
+      const r = indexedDB.open(DB_NAME, 2);
+      r.onupgradeneeded = () => {
+        if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE);
+        if (!r.result.objectStoreNames.contains(KEYS_STORE)) r.result.createObjectStore(KEYS_STORE);   // CryptoKey non extractibles
+      };
       r.onsuccess = () => res(r.result);
       r.onerror = () => rej(r.error);
     });
@@ -571,7 +577,11 @@
     key(i){ return [...mem.keys()][i] ?? null; },
     get length(){ return mem.size; },
     keys(){ return [...mem.keys()]; },
-    flush
+    flush,
+    // clés de chiffrement de l'appareil (objets CryptoKey, jamais du texte)
+    putKey(name, key){ return openDb().then(d => new Promise((res, rej) => { const tx = d.transaction(KEYS_STORE, 'readwrite'); tx.objectStore(KEYS_STORE).put(key, name); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); })); },
+    getKey(name){ return openDb().then(d => new Promise((res, rej) => { const r = d.transaction(KEYS_STORE, 'readonly').objectStore(KEYS_STORE).get(name); r.onsuccess = () => res(r.result || null); r.onerror = () => rej(r.error); })); },
+    delKey(name){ return openDb().then(d => new Promise((res, rej) => { const tx = d.transaction(KEYS_STORE, 'readwrite'); tx.objectStore(KEYS_STORE).delete(name); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); })); }
   };
   window.KV = KV;
   // ne rien perdre si l'app passe en arrière-plan ou se ferme juste après une coche
@@ -1632,6 +1642,8 @@ function openSettings(){
   ov.innerHTML = `<div class="modal" style="max-width:620px;">
     <button class="close" title="Fermer">✕</button>
     <h2>Réglages</h2>
+    ${window.LIFAccount ? `<h3 class="set-h">🔐 Compte et synchro</h3>
+    <div style="font-size:13px;line-height:1.6;display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><span class="acc-line">…</span><button class="btn ghost small open-acc">Ouvrir</button></div>` : ''}
     <h3 class="set-h">▶ Lecture dans VLC</h3>
     <ol class="set-steps">
       <li>Emplacement du dossier qui contient Films / Séries / Animes :<br>
@@ -1678,8 +1690,10 @@ function openSettings(){
     <div style="font-size:13px;">Clé : ${tmdbKey() ? 'enregistrée' : 'aucune'} — <button class="link chg-key">changer la clé</button></div>
   </div>`;
   document.body.appendChild(ov);
+  if (window.LIFAccount) window.LIFAccount.status().then(st => { const l = ov.querySelector('.acc-line'); if (l) l.innerHTML = accountLine(st); });
   ov.addEventListener('click', e => {
     if (e.target === ov || e.target.classList.contains('close')){ ov.remove(); render(); if (openShowId) renderShowPanel(); return; }
+    if (e.target.closest('.open-acc')){ ov.remove(); openAccount(); return; }
     if (e.target.closest('.save-rp')){
       const v = ov.querySelector('.rp').value.trim().replace(/[\\/]+$/, '');
       if (v){ KV.setItem(KEYS.rootPath, v); toast('Emplacement enregistré : ' + v); }
@@ -2184,6 +2198,185 @@ function showRecap(info){
   </div>`;
   document.body.appendChild(ov);
   ov.addEventListener('click', e => { if (e.target === ov || e.target.classList.contains('close')) ov.remove(); });
+}
+// ---------- Compte et synchro (étape 4 : compte, phrase secrète, clé de secours) ----------
+// Toute la logique est dans LIFAccount ; ici seulement l'écran, ouvert depuis ⚙ Réglages.
+function accountLine(st){
+  if (!st.hasAccount) return 'Pas de compte sur cet appareil.';
+  if (st.pendingKeyring) return 'Compte <b>' + esc(st.email) + '</b> : e-mail à vérifier.';
+  return st.unlocked ? 'Connecté : <b>' + esc(st.email) + '</b>' : 'Compte <b>' + esc(st.email) + '</b> : appareil verrouillé.';
+}
+function openAccount(start){
+  const A = window.LIFAccount;
+  const ov = document.createElement('div');
+  ov.className = 'overlay'; ov.style.zIndex = 170;
+  ov.innerHTML = '<div class="modal" style="max-width:480px;"><button class="close" title="Fermer">✕</button><div class="acc"></div></div>';
+  document.body.appendChild(ov);
+  const box = ov.querySelector('.acc');
+  let view = null, ctx = {}, busy = false;
+  const MIN = A.MIN_PHRASE;
+  const field = (cls, label, type, val, extra) => `<label style="display:block;margin:10px 0 4px;font-size:13px;">${label}</label>
+    <input class="${cls}" type="${type || 'text'}" value="${esc(val || '')}" style="width:100%;box-sizing:border-box;" ${extra || ''}>`;
+  const phraseHelp = `<div class="count" style="margin-top:4px;">Au moins ${MIN} caractères. Une petite phrase à toi, facile à retenir, que tu n\u2019utilises nulle part ailleurs.</div>`;
+  const err = m => `<div class="acc-err" style="color:#ff8a80;font-size:13px;margin-top:10px;${m ? '' : 'display:none;'}">${esc(m || '')}</div>`;
+  const val = c => (box.querySelector('.' + c) || {}).value || '';
+  const showErr = m => { const e = box.querySelector('.acc-err'); if (e){ e.textContent = m; e.style.display = ''; } };
+  async function go(v, extra){
+    view = v; if (extra) Object.assign(ctx, extra);
+    if (v === 'home'){
+      const st = await A.status();
+      if (!st.hasAccount) v = 'welcome';
+      else if (st.pendingKeyring) v = 'verify';
+      else if (st.unlocked) v = 'ok';
+      else { v = 'signin'; ctx.email = ctx.email || st.email; }
+      view = v; ctx.st = st;
+    }
+    const st = ctx.st || {};
+    const H = {
+      welcome: `<h2>🔐 Compte et synchro</h2>
+        <div style="font-size:13px;line-height:1.6;">Un compte sert à retrouver ta médiathèque sur tes autres appareils.
+        Tout est chiffré sur l\u2019appareil avec ta <b>phrase secrète</b> avant de partir en ligne : personne d\u2019autre ne peut le lire, pas même le service qui l\u2019héberge.
+        Sans compte, l\u2019app marche aussi, seulement sur cet appareil.</div>
+        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn small a-new">Créer mon compte</button><button class="btn ghost small a-have">J\u2019ai déjà un compte</button></div>`,
+      create: `<h2>Créer mon compte</h2>
+        ${field('a-email', 'Adresse e-mail', 'email', ctx.email, 'autocomplete="email"')}
+        ${field('a-p1', 'Phrase secrète', 'password', '', 'autocomplete="new-password"')}${phraseHelp}
+        ${field('a-p2', 'La même phrase, encore une fois', 'password', '', 'autocomplete="new-password"')}
+        ${err()}
+        <div style="margin-top:14px;display:flex;gap:8px;"><button class="btn small a-create">Continuer</button><button class="btn ghost small a-back">Retour</button></div>`,
+      code: `<h2>Ta clé de secours</h2>
+        <div style="font-size:13px;line-height:1.6;">Si tu oublies ta phrase secrète, c\u2019est la <b>seule</b> façon de récupérer tes données. Elle ne sera plus jamais affichée.
+        Écris-la sur papier ou garde le fichier en lieu sûr, hors de cet appareil.</div>
+        <div class="a-code" style="font:700 16px/1.5 ui-monospace,monospace;letter-spacing:.5px;white-space:nowrap;overflow-x:auto;text-align:center;margin:14px 0;padding:12px;border:1px dashed var(--border2);border-radius:10px;user-select:all;">${esc(ctx.ring && ctx.ring.recoveryCode)}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn ghost small a-copy">Copier</button><button class="btn ghost small a-save">⬇ Enregistrer en fichier</button></div>
+        ${field('a-retype', 'Recopie-la ici pour vérifier', 'text', '', 'autocomplete="off" autocapitalize="characters" spellcheck="false"')}
+        ${err()}
+        <div style="margin-top:14px;display:flex;gap:8px;"><button class="btn small a-signup">Créer le compte</button><button class="btn ghost small a-back">Retour</button></div>`,
+      verify: `<h2>Vérifie ton adresse</h2>
+        <div style="font-size:13px;line-height:1.6;">Un e-mail a été envoyé à <b>${esc(st.email || ctx.email)}</b>. Ouvre le lien qu\u2019il contient, puis reviens ici.</div>
+        ${err(ctx.msg)}
+        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn small a-verified">J\u2019ai cliqué sur le lien</button><button class="btn ghost small a-resend">Renvoyer l\u2019e-mail</button></div>
+        <div class="count" style="margin-top:10px;">Pas reçu ? Regarde dans les indésirables. <button class="link a-forget">Abandonner sur cet appareil</button></div>`,
+      signin: `<h2>Se connecter</h2>
+        ${field('a-email', 'Adresse e-mail', 'email', ctx.email, 'autocomplete="email"')}
+        ${field('a-p1', 'Phrase secrète', 'password', '', 'autocomplete="current-password"')}
+        ${err()}
+        <div style="margin-top:14px;display:flex;gap:8px;"><button class="btn small a-login">Se connecter</button>${st.hasAccount ? '' : '<button class="btn ghost small a-back">Retour</button>'}</div>
+        <div class="count" style="margin-top:10px;"><button class="link a-forgot">Phrase secrète oubliée ?</button></div>`,
+      forgot: `<h2>Phrase secrète oubliée</h2>
+        <div style="font-size:13px;line-height:1.6;">Tu vas recevoir un lien par e-mail. Ouvre-le <b>sur cet appareil</b>, avec ta clé de secours sous la main : tu choisiras une nouvelle phrase.</div>
+        ${field('a-email', 'Adresse e-mail', 'email', ctx.email, 'autocomplete="email"')}
+        ${err()}
+        <div style="margin-top:14px;display:flex;gap:8px;"><button class="btn small a-sendreset">Envoyer le lien</button><button class="btn ghost small a-tosignin">Retour</button></div>`,
+      sent: `<h2>E-mail envoyé</h2><div style="font-size:13px;line-height:1.6;">Si un compte existe pour <b>${esc(ctx.email)}</b>, le lien vient d\u2019y partir. Tu peux fermer cette fenêtre.</div>`,
+      reset: `<h2>Nouvelle phrase secrète</h2>
+        ${field('a-email', 'Adresse e-mail', 'email', ctx.email, 'autocomplete="email"')}
+        ${field('a-code', 'Clé de secours', 'text', '', 'autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-…"')}
+        ${field('a-p1', 'Nouvelle phrase secrète', 'password', '', 'autocomplete="new-password"')}${phraseHelp}
+        ${field('a-p2', 'La même, encore une fois', 'password', '', 'autocomplete="new-password"')}
+        ${err()}
+        <div style="margin-top:14px;"><button class="btn small a-doreset">Valider</button></div>`,
+      recover: `<h2>Encore une étape</h2>
+        <div style="font-size:13px;line-height:1.6;">Ta nouvelle phrase est enregistrée, mais tes données n\u2019ont pas pu être rouvertes. Vérifie ta clé de secours et réessaie.</div>
+        ${field('a-code', 'Clé de secours', 'text', '', 'autocomplete="off" autocapitalize="characters" spellcheck="false"')}
+        ${field('a-p1', 'Ta nouvelle phrase secrète', 'password', '', 'autocomplete="current-password"')}
+        ${err()}
+        <div style="margin-top:14px;"><button class="btn small a-dorecover">Valider</button></div>`,
+      ok: `<h2>🔐 Compte et synchro</h2>
+        <div style="font-size:13px;line-height:1.6;">Connecté : <b>${esc(st.email)}</b>. Cet appareil a ta clé, tes données pourront y être déchiffrées.
+        <div class="count" style="margin-top:4px;">La synchronisation entre appareils arrive à l\u2019étape suivante : pour l\u2019instant rien n\u2019est envoyé.</div></div>
+        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn ghost small a-tochange">Changer de phrase secrète</button><button class="btn ghost small a-lock">Verrouiller cet appareil</button></div>`,
+      change: `<h2>Changer de phrase secrète</h2>
+        ${field('a-p0', 'Phrase actuelle', 'password', '', 'autocomplete="current-password"')}
+        ${field('a-p1', 'Nouvelle phrase', 'password', '', 'autocomplete="new-password"')}${phraseHelp}
+        ${field('a-p2', 'La même, encore une fois', 'password', '', 'autocomplete="new-password"')}
+        ${err()}
+        <div style="margin-top:14px;display:flex;gap:8px;"><button class="btn small a-dochange">Changer</button><button class="btn ghost small a-home">Retour</button></div>`
+    };
+    box.innerHTML = H[v];
+    const first = box.querySelector('input'); if (first && !first.value) first.focus();
+  }
+  const same = () => { if (val('a-p1') !== val('a-p2')) throw new Error('Les deux phrases ne sont pas identiques.'); };
+  const normCode = s => s.toUpperCase().replace(/[^0-9A-Z]/g, '');
+  async function run(btn, fn){
+    if (busy) return; busy = true;
+    const b = box.querySelector(btn), label = b && b.textContent; if (b){ b.disabled = true; b.textContent = 'Un instant…'; }
+    try{ await fn(); }
+    catch(e){ console.warn(e); if (box.contains(b)){ b.disabled = false; b.textContent = label; } showErr(e.message || String(e)); }
+    finally{ busy = false; }
+  }
+  ov.addEventListener('click', e => {
+    const t = e.target, on = c => t.closest('.' + c);
+    if (t === ov || t.classList.contains('close')){
+      if (view === 'code' && !confirm('Fermer sans créer le compte ? La clé de secours affichée ne servira plus.')) return;
+      ov.remove(); return;
+    }
+    if (on('a-new')) return go('create');
+    if (on('a-have') || on('a-tosignin')) return go('signin');
+    if (on('a-back')) return go(view === 'code' ? 'create' : 'home');
+    if (on('a-home')) return go('home');
+    if (on('a-forgot')){ ctx.email = val('a-email'); return go('forgot'); }
+    if (on('a-tochange')) return go('change');
+    if (on('a-copy')){ (navigator.clipboard ? navigator.clipboard.writeText(ctx.ring.recoveryCode) : Promise.reject()).then(() => toast('Clé de secours copiée.'), () => toast('Copie impossible : sélectionne la clé et copie-la.')); return; }
+    if (on('a-save')){ download('Lost in Frames - cle de secours.txt', 'Lost in Frames · clé de secours\r\nCompte : ' + ctx.email + '\r\n\r\n' + ctx.ring.recoveryCode + '\r\n\r\nElle permet de récupérer tes données si tu oublies ta phrase secrète. Garde-la en lieu sûr, hors de ton téléphone.\r\n'); return; }
+    if (on('a-create')) return run('.a-create', async () => {
+      same(); ctx.email = val('a-email'); ctx.phrase = val('a-p1');
+      ctx.ring = await A.prepare(ctx.email, ctx.phrase);
+      go('code');
+    });
+    if (on('a-signup')) return run('.a-signup', async () => {
+      if (normCode(val('a-retype')) !== normCode(ctx.ring.recoveryCode)) throw new Error('Ce n\u2019est pas la même clé : recopie-la exactement.');
+      await A.create(ctx.email, ctx.phrase, ctx.ring);
+      ctx.phrase = null; ctx.ring = null;
+      go('home');
+    });
+    if (on('a-verified')) return run('.a-verified', async () => {
+      try{ await A.finishSetup(); }
+      catch(e){ if (e.code === 'PERMISSION_DENIED') e.message = 'Adresse vérifiée, mais Lost in Frames est pour l\u2019instant sur invitation et celle-ci n\u2019est pas (encore) invitée.'; throw e; }
+      toast('Compte prêt.'); go('home');
+    });
+    if (on('a-resend')) return run('.a-resend', async () => { await A.resendVerify(); toast('E-mail renvoyé.'); });
+    if (on('a-forget')){
+      if (confirm('Abandonner ce compte sur cet appareil ? La clé de secours notée ne servira plus. Tu pourras te reconnecter plus tard.')) A.lock().then(() => go('home'));
+      return;
+    }
+    if (on('a-login')) return run('.a-login', async () => { await A.signIn(val('a-email'), val('a-p1')); toast('Connecté.'); go('home'); });
+    if (on('a-sendreset')) return run('.a-sendreset', async () => { ctx.email = val('a-email'); await A.forgotPhrase(ctx.email); go('sent'); });
+    if (on('a-doreset')) return run('.a-doreset', async () => {
+      same(); ctx.email = val('a-email');
+      try{ await A.resetPhrase(ctx.oobCode, ctx.email, val('a-code'), val('a-p1')); }
+      catch(e){ if (A.session() && !(await A.status()).unlocked){ go('recover'); setTimeout(() => showErr(e.message), 0); return; } throw e; }
+      toast('Nouvelle phrase enregistrée.'); go('home');
+    });
+    if (on('a-dorecover')) return run('.a-dorecover', async () => { await A.recoverAndRewrap(null, val('a-code'), val('a-p1')); toast('Nouvelle phrase enregistrée.'); go('home'); });
+    if (on('a-dochange')) return run('.a-dochange', async () => { same(); await A.changePhrase(val('a-p0'), val('a-p1')); toast('Phrase secrète changée.'); go('home'); });
+    if (on('a-lock')){
+      if (confirm('Verrouiller cet appareil ? Tes données restent ici. Il faudra ta phrase secrète pour te reconnecter.')) { ctx.email = (ctx.st || {}).email; A.lock().then(() => { toast('Appareil verrouillé.'); ctx.st = {}; go('signin'); }); }
+      return;
+    }
+  });
+  ov.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT'){ const b = box.querySelector('.btn:not(.ghost)'); if (b) b.click(); } });
+  go(start || 'home');
+  return {go, ctx};
+}
+// Liens reçus par e-mail (vérification d'adresse, phrase oubliée) : ils rouvrent l'app avec ?mode=…&oobCode=…
+async function handleEmailLink(){
+  const q = new URLSearchParams(location.search), mode = q.get('mode'), code = q.get('oobCode');
+  if (!mode || !code || !window.LIFAccount) return;
+  history.replaceState(null, '', location.pathname + location.hash);
+  if (mode === 'verifyEmail'){
+    try{
+      await window.LIFSync.applyVerifyCode(code);
+      const st = await window.LIFAccount.status();
+      if (st.pendingKeyring){ try{ await window.LIFAccount.finishSetup(); }catch(e){ openAccount(); return; } }
+      toast('Adresse vérifiée.' + (st.hasAccount ? '' : ' Reviens sur l\u2019appareil où tu as créé le compte.'), 6000);
+      if (st.hasAccount) openAccount();
+    }catch(e){ toast(e.message, 7000); }
+  } else if (mode === 'resetPassword'){
+    const s = window.LIFAccount.session();
+    const ui = openAccount('reset'); ui.ctx.oobCode = code; ui.ctx.email = s ? s.email : '';
+    ui.go('reset');
+  }
 }
 function browserIsEmpty(){ return !Object.keys(state).length && !KV.getItem(KEYS.catalog) && !Object.keys(tmdb).length; }
 async function connectDataDir(h, opts){
@@ -4289,6 +4482,7 @@ cachesReady.then(() => {
   if (tmdbKey() && navigator.onLine !== false) setTimeout(() => refreshTmdb(), 1200);
 });
 setTimeout(maybeRemindBackup, 4000);
+handleEmailLink();
 };
 </script>
 <script>

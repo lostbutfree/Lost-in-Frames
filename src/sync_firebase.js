@@ -1,0 +1,121 @@
+/* Lost in Frames · adaptateur de synchro « Firebase ».
+ * TOUT ce qui parle à Firebase vit ici, par les API REST publiques (aucune bibliothèque) :
+ *   comptes (Identity Toolkit), jetons (Secure Token), documents (Firestore).
+ * Passer un jour à un autre service (plan B Cloudflare) = réécrire ce seul fichier, avec la même interface.
+ * Les identifiants ci-dessous sont publics par nature (ils sont dans toute app web Firebase) :
+ * la protection vient des règles de sécurité côté serveur, pas du secret de ces valeurs.
+ */
+(function(root){
+"use strict";
+const CONFIG = {apiKey: 'AIzaSyB4-t2piHYyJA267NwIBHfAlIMwAjr-Kvo', projectId: 'lost-in-frames'};
+// tests uniquement : root.LIF_FIREBASE_EMULATOR = {auth: 'http://127.0.0.1:9099', firestore: 'http://127.0.0.1:8080'}
+const emu = () => root.LIF_FIREBASE_EMULATOR || null;
+const authUrl = m => (emu() ? emu().auth + '/' : 'https://') + 'identitytoolkit.googleapis.com/v1/accounts:' + m + '?key=' + CONFIG.apiKey;
+const tokenUrl = () => (emu() ? emu().auth + '/' : 'https://') + 'securetoken.googleapis.com/v1/token?key=' + CONFIG.apiKey;
+const docsBase = () => (emu() ? emu().firestore : 'https://firestore.googleapis.com') + '/v1/projects/' + CONFIG.projectId + '/databases/(default)/documents';
+
+// messages d'erreur lisibles
+const MSG = {
+  EMAIL_EXISTS: 'Un compte existe déjà avec cette adresse. Utilise « Se connecter ».',
+  EMAIL_NOT_FOUND: 'Adresse e-mail ou phrase secrète incorrecte.',
+  INVALID_PASSWORD: 'Adresse e-mail ou phrase secrète incorrecte.',
+  INVALID_LOGIN_CREDENTIALS: 'Adresse e-mail ou phrase secrète incorrecte.',
+  USER_DISABLED: 'Ce compte est désactivé.',
+  TOO_MANY_ATTEMPTS_TRY_LATER: 'Trop d\u2019essais : attends quelques minutes.',
+  INVALID_EMAIL: 'Adresse e-mail invalide.',
+  EXPIRED_OOB_CODE: 'Ce lien a expiré : redemande un e-mail.',
+  INVALID_OOB_CODE: 'Ce lien n\u2019est plus valable : redemande un e-mail.',
+  OPERATION_NOT_ALLOWED: 'La connexion par e-mail n\u2019est pas activée sur le service.',
+  PERMISSION_DENIED: 'Accès refusé : ton adresse n\u2019est peut-être pas (encore) invitée, ou pas vérifiée.'
+};
+class SyncError extends Error{ constructor(code, msg){ super(msg || MSG[code] || code); this.code = code; } }
+async function call(url, body, token, method){
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new SyncError('OFFLINE', 'Pas de réseau pour l\u2019instant.');
+  let r;
+  try{
+    r = await fetch(url, {method: method || 'POST', headers: Object.assign({'Content-Type': 'application/json'}, token ? {Authorization: 'Bearer ' + token} : {}, /accounts:sendOobCode/.test(url) ? {'X-Firebase-Locale': 'fr'} : {}),
+      body: body === undefined ? undefined : JSON.stringify(body)});
+  }catch(e){ throw new SyncError('NETWORK', 'Service injoignable (réseau ?).'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok){
+    // Auth : le code est en tête du message (« EMAIL_EXISTS », « WEAK_PASSWORD : ... »).
+    // Firestore : le message est du texte libre, le code est dans status (« PERMISSION_DENIED »).
+    const e = j.error || {}, first = String(e.message || '').trim().split(/[ :]/)[0];
+    const code = /^[A-Z][A-Z_]+$/.test(first) ? first : (e.status || ('HTTP_' + r.status));
+    throw new SyncError(code);
+  }
+  return j;
+}
+
+// ----- session (propre à l'appareil, jamais synchronisée) -----
+function sessionFrom(j, prev){
+  const s = Object.assign({}, prev || {});
+  s.uid = j.localId || j.user_id || s.uid;
+  s.email = j.email || s.email;
+  s.idToken = j.idToken || j.id_token;
+  s.refreshToken = j.refreshToken || j.refresh_token || s.refreshToken;
+  s.expiresAt = Date.now() + (parseInt(j.expiresIn || j.expires_in || '3600', 10) - 120) * 1000;
+  try{ s.emailVerified = !!JSON.parse(atob(s.idToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email_verified; }catch(e){}
+  return s;
+}
+const signUp = async (email, password) => sessionFrom(await call(authUrl('signUp'), {email, password, returnSecureToken: true}));
+const signIn = async (email, password) => sessionFrom(await call(authUrl('signInWithPassword'), {email, password, returnSecureToken: true}));
+async function refresh(s){
+  const j = await call(tokenUrl(), {grant_type: 'refresh_token', refresh_token: s.refreshToken});
+  return sessionFrom(j, s);
+}
+const fresh = async s => (s.idToken && Date.now() < s.expiresAt) ? s : refresh(s);
+const sendVerifyEmail = s => call(authUrl('sendOobCode'), {requestType: 'VERIFY_EMAIL', idToken: s.idToken});
+const applyVerifyCode = oobCode => call(authUrl('update'), {oobCode});
+const sendPasswordReset = email => call(authUrl('sendOobCode'), {requestType: 'PASSWORD_RESET', email});
+const confirmPasswordReset = (oobCode, newPassword) => call(authUrl('resetPassword'), {oobCode, newPassword});
+async function changePassword(s, newPassword){ return sessionFrom(await call(authUrl('update'), {idToken: s.idToken, password: newPassword, returnSecureToken: true}), s); }
+
+// ----- documents Firestore (valeurs simples : chaînes, entiers, booléens) -----
+function toFields(o){
+  const f = {};
+  for (const [k, v] of Object.entries(o)){
+    if (typeof v === 'string') f[k] = {stringValue: v};
+    else if (typeof v === 'boolean') f[k] = {booleanValue: v};
+    else if (Number.isInteger(v)) f[k] = {integerValue: String(v)};
+    else if (typeof v === 'number') f[k] = {doubleValue: v};
+    else if (v === null) f[k] = {nullValue: null};
+    else throw new Error('type non pris en charge : ' + k);
+  }
+  return {fields: f};
+}
+function fromFields(doc){
+  const o = {};
+  for (const [k, v] of Object.entries((doc && doc.fields) || {})){
+    if ('stringValue' in v) o[k] = v.stringValue;
+    else if ('integerValue' in v) o[k] = parseInt(v.integerValue, 10);
+    else if ('doubleValue' in v) o[k] = v.doubleValue;
+    else if ('booleanValue' in v) o[k] = v.booleanValue;
+    else o[k] = null;
+  }
+  return o;
+}
+async function getDoc(s, path){
+  try{ const d = await call(docsBase() + '/' + path, undefined, s.idToken, 'GET'); return {data: fromFields(d), updateTime: d.updateTime}; }
+  catch(e){ if (e.code === 'NOT_FOUND') return null; throw e; }
+}
+// mustExist : false = création seulement ; une date = modification seulement si personne n'a écrit entre-temps
+async function setDoc(s, path, data, precondition){
+  let q = '';
+  if (precondition && precondition.mustNotExist) q = '?currentDocument.exists=false';
+  else if (precondition && precondition.updateTime) q = '?currentDocument.updateTime=' + encodeURIComponent(precondition.updateTime);
+  const d = await call(docsBase() + '/' + path + q, toFields(data), s.idToken, 'PATCH');
+  return {updateTime: d.updateTime};
+}
+
+// trousseau : la clé de données emballée deux fois (phrase, clé de secours) + sels. Rien de lisible.
+const keyringPath = uid => 'users/' + uid + '/meta/keyring';
+const getKeyring = async s => { const d = await getDoc(s, keyringPath(s.uid)); return d ? d.data : null; };
+const createKeyring = (s, keyring) => setDoc(s, keyringPath(s.uid), keyring, {mustNotExist: true});
+const updateKeyring = (s, keyring) => setDoc(s, keyringPath(s.uid), keyring);
+
+const API = {name: 'firebase', CONFIG, SyncError, signUp, signIn, refresh, fresh, sendVerifyEmail, applyVerifyCode,
+  sendPasswordReset, confirmPasswordReset, changePassword, getDoc, setDoc, getKeyring, createKeyring, updateKeyring};
+if (typeof module !== 'undefined' && module.exports) module.exports = API;
+root.LIFSync = API;
+})(typeof window !== 'undefined' ? window : globalThis);

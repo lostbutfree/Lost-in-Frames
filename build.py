@@ -4,7 +4,9 @@ root = pathlib.Path(__file__).parent
 logic = (root / 'src/scan_logic.js').read_text(encoding='utf-8')
 seed = (root / 'src/seed_empty.json').read_text(encoding='utf-8').replace('</', '<\\/')
 tpl = (root / 'src/app_template.html').read_text(encoding='utf-8')
-out = tpl.replace('__SCAN_LOGIC__', logic).replace('__SEED__', seed)
+src = lambda n: (root / 'src' / n).read_text(encoding='utf-8').replace('</script', '<\\/script')
+out = (tpl.replace('__SCAN_LOGIC__', logic).replace('__CRYPTO__', src('crypto.js'))
+       .replace('__SYNC__', src('sync_firebase.js')).replace('__ACCOUNT__', src('account.js')).replace('__SEED__', seed))
 dist = root / 'dist'
 if dist.exists():
     shutil.rmtree(dist)
