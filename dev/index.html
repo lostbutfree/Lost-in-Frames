@@ -1970,6 +1970,8 @@ function animeFromTmdb(d, type){
     || kws.some(k => k.id === 210024 || /^anime$/i.test(k.name || ''))
     || (d.production_companies || []).some(c => ANIME_STUDIOS.test(c.name || ''));
 }
+// résultat TMDB abrégé (Découvrir, recherche) : même règle, avec ce qu'on a sous la main
+function slimIsAnime(r){ return (r.g || []).includes(16) && ANIME_LANGS.includes(r.l || ''); }
 function tmdbRefOf(id){ const t = tmdb[id]; return t && t.tmdbId && !t.none ? {type: t.type === 'tv' ? 'tv' : 'movie', id: t.tmdbId} : null; }
 // true / false / null (on ne sait pas encore)
 function animeVerdict(id, type, tid){
@@ -2045,6 +2047,9 @@ async function checkAnimes(){
           animeMeta[r.type + ':' + r.id] = {a: animeFromTmdb(d, r.type), at: Date.now()};
         }catch(err){
           if (err.auth || navigator.onLine === false){ list.length = 0; return; }
+          // TMDB débordé (429), en panne passagère (5xx) ou réseau coupé un instant : on réessaie un peu plus tard
+          r.tries = (r.tries || 0) + 1;
+          if ((!err.status || err.status === 429 || err.status >= 500) && r.tries < 4){ await new Promise(ok => setTimeout(ok, 2000 * r.tries)); list.push(r); continue; }
           animeMeta[r.type + ':' + r.id] = {a: null, err: 1, at: Date.now()};   // on réessaiera demain, pas en boucle
         }
         done++; sinceSave++;
@@ -3874,7 +3879,7 @@ function runSync(){
     setSyncInfo('busy');
     try{
       const r = await eng.sync();
-      if (r.applied){ reindex(); invalidateViews(); render(); if (openShowId) renderShowPanel(); if (!refreshAfterSyncDone && tmdbKey() && navigator.onLine !== false && !syncing){ refreshAfterSyncDone = true; setTimeout(() => refreshTmdb(), 800); } }
+      if (r.applied){ reindex(); invalidateViews(); render(); if (openShowId) renderShowPanel(); setTimeout(() => checkAnimes(), 1500); if (!refreshAfterSyncDone && tmdbKey() && navigator.onLine !== false && !syncing){ refreshAfterSyncDone = true; setTimeout(() => refreshTmdb(), 800); } }
       if (!KV.getItem('lif_sync_uid')) KV.setItem('lif_sync_uid', syncUid);
       setSyncInfo('ok');
     }catch(e){
@@ -4890,7 +4895,7 @@ async function tmdbGet(path, params){
   if (/^eyJ/.test(key)) headers.Authorization = 'Bearer ' + key; else url.searchParams.set('api_key', key);
   const r = await fetch(url.toString(), {headers});
   if (r.status === 401) { const err = new Error('Clé TMDB refusée'); err.auth = true; throw err; }
-  if (!r.ok) throw new Error('TMDB ' + r.status);
+  if (!r.ok){ const err = new Error('TMDB ' + r.status); err.status = r.status; throw err; }
   return r.json();
 }
 function movieQuery(title){
@@ -5566,7 +5571,7 @@ function discCard(r, opts){
   const key = r.k + '-' + r.id;
   discIndex.set(key, r);
   const h = hash(r.t) % 360;
-  const anime = r.g.includes(16) && r.l === 'ja';
+  const anime = slimIsAnime(r);
   const icon = r.k === 'tv' ? (anime ? ICONS.animes : ICONS.series) : (anime ? ICONS.animeMovies : ICONS.films);
   const acts = opts.status ? `<div class="disc-status">${esc(opts.status)}</div>` : opts.noActs ? '' : `<div class="toggles">
       ${opts.upcoming ? '' : '<div class="toggle" data-dact="seen" title="Je l\'ai déjà vu">👁 Déjà vu</div>'}
@@ -5733,7 +5738,7 @@ function renderDiscover(){
   return html;
 }
 function discMarkSeen(r){
-  const anime = r.g.includes(16) && r.l === 'ja';
+  const anime = slimIsAnime(r);
   const cat = r.k === 'tv' ? (anime ? 'animeShows' : 'series') : (anime ? 'animeMovies' : 'films');
   const prevCustom = JSON.stringify(custom), prevState = JSON.stringify(state), prevTmdb = JSON.stringify(tmdb);
   let c = custom.find(x => x.tmdbId === r.id && (x.kind || 'movie') === r.k);
@@ -5763,7 +5768,7 @@ function discMarkSeen(r){
 function openSeriesPreview(r){
   const id = `seen-tv-${r.id}`;
   if (custom.some(x => x.id === id)){ openShow(id); return; }
-  const anime = r.g.includes(16) && r.l === 'ja';
+  const anime = slimIsAnime(r);
   previewShow = {id, r, cat: anime ? 'animes' : 'series', hadTmdb: !!tmdb[id]};
   if (!tmdb[id]) tmdb[id] = {tmdbId: r.id, type: 'tv', poster: r.p, year: r.y, title: r.t, overview: r.o || '', manual: true, at: Date.now()};
   openShow(id);
@@ -5774,7 +5779,7 @@ function closeSeriesPreview(){
   const r = pv.r;
   const anySeen = Object.keys(state).some(k => k.startsWith(`v-${r.id}-`) && state[k].vu);
   if (anySeen){
-    const anime = r.g.includes(16) && r.l === 'ja';
+    const anime = slimIsAnime(r);
     let c = custom.find(x => +x.tmdbId === +r.id && (x.kind || 'movie') === 'tv');
     if (c){ c.wish = false; c.vu = true; c.possede = false; }
     else { c = {id: pv.id, cat: anime ? 'animeShows' : 'series', kind: 'tv', title: r.t, year: r.y, tmdbId: r.id, custom: true, vu: true, possede: false, addedAt: Date.now()}; custom.push(c); }
@@ -5979,6 +5984,8 @@ let saveViewTimer = null;
 window.addEventListener('scroll', () => { clearTimeout(saveViewTimer); saveViewTimer = setTimeout(saveView, 400); }, {passive: true});
 window.addEventListener('pagehide', saveView);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveView(); });
+// retour sur l'app : range ce qui serait arrivé entre-temps (ne fait rien si tout est déjà connu)
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && tmdbKey() && navigator.onLine !== false) setTimeout(() => checkAnimes(), 2000); });
 function goTab(id){
   if (id === currentTab && !searchTerm){ window.scrollTo({top: 0, behavior: 'smooth'}); return; }
   if (!searchTerm) tabScroll[currentTab] = window.scrollY;
@@ -6212,19 +6219,25 @@ window.KV_READY.then(() => window.__LIF_MAIN());
     if (document.getElementById('lifUpdate')) return;
     const b = document.createElement('div');
     b.id = 'lifUpdate';
-    b.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;background:#1b1f2a;border:1px solid #2a2f3d;color:#eef0f5;border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:center;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.5)';
+    b.style.cssText = 'position:fixed;left:50%;bottom:calc(' + (matchMedia('(max-width: 640px)').matches ? '78px + env(safe-area-inset-bottom)' : '18px') + ');transform:translateX(-50%);z-index:9999;background:#1b1f2a;border:1px solid #2a2f3d;color:#eef0f5;border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:center;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.5)';
     b.innerHTML = '<span>Nouvelle version</span>';
     const go = document.createElement('button');
     go.textContent = 'Recharger';
-    go.style.cssText = 'background:#e6b655;color:#1d1500;border:none;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer';
+    go.style.cssText = 'background:#e6b655;color:#1d1500;border:none;border-radius:8px;padding:9px 16px;min-width:96px;font-weight:700;cursor:pointer';
     go.addEventListener('click', () => {
-      go.disabled = true;
-      Promise.resolve(window.KV && window.KV.flush()).finally(() => { if (reg.waiting) reg.waiting.postMessage('skipWaiting'); });
+      go.textContent = '…';
+      // on sauve d'abord (au plus 2 s d'attente), puis on passe à la nouvelle version ;
+      // si le téléphone ne bascule pas tout seul, on recharge quand même la page
+      const saved = Promise.race([Promise.resolve(window.KV && window.KV.flush()).catch(() => {}), new Promise(r => setTimeout(r, 2000))]);
+      saved.then(() => {
+        if (reg.waiting) reg.waiting.postMessage('skipWaiting');
+        setTimeout(() => { if (!reloading){ reloading = true; location.reload(); } }, reg.waiting ? 2500 : 0);
+      });
     });
     const x = document.createElement('button');
     x.textContent = '×';
     x.title = 'Plus tard';
-    x.style.cssText = 'background:none;border:none;color:#9aa3b5;font-size:18px;cursor:pointer';
+    x.style.cssText = 'background:none;border:none;color:#9aa3b5;font-size:20px;padding:4px 8px;cursor:pointer';
     x.addEventListener('click', () => b.remove());
     b.append(go, x);
     document.body.appendChild(b);
