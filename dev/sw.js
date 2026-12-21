@@ -2,7 +2,7 @@
    Met l'app entière en cache (versionnée) pour qu'elle s'ouvre sans réseau.
    Une nouvelle version s'installe en attente : la page affiche « Nouvelle version · Recharger »,
    et elle ne prend la main qu'après ce clic (jamais de rechargement forcé). */
-const VERSION = 'b468a5274597';
+const VERSION = '7c11ba797833';
 const SCOPE = self.registration.scope;               // https://lostinframes.github.io/ ou .../dev/
 const CACHE = 'lif-app-' + SCOPE + '-' + VERSION;
 const FILES = ['./', 'index.html', 'manifest.webmanifest',
@@ -28,4 +28,32 @@ self.addEventListener('fetch', e => {
     return;
   }
   e.respondWith(caches.open(CACHE).then(c => c.match(req, {ignoreSearch: true})).then(r => r || fetch(req)));
+});
+
+// ----- notification du matin : sorties du jour préparées par l'app (IndexedDB « mediatheque », clé lif_notif_plan) -----
+function idb(){ return new Promise((res, rej) => { const r = indexedDB.open('mediatheque'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+function idbGet(d, k){ return new Promise((res, rej) => { if (!d.objectStoreNames.contains('cache')) return res(null); const r = d.transaction('cache').objectStore('cache').get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+function idbSet(d, k, v){ return new Promise(res => { const tx = d.transaction('cache', 'readwrite'); tx.objectStore('cache').put(v, k); tx.oncomplete = tx.onerror = () => res(); }); }
+async function morningNotif(){
+  const d = await idb();
+  try{
+    const plan = await idbGet(d, 'lif_notif_plan'), last = await idbGet(d, 'lif_notif_last');
+    const t = new Date(), day = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+    if (!plan || !plan.plan || last === day) return;
+    const l = plan.plan[day] || [];
+    if (!l.length) return;
+    const names = l.map(x => x.t + (x.sub ? ' ' + x.sub : ''));
+    await self.registration.showNotification(l.length === 1 ? 'Sortie du jour' : l.length + ' sorties aujourd\u2019hui', {
+      body: names.slice(0, 4).join('\n') + (names.length > 4 ? '\n+ ' + (names.length - 4) + ' autres' : ''),
+      icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'lif-sorties', data: {url: SCOPE}});
+    await idbSet(d, 'lif_notif_last', day);   // une seule notification par jour, même si /dev/ et la prod tournent
+  } finally { d.close(); }
+}
+self.addEventListener('periodicsync', e => { if (e.tag === 'lif-sorties') e.waitUntil(morningNotif()); });
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(cs => {
+    for (const c of cs) if (c.url.startsWith(SCOPE) && 'focus' in c) return c.focus();
+    return self.clients.openWindow(SCOPE);
+  }));
 });
