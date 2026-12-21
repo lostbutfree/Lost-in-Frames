@@ -26,6 +26,7 @@ const MSG = {
   EXPIRED_OOB_CODE: 'Ce lien a expiré : redemande un e-mail.',
   INVALID_OOB_CODE: 'Ce lien n\u2019est plus valable : redemande un e-mail.',
   OPERATION_NOT_ALLOWED: 'La connexion par e-mail n\u2019est pas activée sur le service.',
+  FAILED_PRECONDITION: 'Quelqu\u2019un a écrit en même temps : nouvel essai.',
   PERMISSION_DENIED: 'Accès refusé : ton adresse n\u2019est peut-être pas (encore) invitée, ou pas vérifiée.'
 };
 class SyncError extends Error{ constructor(code, msg){ super(msg || MSG[code] || code); this.code = code; } }
@@ -114,8 +115,40 @@ const getKeyring = async s => { const d = await getDoc(s, keyringPath(s.uid)); r
 const createKeyring = (s, keyring) => setDoc(s, keyringPath(s.uid), keyring, {mustNotExist: true});
 const updateKeyring = (s, keyring) => setDoc(s, keyringPath(s.uid), keyring);
 
+// ----- synchro : un manifeste (numéros de version seulement) + des paquets chiffrés -----
+// users/{uid}/meta/manifest : {<paquet>: version, …}   users/{uid}/packs/<paquet> : {ver, iv, ct}
+const docName = p => 'projects/' + CONFIG.projectId + '/databases/(default)/documents/' + p;
+const MAX_CT = 900000;   // ~ 675 Ko chiffrés : bien sous la limite de 1 Mio d'un document
+async function getManifest(s){
+  const d = await getDoc(s, 'users/' + s.uid + '/meta/manifest');
+  return d ? {packs: d.data, updateTime: d.updateTime} : {packs: {}, updateTime: null};
+}
+async function getPacks(s, names){
+  const r = await call(docsBase() + ':batchGet', {documents: names.map(n => docName('users/' + s.uid + '/packs/' + n))}, s.idToken);
+  const out = {};
+  for (const x of r) if (x.found){
+    const n = x.found.name.split('/').pop(), d = fromFields(x.found);
+    out[n] = {ver: d.ver, sealed: {iv: d.iv, ct: d.ct}, updateTime: x.found.updateTime};
+  }
+  return out;
+}
+// Une seule écriture groupée : tout passe, ou rien (si quelqu'un a écrit entre-temps → FAILED_PRECONDITION / ALREADY_EXISTS).
+async function commitPacks(s, writes, manifest){
+  const pre = at => at ? {updateTime: at} : {exists: false};
+  const body = {writes: writes.map(w => {
+    if (w.sealed.ct.length > MAX_CT) throw new SyncError('TOO_BIG', 'Le paquet « ' + w.name + ' » est trop gros pour être envoyé.');
+    return {update: Object.assign({name: docName('users/' + s.uid + '/packs/' + w.name)}, toFields({ver: w.ver, iv: w.sealed.iv, ct: w.sealed.ct})), currentDocument: pre(w.updateTime)};
+  })};
+  body.writes.push({update: Object.assign({name: docName('users/' + s.uid + '/meta/manifest')}, toFields(manifest.packs)), currentDocument: pre(manifest.updateTime)});
+  const r = await call(docsBase() + ':commit', body, s.idToken);
+  const times = (r.writeResults || []).map(x => x.updateTime || r.commitTime), packTimes = {};
+  writes.forEach((w, i) => { packTimes[w.name] = times[i]; });
+  return {packTimes, manifestTime: times[writes.length]};
+}
+
 const API = {name: 'firebase', CONFIG, SyncError, signUp, signIn, refresh, fresh, sendVerifyEmail, applyVerifyCode,
-  sendPasswordReset, confirmPasswordReset, changePassword, getDoc, setDoc, getKeyring, createKeyring, updateKeyring};
+  sendPasswordReset, confirmPasswordReset, changePassword, getDoc, setDoc, getKeyring, createKeyring, updateKeyring,
+  getManifest, getPacks, commitPacks};
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 root.LIFSync = API;
 })(typeof window !== 'undefined' ? window : globalThis);
