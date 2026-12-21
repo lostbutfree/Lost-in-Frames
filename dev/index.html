@@ -422,6 +422,8 @@
   .follow-seen .fs-ic{font-size:22px; line-height:1;}
   .follow-seen:hover{border-color:var(--gold-dim);}
   .follow-seen.on{background:var(--gold); border-color:var(--gold); color:var(--on-gold);}
+  .follow-seen.wait{cursor:default; color:var(--muted); font-weight:600; text-align:center;}
+  .follow-seen.wait:hover{border-color:var(--border);}
 
   /* ================= Téléphone (étape 6) ================= */
   .vu-quick, #tabs .tab-more, .only-touch{display:none;}
@@ -2582,11 +2584,17 @@ function followRow(n){
       ${n.it.title && !/^Épisode \d+$/.test(n.it.title) ? `<div class="follow-title">${esc(n.it.title)}</div>` : ''}
       <div class="follow-prog"><span class="progress"><div style="width:${pct}%"></div></span><span>${pct} %</span></div>
     </div>
-    <button class="follow-seen" data-act="follow-seen" data-ep="${esc(n.it.id)}" title="Marquer cet épisode comme vu"><span class="fs-ic">👁</span><span class="fs-l">Je l'ai vu</span></button>
+    ${n.waiting ? `<div class="follow-seen wait" title="Pas encore sorti"><span class="fs-ic">📅</span><span class="fs-l">${esc(soonLabel(n.it.air))}</span></div>`
+      : `<button class="follow-seen" data-act="follow-seen" data-ep="${esc(n.it.id)}" title="Marquer cet épisode comme vu"><span class="fs-ic">👁</span><span class="fs-l">Je l'ai vu</span></button>`}
   </div>`;
 }
+function soonLabel(air){
+  if (!air) return 'à venir';
+  const d = Math.round((Date.parse(air + 'T12:00:00') - Date.parse(TODAY + 'T12:00:00')) / 86400000);
+  return d <= 0 ? 'aujourd\u2019hui' : d === 1 ? 'demain' : d < 14 ? 'dans ' + d + ' j' : fmtDate(air);
+}
 function renderFollowList(cat){
-  const list = nextUp(cat).filter(n => matchSearch(n.sh.name, n.sh.franchise));
+  const list = nextUp(cat, true).filter(n => matchSearch(n.sh.name, n.sh.franchise));
   if (!list.length) return '<div class="empty">Aucune série en cours. Coche un épisode dans une fiche et elle arrivera ici.</div>';
   return `<div class="follow-list">${list.map(followRow).join('')}</div>`;
 }
@@ -2601,7 +2609,7 @@ function renderShowsTab(){
     if (fresh.length) html += `<div class="group"><h2>Nouveaux sur le disque <span class="count">${fresh.length}</span></h2><div class="grid">${fresh.map(x => showCard(x.sh)).join('')}</div></div>`;
     html += renderNextUp(animeOnly ? 'animes' : animeExclude ? 'series' : null);
   }
-  const sections = animeOnly ? [['animes', 'Séries']] : animeExclude ? [['series', 'Séries']] : [['series', 'Séries'], ['animes', 'Animes']];
+  const sections = animeOnly ? [['animes', 'Animes']] : animeExclude ? [['series', 'Séries']] : [['series', 'Séries'], ['animes', 'Animes']];
   let any = false;
   for (const [cat, label] of sections){
     const shows = catalog.shows.filter(s => s.cat === cat).filter(keep);
@@ -4178,18 +4186,23 @@ function renderSearch(){
 }
 
 // ---------- À regarder ensuite ----------
-function nextUp(cat){
+// séries en cours, de la plus « fraîche » à la plus oubliée. Une série remonte quand tu la regardes OU quand un nouvel
+// épisode sort ; celle que tu laisses de côté descend toute seule. Avec waiting : aussi les séries à jour dont le prochain
+// épisode n'est pas encore sorti (elles remonteront à sa sortie).
+function nextUp(cat, waiting){
   const out = [];
   const virtual = custom.filter(c => !c.wish && (c.cat === 'series' || c.cat === 'animeShows')).map(c => getShow(c.id)).filter(v => v && tvDataFor(v));
+  const day = d => { const t = d ? Date.parse(d + 'T12:00:00') : NaN; return isNaN(t) ? 0 : t; };
   for (const sh of catalog.shows.concat(virtual)){
     if (cat && sh.cat !== cat) continue;
     const v = showView(sh);
-    let lastAt = 0, seenAny = false, next = null;
+    let lastAt = 0, seenAny = false, next = null, soon = null;
     for (const g of v.groups){
       if (!g.counts) continue;
       for (const it of g.items){
-        if (it.upcoming || it.bonus) continue;
-        if (isSeen(it.id)){ seenAny = true; lastAt = Math.max(lastAt, state[it.id].at || 0); next = null; }
+        if (it.bonus) continue;
+        if (it.upcoming){ if (seenAny && !next && !soon) soon = {g, it}; continue; }
+        if (isSeen(it.id)){ seenAny = true; lastAt = Math.max(lastAt, state[it.id].at || 0); next = null; soon = null; }
         else if (!next) next = {g, it};
       }
     }
@@ -4197,12 +4210,13 @@ function nextUp(cat){
     if (seenAny && !next){
       for (const g of v.groups){ if (!g.counts) continue; for (const it of g.items){ if (!it.upcoming && !it.bonus && !isSeen(it.id)){ next = {g, it}; break; } } if (next) break; }
     }
-    if (seenAny && next) out.push({sh, g: next.g, it: next.it, lastAt});
+    if (seenAny && next) out.push({sh, g: next.g, it: next.it, lastAt, rank: Math.max(lastAt, Math.min(day(next.it.air), Date.now()))});
+    else if (waiting && seenAny && soon) out.push({sh, g: soon.g, it: soon.it, lastAt, rank: lastAt, waiting: true});
   }
-  return out.sort((a, b) => b.lastAt - a.lastAt);
+  return out.sort((a, b) => b.rank - a.rank || b.lastAt - a.lastAt);
 }
 function renderNextUp(cat){
-  const list = nextUp(cat);
+  const list = nextUp(cat, true);
   if (!list.length) return '';
   const go = currentTab === 'animes' ? 'animes' : 'series';
   return `<div class="group"><div class="sec-head"><h2>À regarder ensuite <span class="count">${list.length} en cours</span></h2>${list.length > 5 ? `<button class="link-btn" data-go="${go}" data-filter="encours">Tout voir →</button>` : ''}</div>
@@ -5774,6 +5788,34 @@ document.addEventListener('click', e => {
 
 // ---------- Barre d'outils ----------
 const tabScroll = {};
+// ---------- Rester où on était après une actualisation (onglet, filtre, défilement, fiche ouverte) ----------
+const VIEW_KEY = 'lif_view';
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+let viewRestored = false;
+function saveView(){
+  if (!viewRestored) return;
+  try{ localStorage.setItem(VIEW_KEY, JSON.stringify({tab: currentTab, filter: currentFilter, y: Math.round(window.scrollY), show: openShowId || null, film: detailId || null, at: Date.now()})); }catch(e){}
+}
+function restoreView(){
+  let v = null;
+  try{ v = JSON.parse(localStorage.getItem(VIEW_KEY) || 'null'); }catch(e){}
+  const okTab = v && v.tab && (TABS.some(t => t.id === v.tab) || v.tab === 'accueil');
+  if (okTab){
+    currentTab = v.tab;
+    if (v.filter){ currentFilter = v.filter; document.querySelectorAll('.chip[data-filter]').forEach(c => c.classList.toggle('active', c.dataset.filter === currentFilter)); }
+  }
+  render();
+  if (okTab && v.y) requestAnimationFrame(() => window.scrollTo(0, v.y));
+  viewRestored = true;
+  try{
+    if (v && v.show && getShow(v.show)) openShow(v.show);
+    else if (v && v.film) openFilmDetail(v.film);
+  }catch(e){}
+}
+let saveViewTimer = null;
+window.addEventListener('scroll', () => { clearTimeout(saveViewTimer); saveViewTimer = setTimeout(saveView, 400); }, {passive: true});
+window.addEventListener('pagehide', saveView);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveView(); });
 function goTab(id){
   if (id === currentTab && !searchTerm){ window.scrollTo({top: 0, behavior: 'smooth'}); return; }
   if (!searchTerm) tabScroll[currentTab] = window.scrollY;
@@ -5972,7 +6014,7 @@ cachesReady.then(() => {
   migrateSeenGhosts();
   fixAutoCheckedSeries();
   migrateGhosts();
-  render();
+  restoreView();
   runSync();   // synchro au démarrage (rien si pas de compte sur cet appareil)
   // au démarrage : met à jour en douceur ce qui manque ou date de plus d'une semaine (nouvelles saisons…)
   if (tmdbKey() && navigator.onLine !== false) setTimeout(() => refreshTmdb(), 1200);
