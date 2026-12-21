@@ -1718,7 +1718,7 @@ function openSettings(){
     <h2>Réglages</h2>
     ${window.LIFAccount ? `<h3 class="set-h">🔐 Compte et synchro</h3>
     <div style="font-size:13px;line-height:1.6;display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><span class="acc-line">…</span><button class="btn ghost small open-acc">Ouvrir</button></div>` : ''}
-    <h3 class="set-h">▶ Lecture dans VLC</h3>
+    ${CAN_PLAY ? `<h3 class="set-h">▶ Lecture dans VLC</h3>
     <ol class="set-steps">
       <li>Emplacement du dossier qui contient Films / Séries / Animes :<br>
         <input type="text" class="rp" value="${esc(rootPath() || 'D:\\Videos')}" style="width:260px;margin-top:6px;"> <button class="btn small save-rp">Enregistrer</button>
@@ -1728,9 +1728,9 @@ function openSettings(){
         <div class="count" style="margin-top:4px;">Ce fichier dit seulement à Windows d'ouvrir VLC quand tu cliques sur ▶. Il ne lance que des vidéos qui existent sur ton ordinateur et ne modifie aucun fichier.
         Si le fichier n'est plus dans ton dossier : <button class="link dl-reg">le retélécharger</button> · pour l'enlever un jour : <button class="link dl-unreg">desinstaller-lecture-vlc</button>.</div></li>
       <li>Clique sur un ▶. La première fois, Brave demande s'il peut ouvrir « Ma Mediatheque - lecture VLC » : coche « Toujours autoriser » puis <b>Ouvrir</b>.</li>
-    </ol>
-    <h3 class="set-h">📁 Dossier de données</h3>
-    ${FS_API ? `<div style="font-size:13px;line-height:1.6;">
+    </ol>` : ''}
+    ${CAN_PLAY ? `<h3 class="set-h">📁 Dossier de données</h3>` : ''}
+    ${!CAN_PLAY ? '' : FS_API ? `<div style="font-size:13px;line-height:1.6;">
         ${dataDir ? `Connecté : <b>${esc(dataDir.name)}</b>${KV.getItem('mediatheque_lastdatasave') ? ' · dernière sauvegarde le ' + esc(new Date(+KV.getItem('mediatheque_lastdatasave')).toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'})) : ''}`
           : "Pas encore choisi. Toutes tes données (coches, catalogue, infos TMDB, affiches) y seront copiées en fichiers ordinaires, tenus à jour automatiquement. Choisis plutôt un dossier sur ton ordinateur que sur le disque externe, pour qu'il reste disponible disque débranché."}
         <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
@@ -1744,7 +1744,7 @@ function openSettings(){
     <h3 class="set-h">🚚 Importer depuis Ma Médiathèque</h3>
     <div style="font-size:13px;line-height:1.6;">À faire une fois, sur l'ordinateur. Rien n'est modifié dans l'ancienne page ni dans son dossier : ils sont seulement lus.
       <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
-        ${FS_API ? '<button class="btn small mm-folder">📁 Depuis son dossier de données</button>' : ''}
+        ${FS_API && CAN_PLAY ? '<button class="btn small mm-folder">📁 Depuis son dossier de données</button>' : ''}
         <button class="btn ghost small mm-file">📄 Depuis un fichier d'export</button>
         <button class="btn ghost small mm-years">🗓 Années connues${Object.keys(globalThis.LIF_KNOWN_YEARS || {}).length ? ' (' + Object.keys(globalThis.LIF_KNOWN_YEARS).length + ' titres)' : ''}</button>
         <button class="btn ghost small mm-recap">📊 Récapitulatif</button>
@@ -1754,7 +1754,7 @@ function openSettings(){
     <div style="font-size:13px;line-height:1.6;">Exporter crée un fichier de sauvegarde de tes coches, notes et ajouts. Importer le recharge.
       <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn small do-export">⬇ Exporter</button><button class="btn ghost small do-import">⬆ Importer</button>
-        ${FS_SUPPORTED ? '<button class="btn ghost small do-folder">📂 Choisir un autre dossier de films</button>' : ''}
+        ${FS_SUPPORTED && CAN_PLAY ? '<button class="btn ghost small do-folder">📂 Choisir un autre dossier de films</button>' : ''}
       </div></div>
     <h3 class="set-h">📤 Partager ma liste</h3>
     <div style="font-size:13px;line-height:1.6;">Crée une page à envoyer à un ami (WhatsApp, mail, clé USB) : tout ce qui est sur ton disque, avec l'année, l'affiche et le résumé.
@@ -2570,7 +2570,7 @@ function toggleMoreSheet(){
   m.id = 'moreSheet'; m.className = 'more-sheet';
   const tab = id => TABS.find(t => t.id === id);
   m.innerHTML = MORE_TABS.map(id => `<button data-go-tab="${id}">${SVG[tab(id).ic]}${esc(tab(id).label)}</button>`).join('')
-    + (FS_SUPPORTED ? `<button data-click="scanBtn">${SVG.refresh}Mettre à jour depuis le disque</button>` : '')
+    + (CAN_PLAY ? `<button data-click="scanBtn">${SVG.refresh}Mettre à jour depuis le disque</button>` : '')
     + `<button data-click="tmdbBtn">${SVG.image}Affiches & infos</button>`
     + `<button data-click="settingsBtn">${SVG.settings}Réglages</button>`
     + (syncInfo.state !== 'off' ? `<div class="ms-sync${syncInfo.state === 'error' ? ' err' : ''}" data-acc="1">${esc(syncText())}</div>` : '');
