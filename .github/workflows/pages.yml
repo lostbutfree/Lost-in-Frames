@@ -1,6 +1,6 @@
 # Construit l'app (build.py) et la publie sur la branche gh-pages :
-#   main -> racine du site (prod)  : https://lostbutfree.github.io/Lost-in-Frames/
-#   dev  -> sous-dossier /dev/      : https://lostbutfree.github.io/Lost-in-Frames/dev/ (site de test)
+#   main -> racine du site (prod)  : https://lostinframes.github.io/
+#   dev  -> sous-dossier /dev/      : https://lostinframes.github.io/dev/ (site de test)
 name: Publier sur GitHub Pages
 on:
   push:

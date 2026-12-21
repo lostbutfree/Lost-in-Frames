@@ -36,7 +36,7 @@ Le plan complet est dans le document « Lost in Frames · plan de développement
 - Ne jamais committer : données, sauvegardes, `known_years_PRIVE.json`, captures avec de vrais titres.
 
 ## Branches et adresses
-- `dev` : site de test, publié automatiquement sur https://lostbutfree.github.io/Lost-in-Frames/dev/
-- `main` : prod, publiée sur https://lostbutfree.github.io/Lost-in-Frames/ — **seul le propriétaire du dépôt fusionne vers `main`**.
+- `dev` : site de test, publié automatiquement sur https://lostinframes.github.io/dev/
+- `main` : prod, publiée sur https://lostinframes.github.io/ — **seul le propriétaire du dépôt fusionne vers `main`**.
 - Le workflow `.github/workflows/pages.yml` lance `build.py` et copie `dist/` dans la branche `gh-pages`.
   Réglage à faire une fois : Settings → Pages → Source « Deploy from a branch », branche `gh-pages`, dossier `/ (root)`.
