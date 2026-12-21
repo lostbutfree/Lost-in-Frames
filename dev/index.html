@@ -391,6 +391,7 @@
   .stat-big{color:var(--text);}
   .toast{background:#1d222b; border:1px solid var(--border2); border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,.5);}
   .disc-card .toggles{gap:4px;}
+  .disc-status{font-size:12px; font-weight:700; color:var(--gold); padding:6px 0 2px;}
   .disc-card .card-body{padding-top:8px;}
   .add-form{background:var(--card); border-color:var(--border);}
   @media (max-width:900px){
@@ -2016,7 +2017,7 @@ async function checkAnimes(){
   animeChecking = true;
   try{
     const refs = new Map();
-    const want = (id, type, tid) => { const r = tid ? {type, id: tid} : tmdbRefOf(id); if (r && !animeMeta[r.type + ':' + r.id]) refs.set(r.type + ':' + r.id, r); };
+    const want = (id, type, tid) => { const r = tid ? {type, id: tid} : tmdbRefOf(id); if (!r) return; const m = animeMeta[r.type + ':' + r.id]; if (!m || (m.err && Date.now() - m.at > DAY)) refs.set(r.type + ':' + r.id, r); };
     for (const f of catalog.films || []) want(f.id, 'movie');
     for (const sh of catalog.shows || []) if ((sh.folderCat || sh.cat) !== 'animes') want(sh.id, 'tv');
     for (const c of custom || []){
@@ -2032,22 +2033,27 @@ async function checkAnimes(){
       reindex(); invalidateViews();
       const now = [...animeMovieIds].concat(catalog.shows.filter(sh => sh.cat === 'animes').map(sh => sh.id), custom.filter(c => c.cat === 'animeShows' || c.cat === 'animeMovies').map(c => c.id));
       moved = now.filter(id => !before.has(id)).length;
-      render(); if (openShowId) renderShowPanel();
+      // la page n'est redessinée qu'à la fin, ou au plus toutes les 20 secondes si quelque chose a changé de rubrique
+      if (final || (moved !== lastMoved && Date.now() - lastPaint > 20000)){ lastPaint = Date.now(); lastMoved = moved; render(); if (openShowId) renderShowPanel(); }
     };
+    let lastPaint = Date.now(), lastMoved = 0, final = false;
     const run = async () => {
       while (list.length){
         const r = list.shift();
         try{
           const d = await tmdbGet(`/${r.type}/${r.id}`, {append_to_response: 'keywords'});
           animeMeta[r.type + ':' + r.id] = {a: animeFromTmdb(d, r.type), at: Date.now()};
-        }catch(err){ if (err.auth){ list.length = 0; return; } }
+        }catch(err){
+          if (err.auth || navigator.onLine === false){ list.length = 0; return; }
+          animeMeta[r.type + ':' + r.id] = {a: null, err: 1, at: Date.now()};   // on réessaiera demain, pas en boucle
+        }
         done++; sinceSave++;
         if (sinceSave >= 15){ sinceSave = 0; flushNow(); }
         setStatus(`Repérage des animes : ${done}/${refs.size}`);
       }
     };
     await Promise.all([run(), run(), run()]);
-    flushNow();
+    final = true; flushNow();
     setStatus(moved ? `Animes repérés : ${moved} titre${moved > 1 ? 's' : ''} rangé${moved > 1 ? 's' : ''} dans Animes` : 'Animes à jour');
   } finally { animeChecking = false; }
 }
@@ -3823,7 +3829,10 @@ function syncCollections(){
     {name: 'catalog', pack: id => id === 'meta' ? 'films' : id === 'animeMovies' ? 'anime' : id,
       read: () => {
         if (!KV.getItem(KEYS.catalog) || !catalog || catalog.version !== 3) return {};
-        const {films, animeMovies, shows, ...rest} = catalog, sh = shows || [], n = Math.ceil(sh.length / SHOW_PARTS) || 1;
+        const {films, animeMovies, shows, ...rest} = catalog, n = Math.ceil((shows || []).length / SHOW_PARTS) || 1;
+        // tel que rangé par les dossiers du disque : le rangement « anime » est recalculé sur chaque appareil, sinon
+        // deux appareils se renverraient le catalogue en boucle
+        const sh = (shows || []).map(x => { const {folderCat, ...y} = x; return folderCat ? Object.assign(y, {cat: folderCat}) : y; });
         const o = {meta: rest, films: films || [], animeMovies: animeMovies || []};
         for (let i = 0; i < SHOW_PARTS; i++) o['shows' + i] = sh.slice(i * n, (i + 1) * n);
         return o;
@@ -3852,6 +3861,7 @@ async function syncSetup(){
     remote: {getManifest: async () => S.getManifest(await sess()), getPacks: async n => S.getPacks(await sess(), n), commit: async (w, m) => S.commitPacks(await sess(), w, m)}});
   return syncEng;
 }
+let refreshAfterSyncDone = false;   // une seule fois par ouverture : sur un appareil qui vient de recevoir ses données
 function runSync(){
   if (syncRunning){ syncAgain = true; return syncRunning; }
   clearTimeout(syncTimer); syncTimer = null;
@@ -3864,7 +3874,7 @@ function runSync(){
     setSyncInfo('busy');
     try{
       const r = await eng.sync();
-      if (r.applied){ reindex(); invalidateViews(); render(); if (openShowId) renderShowPanel(); if (tmdbKey() && navigator.onLine !== false && !syncing) setTimeout(() => refreshTmdb(), 800); }
+      if (r.applied){ reindex(); invalidateViews(); render(); if (openShowId) renderShowPanel(); if (!refreshAfterSyncDone && tmdbKey() && navigator.onLine !== false && !syncing){ refreshAfterSyncDone = true; setTimeout(() => refreshTmdb(), 800); } }
       if (!KV.getItem('lif_sync_uid')) KV.setItem('lif_sync_uid', syncUid);
       setSyncInfo('ok');
     }catch(e){
@@ -5053,6 +5063,7 @@ async function syncDetails(){
   migrateGhosts();
   scheduleDataSave();
   setTimeout(() => checkAnimes(), 500);
+  if (!done) return;   // rien de nouveau chez TMDB : on ne redessine pas la page pour rien
   render();
   if (openShowId) renderShowPanel();
 }
@@ -5557,7 +5568,7 @@ function discCard(r, opts){
   const h = hash(r.t) % 360;
   const anime = r.g.includes(16) && r.l === 'ja';
   const icon = r.k === 'tv' ? (anime ? ICONS.animes : ICONS.series) : (anime ? ICONS.animeMovies : ICONS.films);
-  const acts = opts.noActs ? '' : `<div class="toggles">
+  const acts = opts.status ? `<div class="disc-status">${esc(opts.status)}</div>` : opts.noActs ? '' : `<div class="toggles">
       ${opts.upcoming ? '' : '<div class="toggle" data-dact="seen" title="Je l\'ai déjà vu">👁 Déjà vu</div>'}
       <div class="toggle" data-dact="wish" title="Ajouter à ma liste d'envies">❤ Envie</div>
       <div class="toggle" data-dact="hide" title="Pas pour moi : ne plus le proposer">✗</div></div>`;
@@ -5576,6 +5587,27 @@ function discCard(r, opts){
     </div>
   </div>`;
 }
+// Découvrir : ce qui est affiché ne bouge plus de la journée. Cocher « Déjà vu » ou « Envie » laisse la carte à sa place
+// (avec son nouvel état) au lieu de la faire disparaître et de rebattre la liste ; seul « ✗ pas pour moi » la retire.
+// Une nouvelle liste arrive le lendemain ; les nouveautés du jour s'ajoutent à la fin (« Voir plus »).
+function discStable(id, list, kn){
+  if (!discover.frozen || discover.frozen.day !== TODAY) discover.frozen = {day: TODAY, s: {}};
+  const store = discover.frozen.s;
+  if (!list.length && !store[id]) return {created: false, items: []};   // section pas encore chargée : rien à figer
+  let fz = store[id], created = false;
+  if (!fz){ fz = store[id] = []; created = true; }
+  // les nouveautés s'ajoutent à la fin ET sont figées à leur tour : une carte vue une fois ne disparaît plus de la journée
+  const have = new Set(fz.map(x => x.r.k + '-' + x.r.id));
+  const add = list.filter(x => !have.has(x.r.k + '-' + x.r.id)).slice(0, Math.max(0, 300 - fz.length));
+  if (add.length){ fz.push(...add.map(x => ({r: x.r, o: x.o || {}}))); clearTimeout(discFrozenSave); discFrozenSave = setTimeout(() => lsSet(KEYS.discover, discover), 800); }
+  const hidden = hiddenSet();
+  const out = fz.filter(x => !hidden[x.r.k + '-' + x.r.id]);
+  return {created, items: out.map(x => {
+    const st = kn.own[x.r.k].has(x.r.id) ? 'Sur ton disque' : kn.seen[x.r.k].has(x.r.id) ? '👁 Vu' : kn.wish[x.r.k].has(x.r.id) ? '❤ Dans ta liste' : '';
+    return {r: x.r, o: st ? Object.assign({}, x.o, {status: st}) : x.o};
+  })};
+}
+let discFrozenSave = null;
 function discSection(id, title, entries, hint){
   if (discKind !== 'all') entries = entries.filter(h => h.includes(`data-dk="${discKind}-`));
   if (!entries.length) return '';
@@ -5654,7 +5686,7 @@ function renderWall(kn){
   const decades = [2020, 2010, 2000, 1990, 1980, 1970, 1960];
   const cur = (discover.wall || {})[key];
   if (!cur) setTimeout(() => loadWall(false), 0);
-  const items = cur ? cur.list.filter(r => !isKnown(kn, r)).map(r => discCard(r, {why: r.vc ? r.vc.toLocaleString('fr-FR') + ' votes sur TMDB' : ''})) : [];
+  const items = cur ? discStable('wall:' + key, cur.list.filter(r => !isKnown(kn, r)).map(r => ({r, o: {why: r.vc ? r.vc.toLocaleString('fr-FR') + ' votes sur TMDB' : ''}})), kn).items.map(x => discCard(x.r, x.o)) : [];
   return `<div class="group"><h2>👁 Déjà vu ? <span class="count">les plus connus</span></h2>
     <div class="hint" style="margin-bottom:10px;">Fais défiler comme au vidéoclub : marque « 👁 Déjà vu » ce que tu as vu un jour. Ça rejoint tes films et séries (avec la mention « pas sur le disque »), compte dans tes stats et affine tes suggestions.</div>
     <div class="disc-bar">
@@ -5684,17 +5716,19 @@ function renderDiscover(){
   const why = e => 'Parce que tu as ' + [...new Set(e.from.sort((a, b) => b.w - a.w).map(f => f.name))].slice(0, 2).join(', ');
   const loading = !Object.keys(discover.recs || {}).length;
   if (loading) html += `<div class="hint" style="margin-bottom:14px;">Première visite : je récupère les recommandations pour toute ta collection (une à deux minutes). L'onglet se remplit tout seul.</div>`;
-  if (!loading) noteShown(recs.filter(e => e.r.k === 'movie').slice(0, discLimits.films || 18).concat(recs.filter(e => e.r.k === 'tv').slice(0, discLimits.series || 18)));
-  html += discSection('films', '✨ Pour toi · films', recs.filter(e => e.r.k === 'movie').map(e => discCard(e.r, {why: why(e)})),
-    'Les titres recommandés par plusieurs de tes films passent devant. Ce que tu laisses de côté plusieurs jours de suite cède sa place à d\'autres, et la liste est renouvelée un peu chaque jour.');
-  html += discSection('series', '✨ Pour toi · séries & animes', recs.filter(e => e.r.k === 'tv').map(e => discCard(e.r, {why: why(e)})));
+  const stF = loading ? {items: []} : discStable('films', recs.filter(e => e.r.k === 'movie').map(e => ({r: e.r, o: {why: why(e)}})), kn);
+  const stS = loading ? {items: []} : discStable('series', recs.filter(e => e.r.k === 'tv').map(e => ({r: e.r, o: {why: why(e)}})), kn);
+  if (stF.created || stS.created) noteShown(stF.items.slice(0, 18).concat(stS.items.slice(0, 18)));
+  html += discSection('films', '✨ Pour toi · films', stF.items.map(x => discCard(x.r, x.o)),
+    'Les titres recommandés par plusieurs de tes films passent devant. La liste reste la même toute la journée ; ce que tu laisses de côté plusieurs jours de suite cède sa place à d\'autres.');
+  html += discSection('series', '✨ Pour toi · séries & animes', stS.items.map(x => discCard(x.r, x.o)));
   html += discSection('cible', '📅 À venir pour toi', targetedUpcoming(kn), 'Nouvelles saisons de tes séries, suites de tes sagas, prochains films des réalisateurs que tu suis.');
   const upM = ((discover.upMovies || {}).list || []).filter(r => !isKnown(kn, r) && r.d && r.d >= TODAY).sort((a, b) => a.d.localeCompare(b.d));
-  html += discSection('cinema', '🎬 Bientôt au cinéma (Belgique)', upM.map(r => discCard(r, {date: r.d, upcoming: true, taste: r.g.some(g => taste.has(g))})));
+  html += discSection('cinema', '🎬 Bientôt au cinéma (Belgique)', discStable('cinema', upM.map(r => ({r, o: {date: r.d, upcoming: true, taste: r.g.some(g => taste.has(g))}})), kn).items.map(x => discCard(x.r, x.o)));
   const upT = ((discover.upTv || {}).list || []).filter(r => !isKnown(kn, r)).sort((a, b) => (a.d || '').localeCompare(b.d || ''));
-  html += discSection('newtv', '📺 Nouvelles séries à venir', upT.map(r => discCard(r, {date: r.d, upcoming: true, taste: r.g.some(g => taste.has(g))})));
+  html += discSection('newtv', '📺 Nouvelles séries à venir', discStable('newtv', upT.map(r => ({r, o: {date: r.d, upcoming: true, taste: r.g.some(g => taste.has(g))}})), kn).items.map(x => discCard(x.r, x.o)));
   const tr = ((discover.trending || {}).list || []).filter(r => !isKnown(kn, r));
-  html += discSection('trend', '🔥 Tendances de la semaine', tr.map(r => discCard(r, {upcoming: !!(r.d && r.d > TODAY), taste: r.g.some(g => taste.has(g))})));
+  html += discSection('trend', '🔥 Tendances de la semaine', discStable('trend', tr.map(r => ({r, o: {upcoming: !!(r.d && r.d > TODAY), taste: r.g.some(g => taste.has(g))}})), kn).items.map(x => discCard(x.r, x.o)));
   html += renderWall(kn);
   return html;
 }
