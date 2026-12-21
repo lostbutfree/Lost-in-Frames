@@ -30,6 +30,9 @@ Le plan complet est dans le document « Lost in Frames · plan de développement
   affiches, chemin du disque, dossier de données, clé de l'appareil.
 - Tests : `node tests/crypto.test.js`, `node tests/sync_engine.test.js`, puis contre les émulateurs Firebase (jamais le vrai service) :
   `npx firebase-tools@14 emulators:exec --only auth,firestore --project demo-lif "node tests/account.emulator.test.js"`.
+- Clé TMDB commune : jamais dans le dépôt. Le workflow la lit dans le secret GitHub `TMDB_KEY`
+  (Settings → Secrets and variables → Actions) et `build.py` la place dans `dist/index.html`. Une clé personnelle tapée dans l'app reste prioritaire.
+- Police Fraunces (`web/polices/`, licence SIL Open Font License), reprise du site Lost but Free.
 - Ne jamais committer : données, sauvegardes, `known_years_PRIVE.json`, captures avec de vrais titres.
 
 ## Branches et adresses

@@ -1,5 +1,5 @@
 # Assemble l'app : dist/index.html (un seul fichier) + les fichiers de l'app installable (web/)
-import hashlib, pathlib, shutil
+import hashlib, os, pathlib, re, shutil
 root = pathlib.Path(__file__).parent
 logic = (root / 'src/scan_logic.js').read_text(encoding='utf-8')
 seed = (root / 'src/seed_empty.json').read_text(encoding='utf-8').replace('</', '<\\/')
@@ -7,6 +7,11 @@ tpl = (root / 'src/app_template.html').read_text(encoding='utf-8')
 src = lambda n: (root / 'src' / n).read_text(encoding='utf-8').replace('</script', '<\\/script')
 out = (tpl.replace('__SCAN_LOGIC__', logic).replace('__CRYPTO__', src('crypto.js'))
        .replace('__SYNC__', src('sync_firebase.js') + '\n' + src('sync_engine.js')).replace('__ACCOUNT__', src('account.js')).replace('__SEED__', seed))
+# clé TMDB commune : jamais dans le dépôt. Elle vient d'un secret GitHub (TMDB_KEY), tapé par le propriétaire du dépôt.
+tmdb = os.environ.get('TMDB_KEY', '').strip()
+if tmdb and not re.fullmatch(r'[A-Za-z0-9._-]{16,400}', tmdb):
+    raise SystemExit('TMDB_KEY : format inattendu')
+out = out.replace('__TMDB_COMMON__', tmdb)
 dist = root / 'dist'
 if dist.exists():
     shutil.rmtree(dist)
