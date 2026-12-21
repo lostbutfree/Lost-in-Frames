@@ -149,9 +149,29 @@ async function commitPacks(s, writes, manifest){
   return {packTimes, manifestTime: times[writes.length]};
 }
 
+// ----- notes de la communauté : ratings/<movie-123|tv-456>/votes/<uid> = {n: 1..5} -----
+// Seule la note part, en clair (pas de nom, pas d'e-mail, pas de titre) ; la moyenne est calculée par Firestore.
+async function pushVotes(s, changes){   // changes : [{key, n}] ; n = 0 retire la note
+  for (let i = 0; i < changes.length; i += 400){
+    const writes = changes.slice(i, i + 400).map(c => c.n
+      ? {update: Object.assign({name: docName('ratings/' + c.key + '/votes/' + s.uid)}, toFields({n: c.n}))}
+      : {delete: docName('ratings/' + c.key + '/votes/' + s.uid)});
+    await call(docsBase() + ':commit', {writes}, s.idToken);
+  }
+}
+async function getRating(s, key){
+  const r = await call(docsBase() + '/ratings/' + key + ':runAggregationQuery', {structuredAggregationQuery: {
+    structuredQuery: {from: [{collectionId: 'votes'}]},
+    aggregations: [{alias: 'avg', avg: {field: {fieldPath: 'n'}}}, {alias: 'c', count: {}}]}}, s.idToken);
+  const f = ((r[0] || {}).result || {}).aggregateFields || {};
+  const c = parseInt((f.c || {}).integerValue || '0', 10);
+  const avg = f.avg && 'doubleValue' in f.avg ? f.avg.doubleValue : f.avg && 'integerValue' in f.avg ? +f.avg.integerValue : null;
+  return {count: c, avg: c ? avg : null};
+}
+
 const API = {name: 'firebase', CONFIG, SyncError, signUp, signIn, refresh, fresh, sendVerifyEmail, applyVerifyCode,
   sendPasswordReset, confirmPasswordReset, changePassword, getDoc, setDoc, getKeyring, createKeyring, updateKeyring,
-  getManifest, getPacks, commitPacks};
+  getManifest, getPacks, commitPacks, pushVotes, getRating};
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 root.LIFSync = API;
 })(typeof window !== 'undefined' ? window : globalThis);

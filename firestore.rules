@@ -8,6 +8,14 @@ service cloud.firestore {
     match /users/{uid}/{doc=**} {
       allow read, write: if invited() && request.auth.uid == uid;
     }
+    // notes de la communauté : chacun écrit seulement sa propre note (un entier de 1 à 5), tout invité lit la moyenne
+    match /ratings/{key}/votes/{uid} {
+      allow read: if invited();
+      allow delete: if invited() && request.auth.uid == uid;
+      allow create, update: if invited() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n is int
+        && request.resource.data.n >= 1 && request.resource.data.n <= 5;
+    }
     match /invites/{email} {
       allow read, write: if false;   // géré par le propriétaire dans la console Firebase
     }
