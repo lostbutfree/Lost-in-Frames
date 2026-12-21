@@ -413,7 +413,7 @@
   .follow-body{flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; gap:3px; cursor:pointer;}
   .follow-show{color:var(--gold); font-weight:700; font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .follow-ep{font-family:var(--titles); font-size:22px; font-weight:700; line-height:1.15;}
-  .follow-s{font-family:inherit; font-size:13px; font-weight:400; color:var(--muted);}
+  .follow-s{white-space:nowrap; font-family:inherit; font-size:13px; font-weight:400; color:var(--muted);}
   .follow-title{color:var(--muted); font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .follow-prog{display:flex; align-items:center; gap:10px; margin-top:6px; font-size:12px; color:var(--muted); font-weight:600;}
   .follow-prog .progress{flex:1; max-width:200px;}
@@ -435,6 +435,7 @@
       border:2px solid rgba(255,255,255,.85); background:rgba(0,0,0,.45); color:transparent; font-size:15px; font-weight:800; box-shadow:0 1px 4px rgba(0,0,0,.5);}
     .vu-quick.on{background:var(--green); border-color:var(--green); color:#04140b;}
     .only-touch{display:inline-flex;}
+    .only-desk{display:none;}
     .card:hover .cover{transform:none;}
     /* épisodes : pas de survol au doigt */
     .ep .upto{display:inline-block;}
@@ -673,7 +674,7 @@
 </main>
 <footer>
   Tes coches, ajouts et affiches sont enregistrés sur cet appareil (et, avec un compte, synchronisés et chiffrés). Pense à « Exporter » (Réglages) de temps en temps pour avoir une sauvegarde.<br>
-  « Mettre à jour » relit ton dossier : nouveaux films et épisodes ajoutés, fichiers renommés ou déplacés retrouvés grâce à leur taille exacte, sans perdre tes coches.<br>
+  <span class="only-desk">« Mettre à jour » relit ton dossier : nouveaux films et épisodes ajoutés, fichiers renommés ou déplacés retrouvés grâce à leur taille exacte, sans perdre tes coches.<br></span>
   Affiches et informations : <a href="https://www.themoviedb.org/" target="_blank" rel="noopener" style="color:var(--muted);">TMDB</a>.
   Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.<br>
   Lost in Frames est gratuit, fait par <a class="support" href="https://lostbutfree.github.io/" target="_blank" rel="noopener">Lost but Free</a>. Si l'app te plaît : <a class="support" href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">☕ offrir un café</a>.
@@ -2953,7 +2954,7 @@ function openSettings(){
         <ol class="set-steps" style="margin-top:6px;"><li>Copie cette adresse dans la barre d'adresse de Brave : <b>brave://flags/#file-system-access-api</b></li>
         <li>Mets le réglage « File System Access API » sur <b>Enabled</b>.</li>
         <li>Clique sur <b>Relaunch</b> en bas (Brave redémarre), puis reviens ici.</li></ol></div>`}
-    <h3 class="set-h">🚚 Importer depuis Ma Médiathèque</h3>
+    ${CAN_PLAY ? `<h3 class="set-h">🚚 Importer depuis Ma Médiathèque</h3>
     <div style="font-size:13px;line-height:1.6;">À faire une fois, sur l'ordinateur. Rien n'est modifié dans l'ancienne page ni dans son dossier : ils sont seulement lus.
       <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
         ${FS_API && CAN_PLAY ? '<button class="btn small mm-folder">📁 Depuis son dossier de données</button>' : ''}
@@ -2961,7 +2962,7 @@ function openSettings(){
         <button class="btn ghost small mm-years">🗓 Années connues${Object.keys(globalThis.LIF_KNOWN_YEARS || {}).length ? ' (' + Object.keys(globalThis.LIF_KNOWN_YEARS).length + ' titres)' : ''}</button>
         <button class="btn ghost small mm-recap">📊 Récapitulatif</button>
       </div>
-      <div class="count" style="margin-top:4px;">Importe les années connues <b>avant</b> tout scan du disque : sans elles, une partie de tes films changent d'identifiant et perdent leurs coches.</div></div>
+      <div class="count" style="margin-top:4px;">Importe les années connues <b>avant</b> tout scan du disque : sans elles, une partie de tes films changent d'identifiant et perdent leurs coches.</div></div>` : ''}
     <h3 class="set-h">💾 Sauvegarde et disque</h3>
     <div style="font-size:13px;line-height:1.6;">Exporter crée un fichier de sauvegarde de tes coches, notes et ajouts. Importer le recharge.
       <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
