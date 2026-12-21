@@ -3141,15 +3141,9 @@ function nextUp(cat){
 function renderNextUp(cat){
   const list = nextUp(cat);
   if (!list.length) return '';
-  return `<div class="group"><h2>À regarder ensuite <span class="count">${list.length} en cours</span></h2>
-    ${list.slice(0, 10).map(n => `<div class="next-row">
-      ${n.it.local && n.it.local.path ? playLink(n.it.local.path, 'play') : '<span class="play-space" title="Pas sur le disque">📥</span>'}
-      <span class="next-show">${esc(n.sh.name)}</span>
-      <span class="epnum">${esc(itemLabel(n.it))}</span>
-      <span class="next-title">${esc(n.it.title)}${!n.it.owned && !n.sh.virtual ? ' <span class="tag warn">pas sur le disque</span>' : ''}</span>
-      <button class="btn small" data-act="next-seen" data-ep="${esc(n.it.id)}">✓ Vu</button>
-      <button class="btn secondary small" data-act="open-show" data-id="${esc(n.sh.id)}">Fiche</button>
-    </div>`).join('')}</div>`;
+  const go = currentTab === 'animes' ? 'animes' : 'series';
+  return `<div class="group"><div class="sec-head"><h2>À regarder ensuite <span class="count">${list.length} en cours</span></h2>${list.length > 5 ? `<button class="link-btn" data-go="${go}" data-filter="encours">Tout voir →</button>` : ''}</div>
+    <div class="follow-list">${list.slice(0, 5).map(followRow).join('')}</div></div>`;
 }
 
 // ---------- Fiche détaillée d'un film ----------
