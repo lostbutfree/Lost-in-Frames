@@ -4652,7 +4652,7 @@ function fmtHoursShort(min){
 
 // ---------- TMDB ----------
 // clé personnelle si elle a été tapée ici, sinon la clé commune de l'app (ajoutée à la publication, jamais dans le dépôt)
-const TMDB_COMMON = '';
+const TMDB_COMMON = 'e7329726fb142cc07618627c0018ced5';
 function tmdbKey(){ return KV.getItem(KEYS.tmdbKey) || TMDB_COMMON; }
 function askTmdbKey(){
   const cur = tmdbKey();
