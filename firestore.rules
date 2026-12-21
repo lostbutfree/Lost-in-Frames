@@ -16,6 +16,13 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n is int
         && request.resource.data.n >= 1 && request.resource.data.n <= 5;
     }
+    // séries suivies : seulement pour compter combien de comptes suivent une série
+    match /ratings/{key}/follows/{uid} {
+      allow read: if invited();
+      allow delete: if invited() && request.auth.uid == uid;
+      allow create, update: if invited() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['f']) && request.resource.data.f == 1;
+    }
     match /invites/{email} {
       allow read, write: if false;   // géré par le propriétaire dans la console Firebase
     }

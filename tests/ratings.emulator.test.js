@@ -33,5 +33,11 @@ async function user(email, invited){
   // en ligne : seulement {n}, rien d'autre
   const raw = await fetch(`${FS}/v1/projects/${PID}/databases/(default)/documents/ratings/movie-603/votes/${b.uid}`, {headers: {Authorization: 'Bearer owner'}}).then(json);
   assert.deepStrictEqual(Object.keys(raw.fields), ['n']);
+  // séries suivies : on compte les comptes, rien d'autre
+  await S.pushFollows(a, [{key: 'tv-1399', on: true}]); await S.pushFollows(b, [{key: 'tv-1399', on: true}]);
+  r = await S.getRating(a, 'tv-1399'); assert.strictEqual(r.followers, 2); assert.strictEqual(r.count, 1);
+  await S.pushFollows(b, [{key: 'tv-1399', on: false}]); r = await S.getRating(a, 'tv-1399'); assert.strictEqual(r.followers, 1);
+  await assert.rejects(S.pushFollows(Object.assign({}, a, {uid: b.uid}), [{key: 'tv-1399', on: true}]), e => e.code === 'PERMISSION_DENIED');
+  await assert.rejects(S.pushFollows(x, [{key: 'tv-1399', on: true}]), e => e.code === 'PERMISSION_DENIED');
   console.log('notes de la communauté : tous les tests passent');
 })().catch(e => { console.error(e); process.exit(1); });

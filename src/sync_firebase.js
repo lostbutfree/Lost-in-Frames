@@ -152,10 +152,17 @@ async function commitPacks(s, writes, manifest){
 // ----- notes de la communauté : ratings/<movie-123|tv-456>/votes/<uid> = {n: 1..5} -----
 // Seule la note part, en clair (pas de nom, pas d'e-mail, pas de titre) ; la moyenne est calculée par Firestore.
 async function pushVotes(s, changes){   // changes : [{key, n}] ; n = 0 retire la note
-  for (let i = 0; i < changes.length; i += 400){
-    const writes = changes.slice(i, i + 400).map(c => c.n
-      ? {update: Object.assign({name: docName('ratings/' + c.key + '/votes/' + s.uid)}, toFields({n: c.n}))}
-      : {delete: docName('ratings/' + c.key + '/votes/' + s.uid)});
+  return pushPublic(s, changes.map(c => ({coll: 'votes', key: c.key, data: c.n ? {n: c.n} : null})));
+}
+// suivi d'une série : ratings/<tv-456>/follows/<uid> = {f: 1} ; seulement pour compter combien de comptes la suivent
+async function pushFollows(s, changes){   // changes : [{key, on}]
+  return pushPublic(s, changes.map(c => ({coll: 'follows', key: c.key, data: c.on ? {f: 1} : null})));
+}
+async function pushPublic(s, list){
+  for (let i = 0; i < list.length; i += 400){
+    const writes = list.slice(i, i + 400).map(c => c.data
+      ? {update: Object.assign({name: docName('ratings/' + c.key + '/' + c.coll + '/' + s.uid)}, toFields(c.data))}
+      : {delete: docName('ratings/' + c.key + '/' + c.coll + '/' + s.uid)});
     await call(docsBase() + ':commit', {writes}, s.idToken);
   }
 }
@@ -166,12 +173,18 @@ async function getRating(s, key){
   const f = ((r[0] || {}).result || {}).aggregateFields || {};
   const c = parseInt((f.c || {}).integerValue || '0', 10);
   const avg = f.avg && 'doubleValue' in f.avg ? f.avg.doubleValue : f.avg && 'integerValue' in f.avg ? +f.avg.integerValue : null;
-  return {count: c, avg: c ? avg : null};
+  const out = {count: c, avg: c ? avg : null};
+  if (/^tv-/.test(key)){
+    const rf = await call(docsBase() + '/ratings/' + key + ':runAggregationQuery', {structuredAggregationQuery: {
+      structuredQuery: {from: [{collectionId: 'follows'}]}, aggregations: [{alias: 'c', count: {}}]}}, s.idToken);
+    out.followers = parseInt(((((rf[0] || {}).result || {}).aggregateFields || {}).c || {}).integerValue || '0', 10);
+  }
+  return out;
 }
 
 const API = {name: 'firebase', CONFIG, SyncError, signUp, signIn, refresh, fresh, sendVerifyEmail, applyVerifyCode,
   sendPasswordReset, confirmPasswordReset, changePassword, getDoc, setDoc, getKeyring, createKeyring, updateKeyring,
-  getManifest, getPacks, commitPacks, pushVotes, getRating};
+  getManifest, getPacks, commitPacks, pushVotes, pushFollows, getRating};
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 root.LIFSync = API;
 })(typeof window !== 'undefined' ? window : globalThis);
