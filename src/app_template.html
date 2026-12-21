@@ -849,6 +849,7 @@ const BIG_KEYS = new Set(['mediatheque_tmdb_v1', 'mediatheque_tmdb_tv_v1', 'medi
 let bigInIdb = false;
 function lsSet(k, v){
   let ok = true;
+  if (k === KEYS.state && typeof syncVotesSoon === 'function') syncVotesSoon(20000);   // notes et séries suivies, regroupées
   if (BIG_KEYS.has(k) && bigInIdb){
     idbPut('cache', k, v).catch(e => { console.warn('stockage', e); try{ KV.setItem(k, JSON.stringify(v)); }catch(e2){} });
     if (typeof scheduleDataSave === 'function') scheduleDataSave();
@@ -1199,6 +1200,17 @@ function ratingKeyOf(id){
   const t = tmdb[id]; if (!t || !t.tmdbId || t.none) return null;
   return (t.type === 'tv' ? 'tv' : 'movie') + '-' + t.tmdbId;
 }
+// séries et animes que tu suis (au moins un épisode vu) : comptées dans « N suivent »
+function desiredFollows(){
+  const out = {};
+  if (!shareNotesOn()) return out;
+  const shows = catalog.shows.concat(custom.filter(c => !c.wish && (c.cat === 'series' || c.cat === 'animeShows')).map(c => getShow(c.id)).filter(Boolean));
+  for (const sh of shows){
+    const k = ratingKeyOf(sh.id); if (!k || !k.startsWith('tv-') || out[k]) continue;
+    if (showProgress(sh).seen > 0) out[k] = 1;
+  }
+  return out;
+}
 function desiredVotes(){
   const out = {};
   if (!shareNotesOn()) return out;
@@ -1212,15 +1224,20 @@ async function syncVotes(){
   const s0 = LIFAccount.session(); if (!s0 || !s0.emailVerified) return;
   votesBusy = true;
   try{
-    let sent = {}; try{ const x = JSON.parse(KV.getItem(VOTES_SENT) || 'null'); if (x && x.uid === s0.uid) sent = x.v || {}; }catch(e){}
-    const want = desiredVotes(), changes = [];
+    let sent = {}, sentF = {};
+    try{ const x = JSON.parse(KV.getItem(VOTES_SENT) || 'null'); if (x && x.uid === s0.uid){ sent = x.v || {}; sentF = x.f || {}; } }catch(e){}
+    const want = desiredVotes(), wantF = desiredFollows(), changes = [], fch = [];
     for (const [k, n] of Object.entries(want)) if (sent[k] !== n) changes.push({key: k, n});
     for (const k of Object.keys(sent)) if (!want[k]) changes.push({key: k, n: 0});
-    if (!changes.length) return;
+    for (const k of Object.keys(wantF)) if (!sentF[k]) fch.push({key: k, on: true});
+    for (const k of Object.keys(sentF)) if (!wantF[k]) fch.push({key: k, on: false});
+    if (!changes.length && !fch.length) return;
     const s = await LIFAccount.freshSession();
-    await LIFSync.pushVotes(s, changes);
-    KV.setItem(VOTES_SENT, JSON.stringify({uid: s.uid, v: want}));
-    for (const c of changes) ratingMem.delete(c.key);
+    if (changes.length) await LIFSync.pushVotes(s, changes);
+    KV.setItem(VOTES_SENT, JSON.stringify({uid: s.uid, v: want, f: sentF}));
+    if (fch.length) await LIFSync.pushFollows(s, fch);
+    KV.setItem(VOTES_SENT, JSON.stringify({uid: s.uid, v: want, f: wantF}));
+    for (const c of changes.concat(fch)) ratingMem.delete(c.key);
   }catch(e){ console.warn('notes de la communauté', e); syncVotesSoon(e && e.code === 'PERMISSION_DENIED' ? 30 * 60000 : 120000); }
   finally { votesBusy = false; }
 }
@@ -1234,8 +1251,9 @@ async function fillCommunity(root){
       try{ const s = await LIFAccount.freshSession(); r = Object.assign({at: Date.now()}, await LIFSync.getRating(s, k)); ratingMem.set(k, r); }
       catch(e){ el.remove(); continue; }
     }
-    el.innerHTML = r.count ? `<span class="count">Communauté :</span> <b class="c-avg">★ ${r.avg.toLocaleString('fr-FR', {maximumFractionDigits: 1})}</b> <span class="count">· ${r.count} avis</span>`
-      : '<span class="count">Communauté : pas encore d\u2019avis</span>';
+    const fol = r.followers ? `<span class="count">${r.followers} ${r.followers > 1 ? 'personnes suivent' : 'personne suit'} · </span>` : '';
+    el.innerHTML = `<span class="count">Communauté :</span> ${fol}` + (r.count ? `<b class="c-avg">★ ${r.avg.toLocaleString('fr-FR', {maximumFractionDigits: 1})}</b> <span class="count">· ${r.count} avis</span>`
+      : '<span class="count">pas encore d\u2019avis</span>');
   }
 }
 function communityHTML(id){
@@ -2318,7 +2336,7 @@ function openSettings(){
       <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><input type="text" class="share-name" placeholder="Ton prénom (titre de la page)" value="${esc(KV.getItem('mediatheque_share_name') || '')}" style="width:230px;"><button class="btn small mk-share">📤 Créer la page à partager</button></div></div>
     ${window.LIFAccount ? `<h3 class="set-h">👥 Notes de la communauté</h3>
     <div style="font-size:13px;line-height:1.6;"><label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;"><input type="checkbox" class="share-notes" ${shareNotesOn() ? 'checked' : ''} style="margin-top:3px;">
-      <span>Ajouter mes étoiles à la moyenne de la communauté. Seule la note part, avec le numéro TMDB du titre : ni ton nom, ni ton e-mail. Décoché, tes notes restent privées et chiffrées comme le reste.</span></label></div>` : ''}
+      <span>Ajouter mes étoiles à la moyenne de la communauté, et compter les séries que je suis dans « N personnes suivent ». Seuls la note et le numéro TMDB du titre partent : ni ton nom, ni ton e-mail, ni tes coches. Décoché, tout reste privé et chiffré comme le reste.</span></label></div>` : ''}
     <h3 class="set-h">🔔 Notification du matin</h3>
     <div style="font-size:13px;line-height:1.6;">Une notification par jour, seulement s'il sort ce jour-là un épisode d'une série ou d'un anime que tu suis. Le téléphone choisit l'heure exacte (souvent le matin).
       <div style="margin-top:8px;">${notifOn() ? '<span class="count">✓ Activée sur cet appareil</span> <button class="link notif-off">désactiver</button>' : '<button class="btn small notif-on">🔔 Activer</button>'}</div></div>
@@ -5332,7 +5350,7 @@ window.addEventListener('scroll', () => { clearTimeout(saveViewTimer); saveViewT
 window.addEventListener('pagehide', saveView);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveView(); });
 // retour sur l'app : range ce qui serait arrivé entre-temps (ne fait rien si tout est déjà connu)
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && tmdbKey() && navigator.onLine !== false) setTimeout(() => checkAnimes(), 2000); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && tmdbKey() && navigator.onLine !== false) setTimeout(() => checkAnimes(), 2000); if (document.visibilityState === 'hidden') syncVotesSoon(0); });
 function goTab(id){
   if (id === currentTab && !searchTerm){ window.scrollTo({top: 0, behavior: 'smooth'}); return; }
   if (!searchTerm) tabScroll[currentTab] = window.scrollY;
