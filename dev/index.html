@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lost in Frames</title>
-<meta name="theme-color" content="#0f1115">
+<meta name="theme-color" content="#12100e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -401,6 +401,126 @@
     main, #topbar, footer{padding-left:16px; padding-right:16px;}
   }
 
+  /* ================= Téléphone (étape 6) ================= */
+  .vu-quick, #tabs .tab-more, .only-touch{display:none;}
+  @media (hover:none){
+    body{-webkit-tap-highlight-color:transparent;}
+    .mini-actions, .card .toggles.hov{display:none !important;}
+    .card .vu-dot{display:none;}
+    .vu-quick{display:flex; position:absolute; top:6px; left:6px; width:30px; height:30px; border-radius:50%; align-items:center; justify-content:center; z-index:4;
+      border:2px solid rgba(255,255,255,.85); background:rgba(0,0,0,.45); color:transparent; font-size:15px; font-weight:800; box-shadow:0 1px 4px rgba(0,0,0,.5);}
+    .vu-quick.on{background:var(--green); border-color:var(--green); color:#04140b;}
+    .only-touch{display:inline-flex;}
+    .card:hover .cover{transform:none;}
+  }
+  @media (max-width:640px){
+    :root{--side-w:0px; --top-h:56px;}
+    #sidebar{inset:auto 0 0 0; width:auto; height:calc(60px + env(safe-area-inset-bottom)); flex-direction:row; align-items:stretch; padding:0 2px env(safe-area-inset-bottom); border-right:none; border-top:1px solid var(--border); z-index:60; background:rgba(16,19,24,.97); backdrop-filter:blur(10px);}
+    .brand, .side-bottom, #tabs .nav-sep{display:none;}
+    #tabs{flex-direction:row; flex:1; gap:0;}
+    #tabs .tab{flex:1; flex-direction:column; justify-content:center; gap:3px; padding:6px 2px; font-size:10.5px; border-radius:10px; position:relative;}
+    #tabs .tab .tab-l{display:block; flex:none;}
+    #tabs .tab .tab-n{display:none;}
+    #tabs .tab .ic{width:22px; height:22px;}
+    #tabs .tab[data-tab=univers], #tabs .tab[data-tab=decouvrir], #tabs .tab[data-tab=manquants], #tabs .tab[data-tab=stats]{display:none;}
+    #tabs .tab-more{display:flex;}
+    #tabs .tab-more.warn::after{content:''; position:absolute; top:7px; right:calc(50% - 16px); width:8px; height:8px; border-radius:50%; background:#ff8a80;}
+    #tabs .tab.active{background:none;}
+    #mainCol{margin-left:0; padding-bottom:calc(74px + env(safe-area-inset-bottom));}
+    #topbar{padding:0 10px; gap:8px;}
+    .search-box{max-width:none;}
+    #search{padding:10px 30px 10px 38px; font-size:16px;}
+    main, footer{padding-left:10px; padding-right:10px;}
+    #pageTitle{font-size:22px; margin:14px 0 8px;}
+    .toolbar{gap:8px; padding:6px 0 12px;}
+    .toolbar select{font-size:12.5px; padding:7px 8px; max-width:48%;}
+    .seg .chip{padding:6px 9px; font-size:12.5px;}
+    .grid{grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px 8px;}
+    .card-title{font-size:12px;} .card-sub{font-size:10.5px;}
+    .cover .mono{font-size:34px;}
+    .cover .year-badge{font-size:9.5px;}
+    .row{grid-auto-columns:31%; gap:8px;}
+    .row.row-wide{grid-auto-columns:86%;}
+    .tonight{flex-direction:column; padding:12px;} .tonight-cover{width:110px;}
+    .tiles{grid-template-columns:1fr 1fr;}
+    .group h2{font-size:14px;}
+    /* fiches en plein écran */
+    .overlay{padding:0 !important; align-items:stretch;}
+    .overlay > .modal{max-width:none !important; width:100%; height:100%; max-height:none; border-radius:0; border:none; padding:16px 14px calc(40px + env(safe-area-inset-bottom)); overscroll-behavior:contain;}
+    .modal .close{position:sticky; float:right; top:0; margin:-4px -4px 0 8px; width:38px; height:38px; z-index:6;}
+    .modal h2{font-size:20px;}
+    .show-head{flex-direction:column; gap:12px;}
+    .show-head .cover{width:120px;}
+    .season-tabs{flex-wrap:nowrap; overflow-x:auto; top:-16px; margin-left:-14px; margin-right:-14px; padding:10px 14px; scrollbar-width:none;}
+    .season-tabs::-webkit-scrollbar{display:none;}
+    .stab{flex:none; padding:8px 14px;}
+    .ep{padding:12px 10px; gap:10px;}
+    .ep .toggle, .ep .upto{padding:7px 10px;}
+    .detail-acts .btn{padding:9px 12px;}
+    #toasts{bottom:calc(76px + env(safe-area-inset-bottom));}
+    #lifUpdate{bottom:calc(76px + env(safe-area-inset-bottom)) !important; width:max-content; max-width:92vw;}
+    .more-sheet{position:fixed; left:0; right:0; bottom:calc(60px + env(safe-area-inset-bottom)); background:#14171d; border-top:1px solid var(--border2); border-radius:16px 16px 0 0; padding:10px 10px 12px; z-index:59; box-shadow:0 -10px 30px rgba(0,0,0,.5);}
+    .more-sheet button{display:flex; width:100%; align-items:center; gap:14px; background:none; border:none; color:var(--text); font-size:15px; padding:13px 12px; border-radius:10px; text-align:left;}
+    .more-sheet button:active{background:#1d222b;}
+    .more-sheet .ms-sync{font-size:12.5px; color:var(--muted); padding:8px 12px 2px;}
+    .more-sheet .ms-sync.err{color:#ff8a80;}
+  }
+
+  /* ================= Thèmes (Lost but Free par défaut + 4 au choix) ================= */
+  @font-face{font-family:'Fraunces'; font-style:normal; font-weight:400 700; font-display:swap; src:url(polices/fraunces-latin.woff2) format('woff2');}
+  :root, html[data-theme=lbf]{
+    --bg:#12100e; --bg2:#1a1511; --side:#15110e; --card:#1b1612; --card-hover:#231d17; --raise:#2a221b;
+    --text:#f2ebd9; --muted:#a99c84; --faint:#74695a; --border:#342a22; --border2:#4a3c30;
+    --gold:#e58e26; --gold-dim:#8a5a1f; --gold-hover:#f39c38; --on-gold:#1d1000;
+    --modal:#17120f; --hover:#211b15; --chip-on:#33291f; --top:rgba(18,16,14,.92); --soft:#d8ccb3; --titles:'Fraunces', Georgia, serif;
+  }
+  html[data-theme=nuit]{
+    --bg:#0c0e12; --bg2:#14171d; --side:#101318; --card:#161a21; --card-hover:#1c212a; --raise:#1d222b;
+    --text:#eceef2; --muted:#8b93a3; --faint:#5d6574; --border:#232831; --border2:#2e3440;
+    --gold:#e9b44c; --gold-dim:#7d6330; --gold-hover:#f1c062; --on-gold:#1d1500;
+    --modal:#12151b; --hover:#181c23; --chip-on:#262c37; --top:rgba(12,14,18,.92); --soft:#c3c8d1; --titles:inherit;
+  }
+  html[data-theme=foret]{
+    --bg:#0d1210; --bg2:#131a16; --side:#0f1512; --card:#16201b; --card-hover:#1c2822; --raise:#1f2b25;
+    --text:#e8f0ea; --muted:#8fa597; --faint:#5f7268; --border:#22302a; --border2:#2f4038;
+    --gold:#d1a95b; --gold-dim:#6e5a32; --gold-hover:#dfba70; --on-gold:#1a1200;
+    --modal:#111814; --hover:#18221d; --chip-on:#24332c; --top:rgba(13,18,16,.92); --soft:#c4d3c9; --titles:'Fraunces', Georgia, serif;
+  }
+  html[data-theme=ocean]{
+    --bg:#0b1118; --bg2:#111a24; --side:#0d151e; --card:#142030; --card-hover:#1a2839; --raise:#1c2b3d;
+    --text:#e6f1fa; --muted:#8aa2b8; --faint:#5b7187; --border:#1f2e40; --border2:#2b3e54;
+    --gold:#5bb8e8; --gold-dim:#2f6585; --gold-hover:#7ccaf2; --on-gold:#04121c;
+    --modal:#0f1822; --hover:#16222f; --chip-on:#22344a; --top:rgba(11,17,24,.92); --soft:#c2d5e4; --titles:inherit;
+  }
+  html[data-theme=cinema]{
+    --bg:#120b0d; --bg2:#1a1013; --side:#150d10; --card:#21141a; --card-hover:#2a1920; --raise:#2d1a21;
+    --text:#f5e9e4; --muted:#b39a9a; --faint:#7a6266; --border:#33202a; --border2:#482c37;
+    --gold:#d4a24c; --gold-dim:#7a5a26; --gold-hover:#e3b45f; --on-gold:#1c1000;
+    --modal:#170e11; --hover:#24161b; --chip-on:#3a2229; --top:rgba(18,11,13,.92); --soft:#e0cfca; --titles:'Fraunces', Georgia, serif;
+  }
+  .modal, .season-tabs, .more-sheet{background:var(--modal);}
+  #topbar{background:var(--top);}
+  #tabs .tab:hover, .side-btn:hover, .ep:hover{background:var(--hover);}
+  #tabs .tab.active{background:var(--raise);}
+  .seg .chip.active{background:var(--chip-on);}
+  .btn, .side-btn.primary, .side-btn.primary:hover, .mini-actions a.play-mini, .new-badge, .card .new-badge{color:var(--on-gold);}
+  .side-btn.primary:hover{background:var(--gold-hover);}
+  .btn.secondary, .btn.ghost{color:var(--text);}
+  .btn.secondary:hover, .btn.ghost:hover, .modal .close, .toast{background:var(--raise);}
+  .modal .close:hover, .mini-actions span:hover{background:var(--chip-on);}
+  .overview, .tonight-ov{color:var(--soft);}
+  .hint{background:var(--bg2);}
+  .brand{font-family:var(--titles); font-size:17px;}
+  .brand img{width:24px; height:24px; border-radius:6px;}
+  #pageTitle, .modal h2, .tonight-title{font-family:var(--titles); letter-spacing:-.2px;}
+  @media (max-width:640px){ #sidebar{background:var(--side);} }
+  .theme-pick{display:flex; gap:10px; flex-wrap:wrap;}
+  .theme-pick button{display:flex; flex-direction:column; align-items:center; gap:6px; background:none; border:2px solid transparent; border-radius:12px; padding:6px 8px; color:var(--muted); font-size:12px; cursor:pointer;}
+  .theme-pick button.on{border-color:var(--gold); color:var(--text);}
+  .theme-pick .sw{width:46px; height:30px; border-radius:8px; border:1px solid rgba(255,255,255,.12);}
+  .support{color:var(--muted); text-decoration:none; border-bottom:1px dotted var(--faint);}
+  .support:hover{color:var(--gold);}
+
   #pageTitle{margin-bottom:16px;}
   body[data-page=films] #pageTitle, body[data-page=series] #pageTitle, body[data-page=animes] #pageTitle, body[data-page=recherche] #pageTitle, body[data-page=univers] #pageTitle{margin-bottom:6px;}
   body[data-page=recherche] #addBtn{display:none;}
@@ -438,7 +558,7 @@
 </head>
 <body>
 <aside id="sidebar">
-  <div class="brand">🎬 <span>Lost in Frames</span></div>
+  <div class="brand"><img src="icons/icon-192.png" alt=""> <span>Lost in Frames</span></div>
   <nav id="tabs"></nav>
   <div class="side-bottom">
     <button class="side-btn primary" id="scanBtn" title="Relire le disque : nouveaux fichiers, renommés, déplacés"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg><span>Mettre à jour</span></button>
@@ -507,10 +627,11 @@
   </div>
 </main>
 <footer>
-  Tes coches, ajouts et affiches sont enregistrés dans ce navigateur, sur cet ordinateur. Pense à « Exporter » (Réglages) de temps en temps pour avoir une sauvegarde.<br>
+  Tes coches, ajouts et affiches sont enregistrés sur cet appareil (et, avec un compte, synchronisés et chiffrés). Pense à « Exporter » (Réglages) de temps en temps pour avoir une sauvegarde.<br>
   « Mettre à jour » relit ton dossier : nouveaux films et épisodes ajoutés, fichiers renommés ou déplacés retrouvés grâce à leur taille exacte, sans perdre tes coches.<br>
   Affiches et informations : <a href="https://www.themoviedb.org/" target="_blank" rel="noopener" style="color:var(--muted);">TMDB</a>.
-  Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.
+  Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.<br>
+  Lost in Frames est gratuit, fait par <a class="support" href="https://lostbutfree.github.io/" target="_blank" rel="noopener">Lost but Free</a>. Si l'app te plaît : <a class="support" href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">☕ offrir un café</a>.
 </footer>
 </div>
 
@@ -1176,7 +1297,10 @@ const MSG = {
   INVALID_OOB_CODE: 'Ce lien n\u2019est plus valable : redemande un e-mail.',
   OPERATION_NOT_ALLOWED: 'La connexion par e-mail n\u2019est pas activée sur le service.',
   FAILED_PRECONDITION: 'Quelqu\u2019un a écrit en même temps : nouvel essai.',
-  PERMISSION_DENIED: 'Accès refusé : ton adresse n\u2019est peut-être pas (encore) invitée, ou pas vérifiée.'
+  TOKEN_EXPIRED: 'Session expirée (phrase changée sur un autre appareil ?) : reconnecte-toi.',
+  INVALID_REFRESH_TOKEN: 'Session expirée : reconnecte-toi.',
+  USER_NOT_FOUND: 'Ce compte n\u2019existe plus.',
+    PERMISSION_DENIED: 'Accès refusé : ton adresse n\u2019est peut-être pas (encore) invitée, ou pas vérifiée.'
 };
 class SyncError extends Error{ constructor(code, msg){ super(msg || MSG[code] || code); this.code = code; } }
 async function call(url, body, token, method){
@@ -1686,6 +1810,13 @@ root.LIFAccount = API;
 window.__LIF_MAIN = function(){
 "use strict";
 // années connues des films sans année dans le nom de fichier : donnée privée, gardée sur l'appareil, jamais dans le dépôt
+const THEMES = [['lbf', 'Lost but Free', '#12100e', '#e58e26'], ['nuit', 'Nuit', '#0c0e12', '#e9b44c'], ['foret', 'Forêt', '#0d1210', '#d1a95b'], ['ocean', 'Océan', '#0b1118', '#5bb8e8'], ['cinema', 'Cinéma', '#120b0d', '#d4a24c']];
+function applyTheme(t){
+  const th = THEMES.find(x => x[0] === t) || THEMES[0];
+  document.documentElement.dataset.theme = th[0];
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = th[2];
+}
+applyTheme(KV.getItem('mediatheque_theme'));
 try{ globalThis.LIF_KNOWN_YEARS = JSON.parse(KV.getItem('lif_known_years') || 'null') || {}; }catch(e){ globalThis.LIF_KNOWN_YEARS = {}; }
 const SL = window.ScanLogic;
 const SEED = JSON.parse(document.getElementById('seed').textContent);
@@ -2130,6 +2261,8 @@ const SVG = {"home": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true
 const TABS = [{id: 'accueil', label: 'Accueil', ic: 'home'}, {id: 'films', label: 'Films', ic: 'film'}, {id: 'series', label: 'Séries', ic: 'tv'},
   {id: 'animes', label: 'Animes', ic: 'anime'}, {sep: 1}, {id: 'univers', label: 'Univers', ic: 'planet'}, {id: 'decouvrir', label: 'Découvrir', ic: 'compass'},
   {id: 'manquants', label: 'Ma liste', ic: 'heart', title: 'Tes envies et ce qu\'il te manque'}, {id: 'stats', label: 'Stats', ic: 'chart'}];
+const MORE_TABS = ['univers', 'decouvrir', 'manquants', 'stats'];
+SVG.more = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
 const PAGE_TITLES = {accueil: 'Accueil', films: 'Films', series: 'Séries', animes: 'Animes', univers: 'Univers', decouvrir: 'Découvrir', manquants: 'Ma liste', stats: 'Mes stats'};
 function navCounts(){
   const films = catalog.films.concat(catalog.animeMovies);
@@ -2140,7 +2273,9 @@ function navCounts(){
 function renderTabs(){
   const el = document.getElementById('tabs');
   const n = navCounts();
-  el.innerHTML = TABS.map(t => t.sep ? '<div class="nav-sep"></div>' : `<div class="tab ${t.id === currentTab && !searchTerm ? 'active' : ''}" data-tab="${t.id}"${t.title ? ` title="${esc(t.title)}"` : ''}>${SVG[t.ic]}<span class="tab-l">${t.label}</span>${n[t.id] ? `<span class="tab-n">${n[t.id]}</span>` : ''}</div>`).join('');
+  el.innerHTML = TABS.map(t => t.sep ? '<div class="nav-sep"></div>' : `<div class="tab ${t.id === currentTab && !searchTerm ? 'active' : ''}" data-tab="${t.id}"${t.title ? ` title="${esc(t.title)}"` : ''}>${SVG[t.ic]}<span class="tab-l">${t.label}</span>${n[t.id] ? `<span class="tab-n">${n[t.id]}</span>` : ''}</div>`).join('')
+    + `<div class="tab tab-more${MORE_TABS.includes(currentTab) && !searchTerm ? ' active' : ''}" data-more="1">${SVG.more}<span class="tab-l">Plus</span></div>`;
+  if (typeof paintSync === 'function') paintSync();
 }
 
 function movieCard(it, icon){
@@ -2148,7 +2283,7 @@ function movieCard(it, icon){
   const title = dispTitle(it), year = dispYear(it);
   const notOwned = !f.possede && !it.wish;
   return `<div class="card${notOwned ? ' not-owned' : ''}" data-id="${esc(it.id)}" data-kind="movie" data-icon="${esc(icon || '')}">
-    <div data-act="detail" class="cover-click" title="Voir la fiche">${coverHTML(it.id, title, it.franchise || title, icon, year, (f.vu ? '<span class="vu-dot" title="Vu">✓</span>' : '') + (notOwned ? `<span class="ghost-badge">${f.vu && !isVirtualShow(it.id) ? '👁 vu · pas sur le disque' : 'pas sur le disque'}</span>` : isNewFilm(it) ? '<span class="new-badge">🆕 nouveau</span>' : ''))}
+    <div data-act="detail" class="cover-click" title="Voir la fiche">${coverHTML(it.id, title, it.franchise || title, icon, year, (f.vu ? '<span class="vu-dot" title="Vu">✓</span>' : '') + (isVirtualShow(it.id) || (it.ghost && it.upcoming) ? '' : `<span class="vu-quick${f.vu ? ' on' : ''}" data-act="vu" role="button" aria-label="${f.vu ? 'Vu' : 'Marquer vu'}">✓</span>`) + (notOwned ? `<span class="ghost-badge">${f.vu && !isVirtualShow(it.id) ? '👁 vu · pas sur le disque' : 'pas sur le disque'}</span>` : isNewFilm(it) ? '<span class="new-badge">🆕 nouveau</span>' : ''))}
     <div class="mini-actions">
       ${playLink(it.path, 'play-mini')}
       <span data-act="edit" title="Modifier le titre ou l'année">✎</span>
@@ -2663,13 +2798,15 @@ function playHref(relPath){
   if (!root) return null;
   return 'vlcplay:' + encodeForVlc(root + '\\' + relPath.replace(/\//g, '\\'));
 }
+// lecture VLC : seulement sur un ordinateur (pas sur un écran tactile sans souris, où vlcplay: n'existe pas)
+const CAN_PLAY = !(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches);
 function bigPlay(relPath, label){
-  if (!relPath) return '';
+  if (!relPath || !CAN_PLAY) return '';
   const h = playHref(relPath);
   return `<a class="btn play-big" href="${esc(h || '#')}"${h ? '' : ' data-act="play-setup"'} title="Lire dans VLC">▶ ${esc(label || 'Lancer')}</a>`;
 }
 function playLink(relPath, cls){
-  if (!relPath) return '';
+  if (!relPath || !CAN_PLAY) return '';
   const h = playHref(relPath);
   if (h) return `<a class="${cls || 'play'}" href="${esc(h)}" title="Lire dans VLC">▶</a>`;
   return `<a class="${cls || 'play'}" href="#" data-act="play-setup" title="Lire dans VLC">▶</a>`;
@@ -2707,7 +2844,7 @@ function openSettings(){
     <h2>Réglages</h2>
     ${window.LIFAccount ? `<h3 class="set-h">🔐 Compte et synchro</h3>
     <div style="font-size:13px;line-height:1.6;display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><span class="acc-line">…</span><button class="btn ghost small open-acc">Ouvrir</button></div>` : ''}
-    <h3 class="set-h">▶ Lecture dans VLC</h3>
+    ${CAN_PLAY ? `<h3 class="set-h">▶ Lecture dans VLC</h3>
     <ol class="set-steps">
       <li>Emplacement du dossier qui contient Films / Séries / Animes :<br>
         <input type="text" class="rp" value="${esc(rootPath() || 'D:\\Videos')}" style="width:260px;margin-top:6px;"> <button class="btn small save-rp">Enregistrer</button>
@@ -2717,9 +2854,9 @@ function openSettings(){
         <div class="count" style="margin-top:4px;">Ce fichier dit seulement à Windows d'ouvrir VLC quand tu cliques sur ▶. Il ne lance que des vidéos qui existent sur ton ordinateur et ne modifie aucun fichier.
         Si le fichier n'est plus dans ton dossier : <button class="link dl-reg">le retélécharger</button> · pour l'enlever un jour : <button class="link dl-unreg">desinstaller-lecture-vlc</button>.</div></li>
       <li>Clique sur un ▶. La première fois, Brave demande s'il peut ouvrir « Ma Mediatheque - lecture VLC » : coche « Toujours autoriser » puis <b>Ouvrir</b>.</li>
-    </ol>
-    <h3 class="set-h">📁 Dossier de données</h3>
-    ${FS_API ? `<div style="font-size:13px;line-height:1.6;">
+    </ol>` : ''}
+    ${CAN_PLAY ? `<h3 class="set-h">📁 Dossier de données</h3>` : ''}
+    ${!CAN_PLAY ? '' : FS_API ? `<div style="font-size:13px;line-height:1.6;">
         ${dataDir ? `Connecté : <b>${esc(dataDir.name)}</b>${KV.getItem('mediatheque_lastdatasave') ? ' · dernière sauvegarde le ' + esc(new Date(+KV.getItem('mediatheque_lastdatasave')).toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'})) : ''}`
           : "Pas encore choisi. Toutes tes données (coches, catalogue, infos TMDB, affiches) y seront copiées en fichiers ordinaires, tenus à jour automatiquement. Choisis plutôt un dossier sur ton ordinateur que sur le disque externe, pour qu'il reste disponible disque débranché."}
         <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
@@ -2733,7 +2870,7 @@ function openSettings(){
     <h3 class="set-h">🚚 Importer depuis Ma Médiathèque</h3>
     <div style="font-size:13px;line-height:1.6;">À faire une fois, sur l'ordinateur. Rien n'est modifié dans l'ancienne page ni dans son dossier : ils sont seulement lus.
       <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
-        ${FS_API ? '<button class="btn small mm-folder">📁 Depuis son dossier de données</button>' : ''}
+        ${FS_API && CAN_PLAY ? '<button class="btn small mm-folder">📁 Depuis son dossier de données</button>' : ''}
         <button class="btn ghost small mm-file">📄 Depuis un fichier d'export</button>
         <button class="btn ghost small mm-years">🗓 Années connues${Object.keys(globalThis.LIF_KNOWN_YEARS || {}).length ? ' (' + Object.keys(globalThis.LIF_KNOWN_YEARS).length + ' titres)' : ''}</button>
         <button class="btn ghost small mm-recap">📊 Récapitulatif</button>
@@ -2743,20 +2880,24 @@ function openSettings(){
     <div style="font-size:13px;line-height:1.6;">Exporter crée un fichier de sauvegarde de tes coches, notes et ajouts. Importer le recharge.
       <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn small do-export">⬇ Exporter</button><button class="btn ghost small do-import">⬆ Importer</button>
-        ${FS_SUPPORTED ? '<button class="btn ghost small do-folder">📂 Choisir un autre dossier de films</button>' : ''}
+        ${FS_SUPPORTED && CAN_PLAY ? '<button class="btn ghost small do-folder">📂 Choisir un autre dossier de films</button>' : ''}
       </div></div>
     <h3 class="set-h">📤 Partager ma liste</h3>
     <div style="font-size:13px;line-height:1.6;">Crée une page à envoyer à un ami (WhatsApp, mail, clé USB) : tout ce qui est sur ton disque, avec l'année, l'affiche et le résumé.
       Il peut y cocher ce qui l'intéresse et te renvoyer sa liste. Rien de privé dedans : ni tes coches, ni tes notes, ni l'emplacement des fichiers.
       <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><input type="text" class="share-name" placeholder="Ton prénom (titre de la page)" value="${esc(KV.getItem('mediatheque_share_name') || '')}" style="width:230px;"><button class="btn small mk-share">📤 Créer la page à partager</button></div></div>
+    <h3 class="set-h">🎨 Apparence</h3>
+    <div class="theme-pick">${THEMES.map(([id, name, bg, ac]) => `<button class="pick-theme${(document.documentElement.dataset.theme || 'lbf') === id ? ' on' : ''}" data-theme="${id}"><span class="sw" style="background:linear-gradient(135deg, ${bg} 55%, ${ac} 55%);"></span>${esc(name)}</button>`).join('')}</div>
     <h3 class="set-h">🌐 TMDB</h3>
-    <div style="font-size:13px;">Clé : ${tmdbKey() ? 'enregistrée' : 'aucune'} — <button class="link chg-key">changer la clé</button></div>
+    <div style="font-size:13px;">${KV.getItem(KEYS.tmdbKey) ? 'Ta propre clé est enregistrée' : TMDB_COMMON ? 'Clé commune de l\u2019app : rien à faire' : 'Aucune clé'} — <button class="link chg-key">${TMDB_COMMON ? 'utiliser ma propre clé' : 'changer la clé'}</button></div>
   </div>`;
   document.body.appendChild(ov);
   if (window.LIFAccount) window.LIFAccount.status().then(st => { const l = ov.querySelector('.acc-line'); if (l) l.innerHTML = accountLine(st); });
   ov.addEventListener('click', e => {
     if (e.target === ov || e.target.classList.contains('close')){ ov.remove(); render(); if (openShowId) renderShowPanel(); return; }
     if (e.target.closest('.open-acc')){ ov.remove(); openAccount(); return; }
+    const th = e.target.closest('.pick-theme');
+    if (th){ KV.setItem('mediatheque_theme', th.dataset.theme); applyTheme(th.dataset.theme); ov.querySelectorAll('.pick-theme').forEach(b => b.classList.toggle('on', b === th)); return; }
     if (e.target.closest('.save-rp')){
       const v = ov.querySelector('.rp').value.trim().replace(/[\\/]+$/, '');
       if (v){ KV.setItem(KEYS.rootPath, v); toast('Emplacement enregistré : ' + v); }
@@ -3347,7 +3488,7 @@ function openAccount(start){
         <div style="margin-top:14px;"><button class="btn small a-dorecover">Valider</button></div>`,
       ok: `<h2>🔐 Compte et synchro</h2>
         <div style="font-size:13px;line-height:1.6;">Connecté : <b>${esc(st.email)}</b>. Tes données sont chiffrées sur cet appareil avant de partir en ligne.
-        <div class="count acc-sync" style="margin-top:4px;">${esc(syncText())}${syncInfo.state === 'error' ? ' : ' + esc(syncInfo.msg) : ''} · <button class="link a-syncnow">synchroniser maintenant</button></div></div>
+        <div class="count acc-sync" style="margin-top:4px;">${esc(syncText())}${syncInfo.state === 'error' ? ' : ' + esc(syncInfo.msg) : ''} · <button class="link a-syncnow">synchroniser maintenant</button></div>${syncInfo.code === 'OTHER_ACCOUNT' ? `<div class="hint" style="margin-top:8px;">Cet appareil était lié à un autre compte. Si tu as créé ce compte parce que l\u2019ancien est perdu (phrase et clé de secours oubliées), tu peux y mettre les données de cet appareil. <button class="btn small a-adopt" style="margin-top:6px;">Mettre les données de cet appareil dans ce compte</button></div>` : ''}${/TOKEN_EXPIRED|INVALID_REFRESH_TOKEN|USER_NOT_FOUND|USER_DISABLED|INVALID_ID_TOKEN/.test(syncInfo.code) ? '<div class="hint" style="margin-top:8px;">Ta session n\u2019est plus valable (phrase changée sur un autre appareil ?). Verrouille cet appareil puis reconnecte-toi.</div>' : ''}</div>
         <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn ghost small a-tochange">Changer de phrase secrète</button><button class="btn ghost small a-lock">Verrouiller cet appareil</button></div>`,
       change: `<h2>Changer de phrase secrète</h2>
         ${field('a-p0', 'Phrase actuelle', 'password', '', 'autocomplete="current-password"')}
@@ -3381,6 +3522,12 @@ function openAccount(start){
     if (on('a-home')) return go('home');
     if (on('a-forgot')){ ctx.email = val('a-email'); return go('forgot'); }
     if (on('a-tochange')) return go('change');
+    if (on('a-adopt')){
+      if (!confirm('Mettre toutes les données de cet appareil dans le compte ' + ((ctx.st || {}).email || '') + ' ?\n\nRien n\u2019est effacé ici.')) return;
+      ['lif_sync_uid', 'lif_sync_meta', 'lif_sync_packs', 'lif_sync_packs_manifest'].forEach(k => KV.removeItem(k));
+      syncEng = null; syncUid = null;
+      runSync().then(() => { if (view === 'ok') go('ok'); }); return;
+    }
     if (on('a-syncnow')){ runSync().then(() => { if (view === 'ok') go('ok'); }); return; }
     if (on('a-copy')){ (navigator.clipboard ? navigator.clipboard.writeText(ctx.ring.recoveryCode) : Promise.reject()).then(() => toast('Clé de secours copiée.'), () => toast('Copie impossible : sélectionne la clé et copie-la.')); return; }
     if (on('a-save')){ download('Lost in Frames - cle de secours.txt', 'Lost in Frames · clé de secours\r\nCompte : ' + ctx.email + '\r\n\r\n' + ctx.ring.recoveryCode + '\r\n\r\nElle permet de récupérer tes données si tu oublies ta phrase secrète. Garde-la en lieu sûr, hors de ton téléphone.\r\n'); return; }
@@ -3427,7 +3574,7 @@ function openAccount(start){
 // ---------- Synchro entre appareils (étape 5) ----------
 // Le moteur (LIFSyncEngine) compare, date, fusionne et envoie ; ici seulement : quoi synchroniser, quand, et l'indicateur.
 // Jamais synchronisés : caches TMDB, affiches, chemin du disque, dossier de données, clé, réglage VLC.
-const PREF_KEYS = ['mediatheque_sortmode', 'mediatheque_sortorder', 'mediatheque_cardsize'];
+const PREF_KEYS = ['mediatheque_sortmode', 'mediatheque_sortorder', 'mediatheque_cardsize', 'mediatheque_theme'];
 const SYNC_KEYS = new Set([KEYS.state, KEYS.custom, KEYS.overrides, KEYS.catalog, ADDED_KEY, 'lif_known_years'].concat(PREF_KEYS));
 let syncEng = null, syncUid = null, syncTimer = null, syncRunning = null, syncAgain = false, syncApplying = false;
 let syncInfo = {state: 'off', at: 0, msg: ''};
@@ -3460,6 +3607,7 @@ function syncCollections(){
         const s1 = document.getElementById('sortMode'), s2 = document.getElementById('sortOrder');
         if (s1) s1.value = sortMode; if (s2) s2.value = sortOrder;
         if (m.mediatheque_cardsize) setSize(m.mediatheque_cardsize);
+        if (m.mediatheque_theme) applyTheme(m.mediatheque_theme);
       })},
     // catalogue : un seul auteur (le scan de l'ordinateur) ; rien tant qu'aucun scan ni import n'a eu lieu ici
     {name: 'catalog', pack: id => id === 'meta' ? 'films' : id === 'animeMovies' ? 'anime' : id,
@@ -3500,7 +3648,7 @@ function runSync(){
   syncRunning = (async () => {
     if (scanning){ syncTimer = setTimeout(runSync, 5000); return; }
     let eng;
-    try{ eng = await syncSetup(); }catch(e){ setSyncInfo('error', e.message); return; }
+    try{ eng = await syncSetup(); }catch(e){ setSyncInfo('error', e.message, e.code); return; }
     if (!eng){ setSyncInfo('off'); return; }
     if (navigator.onLine === false){ try{ eng.scan(); }catch(e){} setSyncInfo('offline'); return; }
     setSyncInfo('busy');
@@ -3511,14 +3659,14 @@ function runSync(){
       setSyncInfo('ok');
     }catch(e){
       console.warn('synchro', e);
-      setSyncInfo(['OFFLINE', 'NETWORK'].includes(e.code) ? 'offline' : 'error', e.message);
+      setSyncInfo(['OFFLINE', 'NETWORK'].includes(e.code) ? 'offline' : 'error', e.message, e.code);
     }
   })().finally(() => { syncRunning = null; if (syncAgain){ syncAgain = false; syncSoon(); } });
   return syncRunning;
 }
 // 5 secondes après la dernière modification
 function syncSoon(ms){ if (syncInfo.state === 'off' && !syncEng) return; clearTimeout(syncTimer); syncTimer = setTimeout(runSync, ms == null ? 5000 : ms); }
-function setSyncInfo(st, msg){ syncInfo = {state: st, msg: msg || '', at: st === 'ok' ? Date.now() : syncInfo.at}; paintSync(); }
+function setSyncInfo(st, msg, code){ syncInfo = {state: st, msg: msg || '', code: code || '', at: st === 'ok' ? Date.now() : syncInfo.at}; paintSync(); }
 function syncText(){
   const n = syncEng ? syncEng.pending() : 0, wait = n ? ' · ' + n + ' changement' + (n > 1 ? 's' : '') + ' en attente' : '';
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'à l\u2019instant' : m < 60 ? 'il y a ' + m + ' min' : 'il y a ' + Math.round(m / 60) + ' h'; };
@@ -3528,6 +3676,7 @@ function syncText(){
   return 'Synchronisé' + (syncInfo.at ? ' · ' + ago(syncInfo.at) : '');
 }
 function paintSync(){
+  document.querySelectorAll('.tab-more').forEach(t => t.classList.toggle('warn', syncInfo.state === 'error' || (syncInfo.state === 'offline' && !!syncEng && syncEng.pending() > 0)));
   const el = document.getElementById('lifSync'); if (!el) return;
   if (syncInfo.state === 'off'){ el.hidden = true; return; }
   el.hidden = false; el.textContent = syncText();
@@ -3550,6 +3699,71 @@ function paintSync(){
   const el = document.getElementById('lifSync');
   if (el) el.addEventListener('click', () => openAccount());
 })();
+// ---------- Téléphone (étape 6) : menu « Plus », retour Android, glisser pour fermer ----------
+function closeMoreSheet(){ const m = document.getElementById('moreSheet'); if (m) m.remove(); }
+function toggleMoreSheet(){
+  if (document.getElementById('moreSheet')){ closeMoreSheet(); return; }
+  const m = document.createElement('div');
+  m.id = 'moreSheet'; m.className = 'more-sheet';
+  const tab = id => TABS.find(t => t.id === id);
+  m.innerHTML = MORE_TABS.map(id => `<button data-go-tab="${id}">${SVG[tab(id).ic]}${esc(tab(id).label)}</button>`).join('')
+    + (CAN_PLAY ? `<button data-click="scanBtn">${SVG.refresh}Mettre à jour depuis le disque</button>` : '')
+    + `<button data-click="tmdbBtn">${SVG.image}Affiches & infos</button>`
+    + `<button data-click="settingsBtn">${SVG.settings}Réglages</button>`
+    + (syncInfo.state !== 'off' ? `<div class="ms-sync${syncInfo.state === 'error' ? ' err' : ''}" data-acc="1">${esc(syncText())}</div>` : '');
+  document.body.appendChild(m);
+  m.addEventListener('click', e => {
+    const g = e.target.closest('[data-go-tab]'), c = e.target.closest('[data-click]');
+    if (g){ closeMoreSheet(); goTab(g.dataset.goTab); window.scrollTo(0, 0); return; }
+    if (c){ closeMoreSheet(); document.getElementById(c.dataset.click).click(); return; }
+    if (e.target.closest('[data-acc]')){ closeMoreSheet(); openAccount(); }
+  });
+}
+document.addEventListener('click', e => { if (!e.target.closest('#moreSheet, .tab-more')) closeMoreSheet(); }, true);
+(function(){
+  // Bouton retour (Android) : ferme la fiche ou la fenêtre ouverte au lieu de quitter l'app.
+  const isOv = n => n.nodeType === 1 && n.parentNode !== null && (n.classList.contains('overlay') || n.classList.contains('ov'));
+  const isOvGone = n => n.nodeType === 1 && (n.classList.contains('overlay') || n.classList.contains('ov'));
+  let ignore = 0, byBack = false;
+  new MutationObserver(list => {
+    let net = 0;
+    for (const r of list){ for (const n of r.addedNodes) if (isOv(n)) net++; for (const n of r.removedNodes) if (isOvGone(n)) net--; }
+    if (net > 0) for (let i = 0; i < net; i++) history.pushState({lifOv: 1}, '');
+    else if (net < 0 && !byBack){ ignore += -net; history.go(net); }
+    byBack = false;
+  }).observe(document.body, {childList: true});
+  window.addEventListener('popstate', () => {
+    if (ignore > 0){ ignore--; return; }
+    if (document.getElementById('moreSheet')){ closeMoreSheet(); return; }
+    const all = [...document.body.children].filter(n => n.classList.contains('overlay') || n.classList.contains('ov'));
+    const top = all[all.length - 1]; if (!top) return;
+    byBack = true;
+    closeOverlay(top);
+  });
+  // Glisser la fiche vers le bas (depuis le haut) pour la fermer
+  let y0 = null, box = null, dy = 0;
+  document.addEventListener('touchstart', e => {
+    const m = e.target.closest('.overlay > .modal'); box = null; y0 = null;
+    if (!m || m.scrollTop > 0 || e.touches.length !== 1 || e.target.closest('input, textarea, select, .season-tabs, .row')) return;
+    box = m; y0 = e.touches[0].clientY; dy = 0;
+  }, {passive: true});
+  document.addEventListener('touchmove', e => {
+    if (!box) return;
+    dy = e.touches[0].clientY - y0;
+    if (dy < 0 || box.scrollTop > 0){ box.style.transform = ''; box = null; return; }
+    box.style.transform = 'translateY(' + Math.min(dy, 400) + 'px)'; box.style.transition = 'none';
+  }, {passive: true});
+  document.addEventListener('touchend', () => {
+    if (!box) return;
+    const m = box; box = null;
+    m.style.transition = 'transform .18s'; 
+    if (dy > 110) closeOverlay(m.parentNode); else m.style.transform = '';
+  });
+})();
+function closeOverlay(ov){
+  const btn = ov.querySelector('.close, [data-act="close-detail"], [data-x]');
+  if (btn) btn.click(); else ov.remove();
+}
 // Liens reçus par e-mail (vérification d'adresse, phrase oubliée) : ils rouvrent l'app avec ?mode=…&oobCode=…
 async function handleEmailLink(){
   const q = new URLSearchParams(location.search), mode = q.get('mode'), code = q.get('oobCode');
@@ -3973,6 +4187,7 @@ function renderFilmDetail(){
           <button class="btn secondary small" data-act="d-poster">🖼 Affiche / mauvais film ?</button>
           <button class="btn secondary small" data-act="d-universe">🌌 ${u ? esc(u) : 'Univers'}</button>
           ${!it.ghost ? '<button class="btn secondary small" data-act="d-edit">✎ Titre / année</button>' : ''}
+          ${it.custom && !it.wish ? '<button class="btn secondary small only-touch" data-act="d-delete">✕ Retirer</button>' : ''}
           ${t.tmdbId ? `<a class="btn secondary small" style="text-decoration:none;" target="_blank" rel="noopener" href="https://www.themoviedb.org/${t.type === 'tv' ? 'tv' : 'movie'}/${t.tmdbId}">TMDB ↗</a>` : ''}
         </div>
         ${it.path ? `<div class="count" style="word-break:break-all;">${esc(it.path)} · ${esc(fmtSize(it.size))}</div>` : ''}
@@ -4003,6 +4218,12 @@ function renderFilmDetail(){
     if (a === 'd-poster'){ openPosterChooser(it.id, it.cat === 'series' || it.cat === 'animeShows' ? 'tv' : 'movie', title); return; }
     if (a === 'd-universe'){ editUniverse(it.id, 'film', it); renderFilmDetail(); return; }
     if (a === 'd-edit'){ editTitle(it.id); renderFilmDetail(); }
+    if (a === 'd-delete'){
+      if (!confirm('Retirer « ' + stripYear(title) + ' » de ta médiathèque ?')) return;
+      custom = custom.filter(c => c.id !== it.id); lsSet(KEYS.custom, custom);
+      delete state[it.id]; lsSet(KEYS.state, state);
+      closeFilmDetail();
+    }
   });
   if (tmdbKey() && t.tmdbId && t.type === 'movie' && (!md || !md.full) && navigator.onLine !== false){
     fetchMovie(t.tmdbId).then(() => { lsSet(KEYS.tmdbMovie, tmdbMovie); if (detailId === it.id) renderFilmDetail(); }).catch(() => {});
@@ -4430,7 +4651,9 @@ function fmtHoursShort(min){
 }
 
 // ---------- TMDB ----------
-function tmdbKey(){ return KV.getItem(KEYS.tmdbKey) || ''; }
+// clé personnelle si elle a été tapée ici, sinon la clé commune de l'app (ajoutée à la publication, jamais dans le dépôt)
+const TMDB_COMMON = '';
+function tmdbKey(){ return KV.getItem(KEYS.tmdbKey) || TMDB_COMMON; }
 function askTmdbKey(){
   const cur = tmdbKey();
   const k = prompt("Colle ta clé API TMDB (« Clé de l'API » ou « Jeton d'accès en lecture »).\nElle reste uniquement dans ce navigateur." + (cur ? "\n\nUne clé est déjà enregistrée : laisse vide pour la garder." : ''), '');
@@ -5481,6 +5704,8 @@ function goTab(id){
   window.scrollTo(0, 0); render(); window.scrollTo(0, tabScroll[id] || 0);
 }
 document.getElementById('tabs').addEventListener('click', e => {
+  if (e.target.closest('[data-more]')){ toggleMoreSheet(); return; }
+  closeMoreSheet();
   const t = e.target.closest('[data-tab]'); if (!t) return;
   goTab(t.dataset.tab);
 });
