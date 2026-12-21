@@ -4857,7 +4857,8 @@ async function fetchTv(tvId){
     seasons.push({n: se.season_number, name: se.name || '', air: se.air_date || null, eps});
   }
   const rts = info.episode_run_time || [];
-  tmdbTv[tvId] = {at: Date.now(), v: 3, status: info.status || '', rt: rts.length ? rts[0] : null, seasons,
+  tmdbTv[tvId] = {at: Date.now(), v: 4, status: info.status || '', rt: rts.length ? rts[0] : null, seasons,
+    anime: (info.genres || []).some(g => g.id === 16) && ['ja', 'zh', 'ko'].includes(info.original_language || ''),
     creators: (info.created_by || []).map(c => c.name), ov, ovEn};
 }
 async function fetchMovie(mId){
@@ -4889,7 +4890,7 @@ async function syncDetails(){
   for (const it of catalog.films.concat(catalog.animeMovies)){ const t = tmdb[it.id]; if (t && t.tmdbId && t.type === 'movie') movieIds.add(t.tmdbId); }
   for (const c of custom){ if (c.wish) continue; const t = tmdb[c.id]; if (!t || !t.tmdbId) continue; if (t.type === 'tv') tvIds.add(t.tmdbId); else movieIds.add(t.tmdbId); }
   // séries : rafraîchies chaque semaine pour voir les nouvelles saisons
-  for (const id of tvIds) if (!tmdbTv[id] || tmdbTv[id].v !== 3 || Date.now() - tmdbTv[id].at > 7 * DAY) jobs.push(['tv', id]);
+  for (const id of tvIds) if (!tmdbTv[id] || tmdbTv[id].v !== 4 || Date.now() - tmdbTv[id].at > 7 * DAY) jobs.push(['tv', id]);
   for (const id of movieIds) if (!tmdbMovie[id] || !tmdbMovie[id].full || (!tmdbMovie[id].overview && tmdbMovie[id].v !== 2)) jobs.push(['movie', id]);
   let done = 0, stop = false;
   const total = () => done + jobs.length;
@@ -4923,6 +4924,7 @@ async function syncDetails(){
   syncing = false;
   invalidateViews();
   fixAutoCheckedSeries();
+  fixAnimeCats();
   migrateGhosts();
   scheduleDataSave();
   render();
@@ -5995,6 +5997,21 @@ function migrateSeenGhosts(){
   }
   if (n){ lsSet(KEYS.custom, custom); lsSet(KEYS.state, state); lsSet(KEYS.tmdb, tmdb); }
 }
+// séries ajoutées à la main rangées dans « Séries » alors que ce sont des animes (animation japonaise, chinoise ou coréenne
+// selon TMDB) : on les range dans « Animes ». Rien d'autre ne change (identifiant, coches) ; la liste d'avant est gardée.
+function fixAnimeCats(){
+  const moved = [];
+  for (const c of custom){
+    if (c.cat !== 'series') continue;
+    const t = tmdb[c.id], tid = +(c.tmdbId || (t && t.type !== 'movie' && t.tmdbId) || 0);
+    const tv = tid && tmdbTv[tid];
+    if (tv && tv.anime === true){ c.cat = 'animeShows'; moved.push(c.id); }
+  }
+  if (!moved.length) return;
+  try{ const k = 'lif_before_animecat', prev = JSON.parse(KV.getItem(k) || '[]'); KV.setItem(k, JSON.stringify(prev.concat(moved))); }catch(e){}
+  lsSet(KEYS.custom, custom);
+  invalidateViews();
+}
 function fixAutoCheckedSeries(){
   let changed = false;
   for (const c of custom){
@@ -6014,6 +6031,7 @@ cachesReady.then(() => {
   invalidateViews();
   migrateSeenGhosts();
   fixAutoCheckedSeries();
+  fixAnimeCats();
   migrateGhosts();
   restoreView();
   runSync();   // synchro au démarrage (rien si pas de compte sur cet appareil)
