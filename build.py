@@ -6,7 +6,7 @@ seed = (root / 'src/seed_empty.json').read_text(encoding='utf-8').replace('</', 
 tpl = (root / 'src/app_template.html').read_text(encoding='utf-8')
 src = lambda n: (root / 'src' / n).read_text(encoding='utf-8').replace('</script', '<\\/script')
 out = (tpl.replace('__SCAN_LOGIC__', logic).replace('__CRYPTO__', src('crypto.js'))
-       .replace('__SYNC__', src('sync_firebase.js')).replace('__ACCOUNT__', src('account.js')).replace('__SEED__', seed))
+       .replace('__SYNC__', src('sync_firebase.js') + '\n' + src('sync_engine.js')).replace('__ACCOUNT__', src('account.js')).replace('__SEED__', seed))
 dist = root / 'dist'
 if dist.exists():
     shutil.rmtree(dist)

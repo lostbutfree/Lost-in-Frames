@@ -24,7 +24,11 @@ Le plan complet est dans le document « Lost in Frames · plan de développement
   `src/account.js` (compte, sans interface), `src/sync_firebase.js` (seul fichier qui parle au service en ligne, par REST).
   Tout est chiffré sur l'appareil : le service ne reçoit jamais la phrase, la clé de secours ni des données lisibles.
   Règles de sécurité du service : `firestore.rules` (copie de celles publiées dans la console).
-- Tests : `node tests/crypto.test.js`, puis contre les émulateurs Firebase (jamais le vrai service) :
+- Synchro (étape 5) : `src/sync_engine.js` (fusion entrée par entrée, le plus récent gagne, pierres tombales 90 jours,
+  envoi groupé qui échoue si un autre appareil a écrit entre-temps). Paquets en ligne : `state-00..15`, `custom`, `overrides`,
+  `added`, `knownyears`, `prefs`, `catalog-*`, plus un manifeste de numéros de version. Jamais synchronisés : caches TMDB,
+  affiches, chemin du disque, dossier de données, clé de l'appareil.
+- Tests : `node tests/crypto.test.js`, `node tests/sync_engine.test.js`, puis contre les émulateurs Firebase (jamais le vrai service) :
   `npx firebase-tools@14 emulators:exec --only auth,firestore --project demo-lif "node tests/account.emulator.test.js"`.
 - Ne jamais committer : données, sauvegardes, `known_years_PRIVE.json`, captures avec de vrais titres.
 

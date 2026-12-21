@@ -233,6 +233,8 @@
   #tabs .tab.active .ic{color:var(--gold);}
   .tab-l{flex:1;} .tab-n{font-size:11.5px; color:var(--faint); font-variant-numeric:tabular-nums;}
   .nav-sep{height:1px; background:var(--border); margin:10px 8px;}
+  #lifSync{font-size:11.5px; color:var(--muted); padding:4px 10px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  #lifSync.err{color:#ff8a80;}
   .side-bottom{margin-top:auto; display:flex; flex-direction:column; gap:4px; border-top:1px solid var(--border); padding-top:12px;}
   .side-btn{display:flex; align-items:center; gap:11px; background:none; border:none; color:var(--muted); padding:9px 10px; border-radius:8px; cursor:pointer; font-size:13.5px; text-align:left;}
   .side-btn:hover{background:#181c23; color:var(--text);}
@@ -443,6 +445,7 @@
     <div id="scanStatus"></div>
     <button class="side-btn" id="tmdbBtn" title="Charger affiches, résumés et épisodes depuis TMDB (Maj+clic : changer de clé)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m3 17 5-5 4 4 3-3 6 6"/></svg><span>Affiches & infos</span></button>
     <button class="side-btn" id="settingsBtn" title="Réglages, sauvegarde, partage"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Réglages</span></button>
+    <div id="lifSync" hidden></div>
   </div>
   <div hidden>
     <button id="changeFolderBtn"></button><button id="exportBtn"></button><button id="importBtn"></button>
@@ -2283,8 +2286,8 @@ function openAccount(start){
         ${err()}
         <div style="margin-top:14px;"><button class="btn small a-dorecover">Valider</button></div>`,
       ok: `<h2>🔐 Compte et synchro</h2>
-        <div style="font-size:13px;line-height:1.6;">Connecté : <b>${esc(st.email)}</b>. Cet appareil a ta clé, tes données pourront y être déchiffrées.
-        <div class="count" style="margin-top:4px;">La synchronisation entre appareils arrive à l\u2019étape suivante : pour l\u2019instant rien n\u2019est envoyé.</div></div>
+        <div style="font-size:13px;line-height:1.6;">Connecté : <b>${esc(st.email)}</b>. Tes données sont chiffrées sur cet appareil avant de partir en ligne.
+        <div class="count acc-sync" style="margin-top:4px;">${esc(syncText())}${syncInfo.state === 'error' ? ' : ' + esc(syncInfo.msg) : ''} · <button class="link a-syncnow">synchroniser maintenant</button></div></div>
         <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn ghost small a-tochange">Changer de phrase secrète</button><button class="btn ghost small a-lock">Verrouiller cet appareil</button></div>`,
       change: `<h2>Changer de phrase secrète</h2>
         ${field('a-p0', 'Phrase actuelle', 'password', '', 'autocomplete="current-password"')}
@@ -2294,6 +2297,7 @@ function openAccount(start){
         <div style="margin-top:14px;display:flex;gap:8px;"><button class="btn small a-dochange">Changer</button><button class="btn ghost small a-home">Retour</button></div>`
     };
     box.innerHTML = H[v];
+    if (v === 'ok' && syncInfo.state === 'off') runSync().then(() => { if (view === 'ok' && box.isConnected && syncInfo.state !== 'off') go('ok'); });
     const first = box.querySelector('input'); if (first && !first.value) first.focus();
   }
   const same = () => { if (val('a-p1') !== val('a-p2')) throw new Error('Les deux phrases ne sont pas identiques.'); };
@@ -2317,6 +2321,7 @@ function openAccount(start){
     if (on('a-home')) return go('home');
     if (on('a-forgot')){ ctx.email = val('a-email'); return go('forgot'); }
     if (on('a-tochange')) return go('change');
+    if (on('a-syncnow')){ runSync().then(() => { if (view === 'ok') go('ok'); }); return; }
     if (on('a-copy')){ (navigator.clipboard ? navigator.clipboard.writeText(ctx.ring.recoveryCode) : Promise.reject()).then(() => toast('Clé de secours copiée.'), () => toast('Copie impossible : sélectionne la clé et copie-la.')); return; }
     if (on('a-save')){ download('Lost in Frames - cle de secours.txt', 'Lost in Frames · clé de secours\r\nCompte : ' + ctx.email + '\r\n\r\n' + ctx.ring.recoveryCode + '\r\n\r\nElle permet de récupérer tes données si tu oublies ta phrase secrète. Garde-la en lieu sûr, hors de ton téléphone.\r\n'); return; }
     if (on('a-create')) return run('.a-create', async () => {
@@ -2351,7 +2356,7 @@ function openAccount(start){
     if (on('a-dorecover')) return run('.a-dorecover', async () => { await A.recoverAndRewrap(null, val('a-code'), val('a-p1')); toast('Nouvelle phrase enregistrée.'); go('home'); });
     if (on('a-dochange')) return run('.a-dochange', async () => { same(); await A.changePhrase(val('a-p0'), val('a-p1')); toast('Phrase secrète changée.'); go('home'); });
     if (on('a-lock')){
-      if (confirm('Verrouiller cet appareil ? Tes données restent ici. Il faudra ta phrase secrète pour te reconnecter.')) { ctx.email = (ctx.st || {}).email; A.lock().then(() => { toast('Appareil verrouillé.'); ctx.st = {}; go('signin'); }); }
+      if (confirm('Verrouiller cet appareil ? Tes données restent ici. Il faudra ta phrase secrète pour te reconnecter.')) { ctx.email = (ctx.st || {}).email; A.lock().then(() => { toast('Appareil verrouillé.'); ctx.st = {}; go('signin'); runSync(); }); }
       return;
     }
   });
@@ -2359,6 +2364,132 @@ function openAccount(start){
   go(start || 'home');
   return {go, ctx};
 }
+// ---------- Synchro entre appareils (étape 5) ----------
+// Le moteur (LIFSyncEngine) compare, date, fusionne et envoie ; ici seulement : quoi synchroniser, quand, et l'indicateur.
+// Jamais synchronisés : caches TMDB, affiches, chemin du disque, dossier de données, clé, réglage VLC.
+const PREF_KEYS = ['mediatheque_sortmode', 'mediatheque_sortorder', 'mediatheque_cardsize'];
+const SYNC_KEYS = new Set([KEYS.state, KEYS.custom, KEYS.overrides, KEYS.catalog, ADDED_KEY, 'lif_known_years'].concat(PREF_KEYS));
+let syncEng = null, syncUid = null, syncTimer = null, syncRunning = null, syncAgain = false, syncApplying = false;
+let syncInfo = {state: 'off', at: 0, msg: ''};
+function syncDeviceId(){
+  let d = KV.getItem('lif_device_id');
+  if (!d){ d = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); KV.setItem('lif_device_id', d); }
+  return d;
+}
+const fromRemote = fn => { syncApplying = true; try{ fn(); } finally{ syncApplying = false; } };
+function syncCollections(){
+  const SHOW_PARTS = 4;
+  return [
+    {name: 'state', parts: 16, read: () => state, write: m => fromRemote(() => { state = m; lsSet(KEYS.state, state); })},
+    {name: 'custom',
+      read: () => { const o = {}; for (const c of custom) if (c && c.id) o[c.id] = c; return o; },
+      write: m => fromRemote(() => {   // garde l'ordre existant, ajoute les nouveaux à la fin
+        const out = [], seen = new Set();
+        for (const c of custom){ if (!c || !c.id){ out.push(c); continue; } if (c.id in m && !seen.has(c.id)){ out.push(m[c.id]); seen.add(c.id); } }
+        for (const id of Object.keys(m)) if (!seen.has(id)) out.push(m[id]);
+        custom = out; lsSet(KEYS.custom, custom);
+      })},
+    {name: 'overrides', read: () => overrides, write: m => fromRemote(() => { overrides = m; lsSet(KEYS.overrides, overrides); })},
+    {name: 'added', read: () => addedAt, write: m => fromRemote(() => { addedAt = m; lsSet(ADDED_KEY, addedAt); })},
+    {name: 'knownyears', read: () => globalThis.LIF_KNOWN_YEARS || {},
+      write: m => fromRemote(() => { globalThis.LIF_KNOWN_YEARS = m; KV.setItem('lif_known_years', JSON.stringify(m)); })},
+    {name: 'prefs', read: () => { const o = {}; for (const k of PREF_KEYS){ const v = KV.getItem(k); if (v != null) o[k] = v; } return o; },
+      write: m => fromRemote(() => {
+        for (const k of PREF_KEYS) if (typeof m[k] === 'string') KV.setItem(k, m[k]);
+        sortMode = KV.getItem('mediatheque_sortmode') || sortMode; sortOrder = KV.getItem('mediatheque_sortorder') || sortOrder;
+        const s1 = document.getElementById('sortMode'), s2 = document.getElementById('sortOrder');
+        if (s1) s1.value = sortMode; if (s2) s2.value = sortOrder;
+        if (m.mediatheque_cardsize) setSize(m.mediatheque_cardsize);
+      })},
+    // catalogue : un seul auteur (le scan de l'ordinateur) ; rien tant qu'aucun scan ni import n'a eu lieu ici
+    {name: 'catalog', pack: id => id === 'meta' ? 'films' : id === 'animeMovies' ? 'anime' : id,
+      read: () => {
+        if (!KV.getItem(KEYS.catalog) || !catalog || catalog.version !== 3) return {};
+        const {films, animeMovies, shows, ...rest} = catalog, sh = shows || [], n = Math.ceil(sh.length / SHOW_PARTS) || 1;
+        const o = {meta: rest, films: films || [], animeMovies: animeMovies || []};
+        for (let i = 0; i < SHOW_PARTS; i++) o['shows' + i] = sh.slice(i * n, (i + 1) * n);
+        return o;
+      },
+      write: m => fromRemote(() => {
+        if (!m.films && !m.shows0) return;
+        const shows = []; for (let i = 0; i < SHOW_PARTS; i++) shows.push(...(m['shows' + i] || []));
+        catalog = Object.assign({}, m.meta || {version: 3}, {films: m.films || [], animeMovies: m.animeMovies || [], shows});
+        lsSet(KEYS.catalog, catalog);
+      })}
+  ];
+}
+async function syncSetup(){
+  const A = window.LIFAccount, S = window.LIFSync;
+  if (!A || !S || !window.LIFSyncEngine) return null;
+  const st = await A.status();
+  if (!st.hasAccount || !st.unlocked || st.pendingKeyring){ syncEng = null; syncUid = null; return null; }
+  const s = A.session(), key = await A.dataKey();
+  const owner = KV.getItem('lif_sync_uid');
+  if (owner && owner !== s.uid) throw Object.assign(new Error('Cet appareil contient les données d\u2019un autre compte : synchro coupée pour ne rien mélanger.'), {code: 'OTHER_ACCOUNT'});
+  if (syncEng && syncUid === s.uid) return syncEng;
+  syncUid = s.uid;
+  const sess = () => A.freshSession();
+  syncEng = LIFSyncEngine.create({kv: KV, deviceId: syncDeviceId(), collections: syncCollections(),
+    seal: (n, v, o) => LIFCrypto.sealPack(key, s.uid, n, v, o), open: (n, v, x) => LIFCrypto.openPack(key, s.uid, n, v, x),
+    remote: {getManifest: async () => S.getManifest(await sess()), getPacks: async n => S.getPacks(await sess(), n), commit: async (w, m) => S.commitPacks(await sess(), w, m)}});
+  return syncEng;
+}
+function runSync(){
+  if (syncRunning){ syncAgain = true; return syncRunning; }
+  clearTimeout(syncTimer); syncTimer = null;
+  syncRunning = (async () => {
+    if (scanning){ syncTimer = setTimeout(runSync, 5000); return; }
+    let eng;
+    try{ eng = await syncSetup(); }catch(e){ setSyncInfo('error', e.message); return; }
+    if (!eng){ setSyncInfo('off'); return; }
+    if (navigator.onLine === false){ try{ eng.scan(); }catch(e){} setSyncInfo('offline'); return; }
+    setSyncInfo('busy');
+    try{
+      const r = await eng.sync();
+      if (r.applied){ reindex(); invalidateViews(); render(); if (openShowId) renderShowPanel(); }
+      if (!KV.getItem('lif_sync_uid')) KV.setItem('lif_sync_uid', syncUid);
+      setSyncInfo('ok');
+    }catch(e){
+      console.warn('synchro', e);
+      setSyncInfo(['OFFLINE', 'NETWORK'].includes(e.code) ? 'offline' : 'error', e.message);
+    }
+  })().finally(() => { syncRunning = null; if (syncAgain){ syncAgain = false; syncSoon(); } });
+  return syncRunning;
+}
+// 5 secondes après la dernière modification
+function syncSoon(ms){ if (syncInfo.state === 'off' && !syncEng) return; clearTimeout(syncTimer); syncTimer = setTimeout(runSync, ms == null ? 5000 : ms); }
+function setSyncInfo(st, msg){ syncInfo = {state: st, msg: msg || '', at: st === 'ok' ? Date.now() : syncInfo.at}; paintSync(); }
+function syncText(){
+  const n = syncEng ? syncEng.pending() : 0, wait = n ? ' · ' + n + ' changement' + (n > 1 ? 's' : '') + ' en attente' : '';
+  const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'à l\u2019instant' : m < 60 ? 'il y a ' + m + ' min' : 'il y a ' + Math.round(m / 60) + ' h'; };
+  if (syncInfo.state === 'busy') return 'Synchro…';
+  if (syncInfo.state === 'offline') return 'Hors ligne' + wait;
+  if (syncInfo.state === 'error') return 'Erreur de synchro';
+  return 'Synchronisé' + (syncInfo.at ? ' · ' + ago(syncInfo.at) : '');
+}
+function paintSync(){
+  const el = document.getElementById('lifSync'); if (!el) return;
+  if (syncInfo.state === 'off'){ el.hidden = true; return; }
+  el.hidden = false; el.textContent = syncText();
+  el.title = syncInfo.state === 'error' ? syncInfo.msg + ' (clique pour le détail)' : 'Compte et synchro';
+  el.classList.toggle('err', syncInfo.state === 'error');
+}
+(function(){
+  // chaque écriture d'une donnée synchronisée relance le minuteur (sauf quand c'est la synchro elle-même qui écrit)
+  const set0 = KV.setItem.bind(KV), rm0 = KV.removeItem.bind(KV);
+  KV.setItem = (k, v) => { const r = set0(k, v); if (!syncApplying && SYNC_KEYS.has(k)) syncSoon(); return r; };
+  KV.removeItem = k => { const r = rm0(k); if (!syncApplying && SYNC_KEYS.has(k)) syncSoon(); return r; };
+  window.addEventListener('online', () => runSync());
+  window.addEventListener('offline', () => { if (syncEng) setSyncInfo('offline'); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') runSync();
+    else if (syncTimer) runSync();     // on quitte l'app avec des changements en attente : on tente l'envoi tout de suite
+  });
+  // l'autre appareil a peut-être coché quelque chose : un coup d'œil toutes les 30 s quand l'app est à l'écran (1 lecture)
+  setInterval(() => { if (document.visibilityState === 'visible' && syncInfo.state !== 'off' && navigator.onLine !== false) runSync(); else paintSync(); }, 30000);
+  const el = document.getElementById('lifSync');
+  if (el) el.addEventListener('click', () => openAccount());
+})();
 // Liens reçus par e-mail (vérification d'adresse, phrase oubliée) : ils rouvrent l'app avec ?mode=…&oobCode=…
 async function handleEmailLink(){
   const q = new URLSearchParams(location.search), mode = q.get('mode'), code = q.get('oobCode');
@@ -4478,6 +4609,7 @@ cachesReady.then(() => {
   fixAutoCheckedSeries();
   migrateGhosts();
   render();
+  runSync();   // synchro au démarrage (rien si pas de compte sur cet appareil)
   // au démarrage : met à jour en douceur ce qui manque ou date de plus d'une semaine (nouvelles saisons…)
   if (tmdbKey() && navigator.onLine !== false) setTimeout(() => refreshTmdb(), 1200);
 });
