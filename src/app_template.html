@@ -195,6 +195,7 @@
   .stars{display:inline-flex; gap:2px; font-size:18px; cursor:pointer; vertical-align:middle;}
   .stars span{color:#3a4050; transition:color .1s;}
   .stars span.on{color:var(--gold);}
+  .community{margin-top:2px;} .community .c-avg{color:var(--gold);}
   .stars:hover span{color:var(--gold);}
   .stars span:hover ~ span{color:#3a4050;}
   .stars.static{cursor:default; color:var(--gold); font-size:14px;}
@@ -325,6 +326,25 @@
   .card[data-kind=show] .card-body .progress{margin-top:4px;}
   /* lignes et accueil */
   .home-sec{margin:6px 0 30px;}
+  .disc-card .date-badge .cd{display:block; color:#fff; font-weight:700; font-size:10px; opacity:.9;}
+  .week-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:6px; max-width:640px;}
+  .wday{display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 2px 7px; border-radius:12px; border:1px solid var(--border); background:var(--bg2); color:var(--text); cursor:pointer; font:inherit; min-width:0;}
+  .wday .wd-l{font-size:11px; color:var(--muted); font-weight:700;}
+  .wday .wd-n{font-size:15px; font-weight:700;}
+  .wday .wd-dots{display:flex; flex-wrap:wrap; justify-content:center; gap:3px; min-height:9px; max-width:34px;}
+  .wday.past{opacity:.45;}
+  .wday.today{border-color:var(--gold);}
+  .wday.sel{background:var(--gold); color:#1a1200;}
+  .wday.sel .wd-l{color:#1a1200;}
+  .wdot{width:8px; height:8px; border-radius:50%; display:inline-block; flex:none;}
+  .wdot.film{background:#e6b655;} .wdot.series{background:#5aa9e6;} .wdot.anime{background:#e8629f;}
+  .wday.sel .wdot{box-shadow:0 0 0 1px rgba(26,18,0,.35);}
+  .week-list{max-width:640px; margin-top:10px; display:flex; flex-direction:column; gap:6px;}
+  .week-item{display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:10px; background:var(--bg2); border:1px solid var(--border); font-size:13.5px;}
+  .week-item[data-act]{cursor:pointer;}
+  .week-item .wi-sub{color:var(--muted); font-size:12px; margin-left:auto; white-space:nowrap;}
+  .week-legend{display:flex; gap:14px; font-size:11.5px; color:var(--muted); margin-top:8px; align-items:center;}
+  .week-legend span{display:inline-flex; align-items:center; gap:5px;}
   .sec-head{display:flex; align-items:baseline; gap:12px; margin-bottom:12px;}
   .sec-head h2{font-size:17px; margin:0; font-weight:700;}
   .sec-head h2 .count, .sec-head > .count{font-size:12.5px; color:var(--faint); font-weight:400;}
@@ -424,6 +444,16 @@
   .follow-seen:hover{border-color:var(--gold-dim);}
   .follow-seen.on{background:var(--gold); border-color:var(--gold); color:var(--on-gold);}
   .follow-seen.wait{cursor:default; color:var(--muted); font-weight:600; text-align:center;}
+  /* à jour : image éteinte (grise, sombre) ; il reste à voir : image vive + pastille dorée */
+  .uptodate .cover img.poster, .uptodate .cover .mono, .uptodate .follow-img img.poster, .uptodate .follow-img .mono{filter:grayscale(1) brightness(.45);}
+  .uptodate .cover .mono-name{opacity:.5;}
+  .follow.uptodate{opacity:.8;}
+  .follow-when{position:absolute; inset:0; z-index:2; display:flex; align-items:center; justify-content:center; text-align:center; color:#fff; font-weight:800; font-size:19px; line-height:1.15; text-shadow:0 1px 6px #000;}
+  .follow-sec{margin-bottom:26px;} .follow-sec h2{font-size:18px; margin:4px 0 12px;}
+  .cover .uptodate-badge{position:absolute; left:6px; right:6px; top:50%; transform:translateY(-50%); z-index:2; text-align:center; color:#fff; text-shadow:0 1px 4px #000; display:flex; flex-direction:column; gap:3px; pointer-events:none;}
+  .cover .uptodate-badge b{font-size:15px;}
+  .cover .uptodate-badge small{font-size:11.5px; color:var(--gold); font-weight:700;}
+  .cover .todo-badge{position:absolute; top:7px; left:7px; z-index:2; background:var(--gold); color:#1a1200; font-size:10.5px; font-weight:800; padding:3px 8px; border-radius:11px; box-shadow:0 1px 4px rgba(0,0,0,.4);}
   .follow-seen.wait:hover{border-color:var(--border);}
 
   /* ================= Téléphone (étape 6) ================= */
@@ -1071,6 +1101,60 @@ async function idbPut(store, key, val){
   });
 }
 
+async function idbKeys(store){
+  const d = await db();
+  return new Promise((resolve, reject) => {
+    const r = d.transaction(store, 'readonly').objectStore(store).getAllKeys();
+    r.onsuccess = () => resolve(r.result || []); r.onerror = () => reject(r.error);
+  });
+}
+
+// ---------- Mode voyage : toutes les affiches gardées sur l'appareil ----------
+// Les résumés, fiches et listes d'épisodes sont déjà gardés hors ligne ; seules les affiches ne l'étaient
+// qu'une fois affichées. Le mode voyage les télécharge toutes, puis garde à jour celles des nouveaux titres.
+const TRAVEL_KEY = 'lif_travel';   // réglage propre à chaque appareil (pas synchronisé)
+function travelOn(){ return KV.getItem(TRAVEL_KEY) === '1'; }
+function wantedPosters(){
+  const ids = catalog.films.concat(catalog.animeMovies).map(x => x.id)
+    .concat(catalog.shows.map(x => x.id), custom.map(c => c.id));
+  const set = new Set();
+  for (const id of ids){ const t = tmdb[id]; if (t && t.poster) set.add(t.poster); }
+  return [...set];
+}
+async function travelStatus(){
+  const want = wantedPosters();
+  let have = new Set();
+  try{ have = new Set(await idbKeys('posters')); }catch(e){}
+  const missing = want.filter(p => !have.has(p));
+  let used = null;
+  try{ const est = await navigator.storage.estimate(); used = est.usage || null; }catch(e){}
+  return {total: want.length, missing, used};
+}
+let travelRunning = false;
+async function travelDownload(onProgress){
+  if (travelRunning || navigator.onLine === false) return;
+  travelRunning = true;
+  try{
+    try{ if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); }catch(e){}
+    const {missing} = await travelStatus();
+    let done = 0, failed = 0;
+    const run = async () => {
+      while (missing.length){
+        const path = missing.shift();
+        try{
+          const r = await fetch(IMG_BASE + path);
+          if (r.ok) await idbPut('posters', path, await r.blob()); else failed++;
+        }catch(e){ failed++; if (navigator.onLine === false){ missing.length = 0; } }
+        done++;
+        if (onProgress && done % 10 === 0) onProgress(done);
+      }
+    };
+    await Promise.all([run(), run(), run(), run()]);
+    if (onProgress) onProgress(done, true, failed);
+  } finally { travelRunning = false; }
+}
+function fmtMo(b){ return b == null ? '?' : (b / 1048576).toLocaleString('fr-FR', {maximumFractionDigits: b < 10485760 ? 1 : 0}) + ' Mo'; }
+
 // Les infos TMDB vivent dans IndexedDB ; on y déplace une fois ce qui était encore dans KV
 async function loadCaches(){
   try{
@@ -1105,6 +1189,60 @@ function dispYear(it){
   return (overrides[it.id] && overrides[it.id].year) || it.year || (tmdb[it.id] && tmdb[it.id].year) || '';
 }
 function noteOf(id){ return state[id] && state[id].note ? state[id].note : 0; }
+// ---------- Notes de la communauté ----------
+// Tes étoiles partent (sans nom, sans e-mail, sans titre lisible : seulement « film 123 → 4 ») dans une moyenne commune.
+// Activé d'office, désactivable dans Réglages. On compare ce qui doit être en ligne à ce qui y est déjà : rien n'est envoyé deux fois.
+const SHARE_NOTES = 'lif_share_notes', VOTES_SENT = 'lif_votes_sent';
+function shareNotesOn(){ return KV.getItem(SHARE_NOTES) !== '0'; }
+function ratingKeyOf(id){
+  if (String(id).startsWith('tm-')) return 'movie-' + String(id).slice(3);
+  const t = tmdb[id]; if (!t || !t.tmdbId || t.none) return null;
+  return (t.type === 'tv' ? 'tv' : 'movie') + '-' + t.tmdbId;
+}
+function desiredVotes(){
+  const out = {};
+  if (!shareNotesOn()) return out;
+  for (const id of Object.keys(state)){ const n = state[id] && state[id].note; if (!n) continue; const k = ratingKeyOf(id); if (k) out[k] = n; }
+  return out;
+}
+let votesTimer = null, votesBusy = false;
+function syncVotesSoon(ms){ clearTimeout(votesTimer); votesTimer = setTimeout(() => syncVotes(), ms === undefined ? 3000 : ms); }
+async function syncVotes(){
+  if (votesBusy || !window.LIFAccount || !window.LIFSync || navigator.onLine === false) return;
+  const s0 = LIFAccount.session(); if (!s0 || !s0.emailVerified) return;
+  votesBusy = true;
+  try{
+    let sent = {}; try{ const x = JSON.parse(KV.getItem(VOTES_SENT) || 'null'); if (x && x.uid === s0.uid) sent = x.v || {}; }catch(e){}
+    const want = desiredVotes(), changes = [];
+    for (const [k, n] of Object.entries(want)) if (sent[k] !== n) changes.push({key: k, n});
+    for (const k of Object.keys(sent)) if (!want[k]) changes.push({key: k, n: 0});
+    if (!changes.length) return;
+    const s = await LIFAccount.freshSession();
+    await LIFSync.pushVotes(s, changes);
+    KV.setItem(VOTES_SENT, JSON.stringify({uid: s.uid, v: want}));
+    for (const c of changes) ratingMem.delete(c.key);
+  }catch(e){ console.warn('notes de la communauté', e); syncVotesSoon(e && e.code === 'PERMISSION_DENIED' ? 30 * 60000 : 120000); }
+  finally { votesBusy = false; }
+}
+const ratingMem = new Map();   // moyenne gardée 6 h
+async function fillCommunity(root){
+  for (const el of (root || document).querySelectorAll('[data-crating]:not([data-done])')){
+    el.dataset.done = '1';
+    const k = el.dataset.crating;
+    let r = ratingMem.get(k);
+    if (!r || Date.now() - r.at > 6 * 3600000){
+      try{ const s = await LIFAccount.freshSession(); r = Object.assign({at: Date.now()}, await LIFSync.getRating(s, k)); ratingMem.set(k, r); }
+      catch(e){ el.remove(); continue; }
+    }
+    el.innerHTML = r.count ? `<span class="count">Communauté :</span> <b class="c-avg">★ ${r.avg.toLocaleString('fr-FR', {maximumFractionDigits: 1})}</b> <span class="count">· ${r.count} avis</span>`
+      : '<span class="count">Communauté : pas encore d\u2019avis</span>';
+  }
+}
+function communityHTML(id){
+  const k = ratingKeyOf(id);
+  if (!k || !window.LIFAccount || !LIFAccount.session() || navigator.onLine === false) return '';
+  return `<div class="community" data-crating="${esc(k)}"><span class="count">Communauté : …</span></div>`;
+}
 function starsHTML(id){
   const n = noteOf(id);
   return `<span class="stars" data-stars="${esc(id)}" title="Ma note">${[1, 2, 3, 4, 5].map(i => `<span data-note="${i}" class="${i <= n ? 'on' : ''}">★</span>`).join('')}</span>`;
@@ -1337,6 +1475,23 @@ function groupStats(g){
   }
   return {total, seen, owned, missing, upcoming};
 }
+// séries commencées : encore quelque chose à voir, ou à jour (prochain épisode annoncé, ou rien d'annoncé)
+function showState(sh, p){
+  p = p || showProgress(sh);
+  if (!p.seen || !p.total) return {k: 'none'};
+  if (p.seen < p.total) return {k: 'todo', left: p.total - p.seen};
+  const d = tvDataFor(sh);
+  let next = null;
+  if (d) for (const se of d.tv.seasons || []) if (se.n > 0) for (const e of se.eps || []) if (e.air && e.air > TODAY && (!next || e.air < next)) next = e.air;
+  const ended = d && /ended|canceled/i.test(d.tv.status || '');
+  return {k: 'uptodate', next, ended: !next && ended};
+}
+function stateBadge(st){
+  if (st.k === 'todo') return `<span class="todo-badge">▶ ${st.left} à voir</span>`;
+  if (st.k !== 'uptodate') return '';
+  const sub = st.next ? '📅 ' + (countdown(st.next) || fmtDate(st.next)) : st.ended ? 'série terminée' : 'rien d\u2019annoncé';
+  return `<span class="uptodate-badge"><b>${st.ended ? '✓ Tout vu' : '✓ À jour'}</b><small>${esc(sub)}</small></span>`;
+}
 function showProgress(sh){
   const v = showView(sh);
   let total = 0, seen = 0, missing = 0, upcoming = 0, newSeasons = 0;
@@ -1398,8 +1553,10 @@ function movieCard(it, icon){
   const f = flags(it);
   const title = dispTitle(it), year = dispYear(it);
   const notOwned = !f.possede && !it.wish;
-  return `<div class="card${notOwned ? ' not-owned' : ''}" data-id="${esc(it.id)}" data-kind="movie" data-icon="${esc(icon || '')}">
-    <div data-act="detail" class="cover-click" title="Voir la fiche">${coverHTML(it.id, title, it.franchise || title, icon, year, (f.vu ? '<span class="vu-dot" title="Vu">✓</span>' : '') + (isVirtualShow(it.id) || (it.ghost && it.upcoming) ? '' : `<span class="vu-quick${f.vu ? ' on' : ''}" data-act="vu" role="button" aria-label="${f.vu ? 'Vu' : 'Marquer vu'}">✓</span>`) + (notOwned ? `<span class="ghost-badge">${f.vu && !isVirtualShow(it.id) ? '👁 vu · pas sur le disque' : 'pas sur le disque'}</span>` : isNewFilm(it) ? '<span class="new-badge">🆕 nouveau</span>' : ''))}
+  // série suivie hors disque : même repère que les autres séries (à voir / à jour)
+  const vs = isVirtualShow(it.id) && getShow(it.id), vst = vs && tvDataFor(vs) ? showState(vs) : {k: 'none'};
+  return `<div class="card${notOwned && vst.k === 'none' ? ' not-owned' : ''}${vst.k === 'uptodate' ? ' uptodate' : ''}" data-id="${esc(it.id)}" data-kind="movie" data-icon="${esc(icon || '')}">
+    <div data-act="detail" class="cover-click" title="Voir la fiche">${coverHTML(it.id, title, it.franchise || title, icon, year, (vst.k !== 'none' ? stateBadge(vst) : f.vu ? '<span class="vu-dot" title="Vu">✓</span>' : '') + (isVirtualShow(it.id) || (it.ghost && it.upcoming) ? '' : `<span class="vu-quick${f.vu ? ' on' : ''}" data-act="vu" role="button" aria-label="${f.vu ? 'Vu' : 'Marquer vu'}">✓</span>`) + (notOwned ? `<span class="ghost-badge">${f.vu && !isVirtualShow(it.id) ? '👁 vu · pas sur le disque' : 'pas sur le disque'}</span>` : isNewFilm(it) ? '<span class="new-badge">🆕 nouveau</span>' : ''))}
     <div class="mini-actions">
       ${playLink(it.path, 'play-mini')}
       <span data-act="edit" title="Modifier le titre ou l'année">✎</span>
@@ -1424,13 +1581,14 @@ function showCard(sh){
   const t = tmdb[sh.id];
   const year = (t && t.year) || '';
   const icon = sh.cat === 'series' ? ICONS.series : ICONS.animes;
-  let badge = p.total && p.seen === p.total ? '<span class="seen-badge">✓ Vu</span>' : '';
+  const st = showState(sh, p);
+  let badge = stateBadge(st);
   const ne = newEpisodes(sh);
   if (ne.n) badge += `<span class="new-badge">🆕 ${ne.n} ép. ajouté${ne.n > 1 ? 's' : ''}</span>`;
   else if (p.newSeasons) badge += `<span class="new-badge">🆕 ${p.newSeasons > 1 ? p.newSeasons + ' saisons' : 'nouvelle saison'}</span>`;
   const v = showView(sh);
   const nSeasons = v.groups.filter(g => g.counts).length;
-  return `<div class="card clickable" data-id="${esc(sh.id)}" data-kind="show" data-act="open-show">
+  return `<div class="card clickable${st.k === 'uptodate' ? ' uptodate' : ''}" data-id="${esc(sh.id)}" data-kind="show" data-act="open-show">
     ${coverHTML(sh.id, sh.name, sh.name, icon, year, badge)}
     <div class="mini-actions"><span data-act="poster" title="Choisir l'affiche">🖼</span><span data-act="universe" title="Ranger dans un univers">🌌</span></div>
     <div class="card-body">
@@ -1571,8 +1729,85 @@ function resumeCard(n){
       <div class="resume-acts">${path ? bigPlay(path, 'Lire') : `<span class="tag warn">${n.sh.virtual ? 'hors disque' : 'pas sur le disque'}</span>`}<button class="btn ghost small" data-act="next-seen" data-ep="${esc(n.it.id)}" title="Marquer cet épisode comme vu">✓ Vu</button></div>
     </div></div>`;
 }
+// ---------- Accueil : la semaine des sorties (L M M J V S D, une bulle par sortie) ----------
+let weekSel = null;
+function weekDays(){
+  const t = new Date(TODAY + 'T12:00:00'), dow = (t.getDay() + 6) % 7;   // lundi = 0
+  return Array.from({length: 7}, (_, i) => { const d = new Date(t); d.setDate(t.getDate() - dow + i); return d.toISOString().slice(0, 10); });
+}
+function weekReleases(days, episodesOnly){
+  const first = days[0], last = days[days.length - 1], by = {};
+  const add = (d, x) => { (by[d] = by[d] || []).push(x); };
+  // épisodes de tes séries et animes (sur le disque ou suivies hors disque)
+  const shows = catalog.shows.map(sh => ({name: sh.name, id: sh.id, anime: sh.cat === 'animes'}))
+    .concat(custom.filter(c => !c.wish && (c.cat === 'series' || c.cat === 'animeShows')).map(c => ({name: c.title, id: c.id, anime: c.cat === 'animeShows'})));
+  const seenTv = new Set();
+  for (const x of shows){
+    const t = tmdb[x.id]; if (!t || !t.tmdbId || t.type === 'movie' || seenTv.has(t.tmdbId)) continue;
+    seenTv.add(t.tmdbId);
+    const tv = tmdbTv[t.tmdbId]; if (!tv) continue;
+    const perDay = {};
+    for (const se of tv.seasons || []) if (se.n > 0) for (const e of se.eps || []) if (e.air && e.air >= first && e.air <= last) (perDay[e.air] = perDay[e.air] || []).push('S' + se.n + 'E' + e.e);
+    for (const [d, eps] of Object.entries(perDay)) add(d, {k: x.anime ? 'anime' : 'series', t: x.name, sub: eps.length > 2 ? eps[0] + ' à ' + eps[eps.length - 1].replace(/^S\d+/, '') : eps.join(', '), open: x.id});
+  }
+  if (episodesOnly) return by;
+  // films : suites de tes sagas et nouveaux films des réalisateurs que tu suis
+  const kn = knownTitles(), seenM = new Set();
+  const film = (r, why) => { if (!r.d || r.d < first || r.d > last || seenM.has(r.id) || isKnown(kn, r)) return; seenM.add(r.id); add(r.d, {k: 'film', t: r.t, sub: why}); };
+  const ownedColl = new Set();
+  for (const it of catalog.films.concat(catalog.animeMovies, custom.filter(c => !c.wish))){ const md = movieMeta(it); if (md && md.coll) ownedColl.add(md.coll.id); }
+  for (const cid of ownedColl){ const c = tmdbColl[cid]; if (c) for (const pt of c.parts || []) film({id: pt.id, k: 'movie', t: pt.title, d: pt.date}, 'saga ' + cleanCollName(c.name)); }
+  for (const [name, pe] of Object.entries(discover.people || {})) for (const r of pe.list || []) film(r, name);
+  return by;
+}
+// ---------- Notification du matin ----------
+// L'app prépare la liste des sorties d'épisodes des 14 prochains jours (séries et animes que tu suis) ;
+// Chrome réveille le service worker environ une fois par jour, qui notifie les sorties du jour. Rien ne quitte l'appareil.
+const NOTIF_KEY = 'lif_notif';
+function notifOn(){ return KV.getItem(NOTIF_KEY) === '1' && typeof Notification !== 'undefined'; }
+function notifSupported(){ return 'serviceWorker' in navigator && typeof Notification !== 'undefined' && 'periodicSync' in ServiceWorkerRegistration.prototype; }
+async function saveNotifPlan(){
+  if (!notifOn()) return;
+  const days = Array.from({length: 14}, (_, i) => { const d = new Date(TODAY + 'T12:00:00'); d.setDate(d.getDate() + i); return d.toISOString().slice(0, 10); });
+  const by = weekReleases(days, true), plan = {};
+  for (const [d, l] of Object.entries(by)) plan[d] = l.map(x => ({t: x.t, sub: x.sub, k: x.k}));
+  await idbPut('cache', 'lif_notif_plan', {at: Date.now(), plan}).catch(() => {});
+}
+async function enableNotif(){
+  if (!notifSupported()){ toast('Ce navigateur ne sait pas réveiller l\u2019app chaque jour. Ça marche avec l\u2019app installée depuis Chrome sur Android.', 9000); return false; }
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted'){ toast('Notifications refusées : tu peux les autoriser dans les réglages du téléphone.', 8000); return false; }
+  try{
+    const reg = await navigator.serviceWorker.ready;
+    await reg.periodicSync.register('lif-sorties', {minInterval: 12 * 3600000});
+  }catch(e){ toast('Android n\u2019a pas accepté le réveil quotidien (installe l\u2019app depuis Chrome, puis réessaie).', 9000); return false; }
+  KV.setItem(NOTIF_KEY, '1');
+  await saveNotifPlan();
+  return true;
+}
+async function disableNotif(){
+  KV.removeItem(NOTIF_KEY);
+  try{ const reg = await navigator.serviceWorker.ready; await reg.periodicSync.unregister('lif-sorties'); }catch(e){}
+}
+function renderWeek(){
+  if (!Object.keys(tmdbTv).length) return '';
+  const days = weekDays(), by = weekReleases(days);
+  const n = days.reduce((a, d) => a + (by[d] || []).length, 0);
+  if (!weekSel || !days.includes(weekSel)) weekSel = (by[TODAY] && by[TODAY].length) ? TODAY : days.find(d => d > TODAY && by[d]) || TODAY;
+  const L = ['L', 'M', 'M', 'J', 'V', 'S', 'D'], order = {anime: 0, series: 1, film: 2};
+  const sel = (by[weekSel] || []).slice().sort((a, b) => order[a.k] - order[b.k] || a.t.localeCompare(b.t, 'fr'));
+  const label = new Date(weekSel + 'T12:00:00').toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'});
+  return `<section class="home-sec"><div class="sec-head"><h2>Cette semaine</h2><span class="count">${n ? n + ' sortie' + (n > 1 ? 's' : '') : 'rien de prévu'}</span></div>
+    <div class="week-grid">${days.map((d, i) => { const l = by[d] || [];
+      return `<button class="wday${d < TODAY ? ' past' : ''}${d === TODAY ? ' today' : ''}${d === weekSel ? ' sel' : ''}" data-act="week-day" data-d="${d}" title="${esc(l.map(x => x.t).join(', '))}">
+        <span class="wd-l">${L[i]}</span><span class="wd-n">${+d.slice(8)}</span>
+        <span class="wd-dots">${l.slice(0, 6).sort((a, b) => order[a.k] - order[b.k]).map(x => `<i class="wdot ${x.k}"></i>`).join('')}</span></button>`; }).join('')}</div>
+    <div class="week-list">${sel.length ? sel.map(x => `<div class="week-item"${x.open ? ` data-act="open-show" data-id="${esc(x.open)}"` : ''}><i class="wdot ${x.k}"></i><span>${esc(x.t)}</span><span class="wi-sub">${esc(x.sub || '')}</span></div>`).join('')
+      : `<div class="count">Rien ne sort ${weekSel === TODAY ? 'aujourd\u2019hui' : esc(label)}.</div>`}</div>
+    <div class="week-legend"><span><i class="wdot film"></i>Films</span><span><i class="wdot series"></i>Séries</span><span><i class="wdot anime"></i>Animes</span></div></section>`;
+}
 function renderHome(){
-  let html = '';
+  let html = renderWeek();
   // 1. reprendre
   const next = nextUp(null);
   if (next.length) html += rowHTML('Reprendre', next.length > 12 ? '12 / ' + next.length : next.length, next.slice(0, 12).map(resumeCard).join(''), null).replace('class="row"', 'class="row row-wide"');
@@ -1647,17 +1882,28 @@ function followRow(n){
   const img = n.it.still || t.backdrop || t.poster || null;
   const path = CAN_PLAY && n.it.local && n.it.local.path;
   const h = hash(n.sh.name) % 360;
-  return `<div class="follow" data-id="${esc(n.sh.id)}">
-    <div class="follow-img" data-act="open-show" data-id="${esc(n.sh.id)}" style="--h:${h}"><span class="mono">${esc(monogram(n.sh.name))}</span>${img ? `<img class="poster" data-poster="${esc(img)}" alt="">` : ''}${path ? playLink(path, 'play follow-play') : ''}</div>
+  return `<div class="follow${n.waiting ? ' uptodate' : ''}" data-id="${esc(n.sh.id)}">
+    <div class="follow-img" data-act="open-show" data-id="${esc(n.sh.id)}" style="--h:${h}"><span class="mono">${esc(monogram(n.sh.name))}</span>${img ? `<img class="poster" data-poster="${esc(img)}" alt="">` : ''}${n.waiting ? `<span class="follow-when">${whenLabel(n)}</span>` : path ? playLink(path, 'play follow-play') : ''}</div>
     <div class="follow-body" data-act="open-show" data-id="${esc(n.sh.id)}">
       <div class="follow-show">${esc(n.sh.name)}</div>
       <div class="follow-ep">Épisode ${esc(n.it.num)}${n.it.season > 1 ? `<span class="follow-s"> · saison ${n.it.season}</span>` : ''}</div>
       ${n.it.title && !/^Épisode \d+$/.test(n.it.title) ? `<div class="follow-title">${esc(n.it.title)}</div>` : ''}
       <div class="follow-prog"><span class="progress"><div style="width:${pct}%"></div></span><span>${pct} %</span></div>
     </div>
-    ${n.waiting ? `<div class="follow-seen wait" title="Pas encore sorti"><span class="fs-ic">📅</span><span class="fs-l">${esc(soonLabel(n.it.air))}</span></div>`
+    ${n.waiting ? `<div class="follow-seen wait" title="Pas encore sorti"><span class="fs-ic">👁</span><span class="fs-l">${esc(n.unknown ? 'rien d\u2019annoncé' : n.it.air ? (countdown(n.it.air) || fmtDate(n.it.air)) : 'à venir')}</span></div>`
       : `<button class="follow-seen" data-act="follow-seen" data-ep="${esc(n.it.id)}" title="Marquer cet épisode comme vu"><span class="fs-ic">👁</span><span class="fs-l">Je l'ai vu</span></button>`}
   </div>`;
+}
+// « dans 6 jours », « dans 3 mois » : le décompte affiché à côté des dates de sortie
+function countdown(d){
+  if (!d) return '';
+  const n = Math.round((Date.parse(String(d).slice(0, 10) + 'T12:00:00') - Date.parse(TODAY + 'T12:00:00')) / 86400000);
+  if (isNaN(n) || n < 0) return '';
+  if (n === 0) return 'aujourd\u2019hui';
+  if (n === 1) return 'demain';
+  if (n < 60) return 'dans ' + n + ' jours';
+  const m = Math.round(n / 30.4);
+  return m < 24 ? 'dans ' + m + ' mois' : 'dans ' + Math.round(n / 365) + ' ans';
 }
 function soonLabel(air){
   if (!air) return 'à venir';
@@ -1667,7 +1913,23 @@ function soonLabel(air){
 function renderFollowList(cat){
   const list = nextUp(cat, true).filter(n => matchSearch(n.sh.name, n.sh.franchise));
   if (!list.length) return '<div class="empty">Aucune série en cours. Coche un épisode dans une fiche et elle arrivera ici.</div>';
-  return `<div class="follow-list">${list.map(followRow).join('')}</div>`;
+  // comme une appli de suivi : ce qui est à voir, les nouvelles saisons, puis ce qui attend sa sortie (image éteinte)
+  const fresh = list.filter(n => !n.waiting && n.it.num === 1 && n.it.season > 1);
+  const cours = list.filter(n => !n.waiting && !fresh.includes(n));
+  const soon = list.filter(n => n.waiting && !n.unknown).sort((a, b) => (a.it.air || '').localeCompare(b.it.air || ''));
+  const unk = list.filter(n => n.unknown);
+  const sec = (title, l) => l.length ? `<div class="follow-sec"><h2>${title} <span class="count">${l.length}</span></h2><div class="follow-list">${l.map(followRow).join('')}</div></div>` : '';
+  return sec('▶ À regarder', cours) + sec('✨ Une nouvelle saison t\u2019attend', fresh) + sec('🕒 Prochainement', soon.concat(unk));
+}
+// « 6 j. / Dim. » posé sur l'image d'un épisode pas encore sorti, « ? » si rien n'est annoncé
+function whenLabel(n){
+  if (n.unknown || !n.it.air) return '?';
+  const d = Math.round((Date.parse(n.it.air + 'T12:00:00') - Date.parse(TODAY + 'T12:00:00')) / 86400000);
+  const wd = new Date(n.it.air + 'T12:00:00').toLocaleDateString('fr-FR', {weekday: 'short'});
+  if (d <= 0) return 'Auj.';
+  if (d === 1) return 'Demain';
+  if (d < 7) return d + ' j.<br>' + esc(wd.charAt(0).toUpperCase() + wd.slice(1));
+  return d + ' j.<br>' + esc(new Date(n.it.air + 'T12:00:00').toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'}));
 }
 function renderShowsTab(){
   document.getElementById('genreFilter').style.display = 'none';
@@ -1837,7 +2099,7 @@ function renderShowPanel(){
           : sh.virtual ? '<div class="hint">👁 Cette série n\'est pas sur ton disque : coche simplement les épisodes que tu as vus.</div>' : ''}
         <div>${p.seen} / ${p.total} épisodes vus (${pct} %)${p.missing && !sh.virtual ? ` · <span class="warn">${p.missing} absents du disque</span>` : ''}${p.upcoming ? ` · ${p.upcoming} à venir` : ''}</div>
         <div class="progress"><div style="width:${pct}%"></div></div>
-        <div>Ma note : ${starsHTML(sh.id)}</div>
+        <div>Ma note : ${starsHTML(sh.id)}</div>${communityHTML(sh.id)}
         ${tvd && tvd.tv.creators && tvd.tv.creators.length ? `<div><span class="count">Créée par :</span> ${esc(tvd.tv.creators.join(', '))}</div>` : ''}
         ${(tvd && tvd.tv.ov) || t.overview ? `<div class="overview">${tvd && tvd.tv.ov && !t.overview && tvd.tv.ovEn ? '<span class="tag">EN</span> ' : ''}${esc(t.overview || tvd.tv.ov)}</div>` : ''}
         ${!tvd && t.tmdbId && tvLoading.has(t.tmdbId) ? '<div class="count">Chargement de la liste des épisodes…</div>' : !tvd ? `<div class="hint">${tmdbKey() ? 'Liste officielle des épisodes pas encore chargée : clique sur « Affiches & infos » (barre de gauche, ou menu Plus sur téléphone).' : 'Ajoute ta clé TMDB (« Affiches & infos », barre de gauche ou menu Plus) pour voir aussi les épisodes et saisons qui ne sont pas sur le disque.'}</div>` : ''}
@@ -1876,7 +2138,7 @@ function renderShowPanel(){
             <span class="epnum">${esc(itemLabel(it))}</span>
             ${it.local && it.local.path ? playLink(it.local.path, 'play') : '<span class="play-space"></span>'}
             <span class="eptitle">${esc(it.title)}${it.ov ? `<span class="epov ${seen ? '' : 'spoil'}">${it.ovEn ? '<span class="tag">EN</span> ' : ''}${esc(it.ov)}</span>` : ''}</span>
-            ${it.upcoming ? `<span class="tag">à venir${it.air ? ' · ' + esc(fmtDate(it.air)) : ' · date inconnue'}</span>` : ''}
+            ${it.upcoming ? `<span class="tag">à venir${it.air ? ' · ' + esc(fmtDate(it.air)) + (countdown(it.air) ? ' · ' + esc(countdown(it.air)) : '') : ' · date inconnue'}</span>` : ''}
             ${!it.owned && !it.upcoming && !sh.virtual ? '<span class="tag warn">pas sur le disque</span>' : ''}
             ${it.bonus && it.local && it.local.bonus ? '<span class="tag">bonus</span>' : ''}
             ${seen && at ? `<span class="tag">vu le ${esc(fmtDate(at))}</span>` : ''}
@@ -1950,11 +2212,17 @@ function onShowPanelClick(e){
 // ---------- Lecture dans VLC ----------
 function rootPath(){ return KV.getItem(KEYS.rootPath) || ''; }
 function encodeForVlc(str){ return Array.from(new TextEncoder().encode(str)).map(b => /[A-Za-z0-9]/.test(String.fromCharCode(b)) ? String.fromCharCode(b) : '%' + b.toString(16).toUpperCase().padStart(2, '0')).join(''); }
+// deuxième disque (ex. un disque externe en plus de D:) : son emplacement est propre à chaque ordinateur
+const ROOT2_KEY = 'lif_root2';
+function rootPath2(){ return KV.getItem(ROOT2_KEY) || ''; }
+// chemin du catalogue → disque où le fichier se trouve vraiment (rempli au scan, retrouvé au démarrage)
+let diskMap = new Map();
 function playHref(relPath){
   if (!relPath) return null;
-  const root = rootPath().replace(/[\\/]+$/, '');
+  const m = diskMap.get(relPath);
+  const root = (m && m.n === 2 ? rootPath2() : rootPath()).replace(/[\\/]+$/, '');
   if (!root) return null;
-  return 'vlcplay:' + encodeForVlc(root + '\\' + relPath.replace(/\//g, '\\'));
+  return 'vlcplay:' + encodeForVlc(root + '\\' + (m ? m.real : relPath).replace(/\//g, '\\'));
 }
 // lecture VLC : seulement sur un ordinateur (pas sur un écran tactile sans souris, où vlcplay: n'existe pas)
 const CAN_PLAY = !(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches);
@@ -2006,7 +2274,11 @@ function openSettings(){
     <ol class="set-steps">
       <li>Emplacement du dossier qui contient Films / Séries / Animes :<br>
         <input type="text" class="rp" value="${esc(rootPath() || 'D:\\Videos')}" style="width:260px;margin-top:6px;"> <button class="btn small save-rp">Enregistrer</button>
-        <div class="count" style="margin-top:4px;">À changer si tu passes sur un autre disque (autre lettre de lecteur).</div></li>
+        <div class="count" style="margin-top:4px;">À changer si tu passes sur un autre disque (autre lettre de lecteur).</div>
+        ${hasDisk2() ? `<div style="margin-top:10px;">Deuxième disque (<b>${esc(KV.getItem('lif_disk2'))}</b>), emplacement du dossier qui contient ses Films / Séries / Animes :<br>
+          <input type="text" class="rp2" value="${esc(rootPath2())}" placeholder="par exemple E:\\Videos" style="width:260px;margin-top:6px;"> <button class="btn small save-rp2">Enregistrer</button>
+          <button class="link rm-disk2">retirer ce disque</button></div>`
+        : FS_SUPPORTED ? '<div style="margin-top:8px;"><button class="btn ghost small add-disk2">＋ Ajouter un deuxième disque</button></div>' : ''}</li>
       <li><b>Une seule fois :</b> ouvre ton dossier <b>${esc(rootPath() || 'D:\\Videos')}</b> dans l'Explorateur Windows et double-clique sur le fichier <b>installer-lecture-vlc</b>.
         Windows demande « Voulez-vous vraiment continuer ? » : réponds <b>Oui</b>, puis <b>OK</b>. C'est tout.
         <div class="count" style="margin-top:4px;">Ce fichier dit seulement à Windows d'ouvrir VLC quand tu cliques sur ▶. Il ne lance que des vidéos qui existent sur ton ordinateur et ne modifie aucun fichier.
@@ -2044,6 +2316,16 @@ function openSettings(){
     <div style="font-size:13px;line-height:1.6;">Crée une page à envoyer à un ami (WhatsApp, mail, clé USB) : tout ce qui est sur ton disque, avec l'année, l'affiche et le résumé.
       Il peut y cocher ce qui l'intéresse et te renvoyer sa liste. Rien de privé dedans : ni tes coches, ni tes notes, ni l'emplacement des fichiers.
       <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><input type="text" class="share-name" placeholder="Ton prénom (titre de la page)" value="${esc(KV.getItem('mediatheque_share_name') || '')}" style="width:230px;"><button class="btn small mk-share">📤 Créer la page à partager</button></div></div>
+    ${window.LIFAccount ? `<h3 class="set-h">👥 Notes de la communauté</h3>
+    <div style="font-size:13px;line-height:1.6;"><label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;"><input type="checkbox" class="share-notes" ${shareNotesOn() ? 'checked' : ''} style="margin-top:3px;">
+      <span>Ajouter mes étoiles à la moyenne de la communauté. Seule la note part, avec le numéro TMDB du titre : ni ton nom, ni ton e-mail. Décoché, tes notes restent privées et chiffrées comme le reste.</span></label></div>` : ''}
+    <h3 class="set-h">🔔 Notification du matin</h3>
+    <div style="font-size:13px;line-height:1.6;">Une notification par jour, seulement s'il sort ce jour-là un épisode d'une série ou d'un anime que tu suis. Le téléphone choisit l'heure exacte (souvent le matin).
+      <div style="margin-top:8px;">${notifOn() ? '<span class="count">✓ Activée sur cet appareil</span> <button class="link notif-off">désactiver</button>' : '<button class="btn small notif-on">🔔 Activer</button>'}</div></div>
+    <h3 class="set-h">✈ Mode voyage</h3>
+    <div style="font-size:13px;line-height:1.6;">Garde toutes les affiches sur cet appareil, pour tout consulter sans réseau. Les résumés et les listes d'épisodes y sont déjà.
+      <div class="travel-line count" style="margin-top:6px;">…</div>
+      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn small travel-go">…</button>${travelOn() ? '<button class="btn ghost small travel-off">Désactiver</button>' : ''}</div></div>
     <h3 class="set-h">🎨 Apparence</h3>
     <div class="theme-pick">${THEMES.map(([id, name, bg, ac]) => `<button class="pick-theme${(document.documentElement.dataset.theme || 'lbf') === id ? ' on' : ''}" data-theme="${id}"><span class="sw" style="background:linear-gradient(135deg, ${bg} 55%, ${ac} 55%);"></span>${esc(name)}</button>`).join('')}</div>
     <h3 class="set-h">🌐 TMDB</h3>
@@ -2051,9 +2333,39 @@ function openSettings(){
   </div>`;
   document.body.appendChild(ov);
   if (window.LIFAccount) window.LIFAccount.status().then(st => { const l = ov.querySelector('.acc-line'); if (l) l.innerHTML = accountLine(st); });
+  const travelPaint = async () => {
+    const st = await travelStatus(), l = ov.querySelector('.travel-line'), b = ov.querySelector('.travel-go');
+    if (!l || !b) return;
+    const kept = st.total - st.missing.length;
+    // une affiche pèse environ 30 Ko
+    l.textContent = `${kept} affiche${kept > 1 ? 's' : ''} sur ${st.total} gardée${kept > 1 ? 's' : ''} sur l'appareil · l'app occupe ${fmtMo(st.used)}`
+      + (st.missing.length ? ` · il en manque ${st.missing.length} (environ ${fmtMo(st.missing.length * 30 * 1024)} de plus)` : '');
+    b.textContent = travelRunning ? 'Téléchargement…' : st.missing.length ? (travelOn() ? '⬇ Compléter' : '✈ Activer le mode voyage') : travelOn() ? '✓ Tout est sur l\u2019appareil' : '✈ Activer le mode voyage';
+    b.disabled = travelRunning || (travelOn() && !st.missing.length);
+  };
+  travelPaint();
   ov.addEventListener('click', e => {
     if (e.target === ov || e.target.classList.contains('close')){ ov.remove(); render(); if (openShowId) renderShowPanel(); return; }
     if (e.target.closest('.open-acc')){ ov.remove(); openAccount(); return; }
+    if (e.target.closest('.notif-on')){ enableNotif().then(ok => { if (ok){ toast('Notification du matin activée'); ov.remove(); openSettings(); } }); return; }
+    if (e.target.closest('.notif-off')){ disableNotif().then(() => { toast('Notification du matin désactivée'); ov.remove(); openSettings(); }); return; }
+    if (e.target.classList.contains('share-notes')){
+      KV.setItem(SHARE_NOTES, e.target.checked ? '1' : '0'); syncVotesSoon(0);
+      toast(e.target.checked ? 'Tes notes rejoignent la moyenne de la communauté' : 'Tes notes restent privées (retirées de la moyenne)');
+      return;
+    }
+    if (e.target.closest('.travel-go')){
+      if (navigator.onLine === false){ toast('Il faut du réseau pour télécharger les affiches.'); return; }
+      KV.setItem(TRAVEL_KEY, '1');
+      const b = e.target.closest('.travel-go'); b.disabled = true;
+      travelDownload((n, end, failed) => {
+        if (!end){ b.textContent = `Téléchargement… ${n}`; return; }
+        travelPaint();
+        toast(failed ? `Mode voyage activé · ${failed} affiche(s) introuvable(s) sur TMDB` : 'Mode voyage activé : tout est sur l\u2019appareil');
+      });
+      return;
+    }
+    if (e.target.closest('.travel-off')){ KV.removeItem(TRAVEL_KEY); toast('Mode voyage désactivé (les affiches déjà gardées restent)'); ov.remove(); openSettings(); return; }
     const th = e.target.closest('.pick-theme');
     if (th){ KV.setItem('mediatheque_theme', th.dataset.theme); applyTheme(th.dataset.theme); ov.querySelectorAll('.pick-theme').forEach(b => b.classList.toggle('on', b === th)); return; }
     if (e.target.closest('.save-rp')){
@@ -2061,6 +2373,13 @@ function openSettings(){
       if (v){ KV.setItem(KEYS.rootPath, v); toast('Emplacement enregistré : ' + v); }
       return;
     }
+    if (e.target.closest('.save-rp2')){
+      const v = ov.querySelector('.rp2').value.trim().replace(/[\\/]+$/, '');
+      if (v){ KV.setItem(ROOT2_KEY, v); toast('Emplacement du deuxième disque enregistré : ' + v); render(); }
+      return;
+    }
+    if (e.target.closest('.add-disk2')){ ov.remove(); pickDisk2(); return; }
+    if (e.target.closest('.rm-disk2')){ if (confirm('Retirer le deuxième disque de l\'app ? Ses titres disparaîtront du catalogue au prochain passage (les coches sont gardées). Rien n\'est touché sur le disque.')){ ov.remove(); removeDisk2(); } return; }
     if (e.target.closest('.dl-reg')){ download('installer-lecture-vlc.reg', regInstaller()); return; }
     if (e.target.closest('.dl-unreg')){ download('desinstaller-lecture-vlc.reg', regUninstaller()); return; }
     if (e.target.closest('.do-export')){ document.getElementById('exportBtn').click(); return; }
@@ -2816,7 +3135,7 @@ function runSync(){
     setSyncInfo('busy');
     try{
       const r = await eng.sync();
-      if (r.applied){ reindex(); invalidateViews(); render(); if (openShowId) renderShowPanel(); setTimeout(() => checkAnimes(), 1500); if (!refreshAfterSyncDone && tmdbKey() && navigator.onLine !== false && !syncing){ refreshAfterSyncDone = true; setTimeout(() => refreshTmdb(), 800); } }
+      if (r.applied){ reindex(); invalidateViews(); render(); if (openShowId) renderShowPanel(); setTimeout(() => checkAnimes(), 1500); syncVotesSoon(); setTimeout(() => saveNotifPlan(), 4000); if (!refreshAfterSyncDone && tmdbKey() && navigator.onLine !== false && !syncing){ refreshAfterSyncDone = true; setTimeout(() => refreshTmdb(), 800); } }
       if (!KV.getItem('lif_sync_uid')) KV.setItem('lif_sync_uid', syncUid);
       setSyncInfo('ok');
     }catch(e){
@@ -3045,7 +3364,7 @@ function ghostCard(g){
       <span class="mono-name">${esc(g.title)}</span>
       ${g.poster ? `<img class="poster" data-poster="${esc(g.poster)}" alt="">` : ''}
       ${g.year ? `<span class="year-badge">${esc(g.year)}</span>` : ''}
-      <span class="ghost-badge">${g.upcoming ? '⏳ à venir' + (g.date ? ' · ' + esc(fmtDate(g.date)) : '') : '📥 pas sur le disque'}</span>
+      <span class="ghost-badge">${g.upcoming ? '⏳ ' + (g.date ? esc(fmtDate(g.date)) + (countdown(g.date) ? ' · ' + esc(countdown(g.date)) : '') : 'à venir') : '📥 pas sur le disque'}</span>
     </div>
     <div class="card-body">
       <div class="card-title" title="${esc(g.title)}">${esc(g.title)}</div>
@@ -3272,13 +3591,13 @@ function nextUp(cat, waiting){
   for (const sh of catalog.shows.concat(virtual)){
     if (cat && sh.cat !== cat) continue;
     const v = showView(sh);
-    let lastAt = 0, seenAny = false, next = null, soon = null;
+    let lastAt = 0, seenAny = false, next = null, soon = null, lastSeen = null;
     for (const g of v.groups){
       if (!g.counts) continue;
       for (const it of g.items){
         if (it.bonus) continue;
         if (it.upcoming){ if (seenAny && !next && !soon) soon = {g, it}; continue; }
-        if (isSeen(it.id)){ seenAny = true; lastAt = Math.max(lastAt, state[it.id].at || 0); next = null; soon = null; }
+        if (isSeen(it.id)){ seenAny = true; lastAt = Math.max(lastAt, state[it.id].at || 0); next = null; soon = null; lastSeen = {g, it}; }
         else if (!next) next = {g, it};
       }
     }
@@ -3288,11 +3607,13 @@ function nextUp(cat, waiting){
     }
     if (seenAny && next) out.push({sh, g: next.g, it: next.it, lastAt, rank: Math.max(lastAt, Math.min(day(next.it.air), Date.now()))});
     else if (waiting && seenAny && soon) out.push({sh, g: soon.g, it: soon.it, lastAt, rank: lastAt, waiting: true});
+    // tout vu, rien d'annoncé, mais la série n'est pas finie : elle attend sa suite (« ? »)
+    else if (waiting && seenAny && !next && lastSeen){ const d = tvDataFor(sh); if (d && !/ended|canceled/i.test(d.tv.status || '')) out.push({sh, g: lastSeen.g, it: lastSeen.it, lastAt, rank: lastAt, waiting: true, unknown: true}); }
   }
   return out.sort((a, b) => b.rank - a.rank || b.lastAt - a.lastAt);
 }
 function renderNextUp(cat){
-  const list = nextUp(cat, true);
+  const list = nextUp(cat, true).filter(n => !n.unknown);
   if (!list.length) return '';
   const go = currentTab === 'animes' ? 'animes' : 'series';
   return `<div class="group"><div class="sec-head"><h2>À regarder ensuite <span class="count">${list.length} en cours</span></h2>${list.length > 5 ? `<button class="link-btn" data-go="${go}" data-filter="encours">Tout voir →</button>` : ''}</div>
@@ -3338,7 +3659,7 @@ function renderFilmDetail(){
         ${md && md.director && md.director.length ? `<div><span class="count">Réalisation :</span> ${esc(md.director.join(', '))}</div>` : ''}
         ${md && md.cast && md.cast.length ? `<div><span class="count">Avec :</span> ${esc(md.cast.join(', '))}</div>` : ''}
         ${(md && md.overview) || t.overview ? `<div class="overview synopsis">${md && md.overview && md.ovEn ? '<span class="tag">EN</span> ' : ''}${esc((md && md.overview) || t.overview)}</div>` : ''}
-        <div>Ma note : ${starsHTML(it.id)}</div>
+        <div>Ma note : ${starsHTML(it.id)}</div>${communityHTML(it.id)}
         <div class="detail-acts big">
           ${it.path ? bigPlay(it.path, 'Lire dans VLC') : ''}
           ${it.ghost && it.upcoming ? '' : `<button class="btn ghost state-btn ${f.vu ? 'is-vu' : ''}" data-act="d-vu">${f.vu ? '✓ Vu' + (at ? ' le ' + esc(fmtDate(at)) : '') : '👁 Marquer vu'}</button>`}
@@ -4171,29 +4492,95 @@ function bucketsFromFileList(files){
   return found ? buckets : null;
 }
 
+// ---------- Plusieurs disques ----------
+// Chaque disque garde la liste de ses fichiers (seulement les noms, tailles et dossiers) : quand l'un est débranché,
+// ses titres restent dans le catalogue tels qu'au dernier passage, et seuls les disques branchés sont relus.
+// Les identifiants ne dépendent pas du disque : un fichier passé d'un disque à l'autre garde ses coches.
+const DISK_HANDLES = {1: 'root', 2: 'root2'};
+async function storedBuckets(n){ try{ return (await idbGet('cache', 'disk_buckets_' + n)) || null; }catch(e){ return null; } }
+function hasDisk2(){ return !!KV.getItem('lif_disk2'); }
+function mergeBuckets(parts){
+  const out = {films: [], series: [], animes: [], roots: {}}, map = new Map(), seen = new Set();
+  for (const cat of ['films', 'series', 'animes']){
+    const p0 = parts.find(x => x.b && x.b.roots && x.b.roots[cat]);
+    out.roots[cat] = p0 ? p0.b.roots[cat] : ({films: 'Films', series: 'Séries', animes: 'Animes'})[cat];
+    for (const {n, b} of parts){
+      if (!b) continue;
+      const own = (b.roots && b.roots[cat]) || out.roots[cat];
+      for (const e of b[cat] || []){
+        const key = out.roots[cat] + '/' + e.path;
+        if (seen.has(key)) continue;   // même fichier sur les deux disques : un seul titre
+        seen.add(key); out[cat].push(e);
+        if (n !== 1 || own !== out.roots[cat]) map.set(key, {n, real: own + '/' + e.path});
+      }
+    }
+  }
+  return {buckets: out, map};
+}
+async function loadDiskMap(){
+  if (!hasDisk2()) return;
+  const parts = [{n: 1, b: await storedBuckets(1)}, {n: 2, b: await storedBuckets(2)}];
+  diskMap = mergeBuckets(parts).map;
+  if (diskMap.size) render();
+}
+// ouvre le dossier mémorisé d'un disque : 'ok', 'absent' (débranché) ou 'none' (jamais choisi / refusé)
+async function diskHandle(n){
+  let handle = null;
+  try{ handle = await idbGet('handles', DISK_HANDLES[n]); }catch(e){}
+  if (!handle) return {state: 'none'};
+  try{ const it = handle.entries(); await it.next(); }
+  catch(err){ if (err && (err.name === 'NotFoundError' || err.name === 'NotReadableError')) return {state: 'absent'}; }
+  try{
+    let perm = await handle.queryPermission({mode: 'read'});
+    if (perm !== 'granted') perm = await handle.requestPermission({mode: 'read'});
+    if (perm !== 'granted') return {state: 'none'};
+  }catch(e){ return {state: 'none'}; }
+  return {state: 'ok', handle};
+}
+async function pickDisk2(){
+  if (!FS_SUPPORTED){ toast('Ton navigateur bloque l\'accès direct aux dossiers : le deuxième disque n\'est pas possible ici.', 8000); return; }
+  let h;
+  try{ h = await window.showDirectoryPicker({id: 'mediatheque-disque2', mode: 'read'}); }
+  catch(e){ return; }
+  await idbPut('handles', DISK_HANDLES[2], h).catch(() => {});
+  KV.setItem('lif_disk2', h.name || '1');
+  toast('Deuxième disque ajouté : je le lis maintenant.');
+  startScan(false);
+}
+async function removeDisk2(){
+  KV.removeItem('lif_disk2'); KV.removeItem(ROOT2_KEY);
+  try{ const d = await db(); await new Promise(r => { const tx = d.transaction(['handles', 'cache'], 'readwrite'); tx.objectStore('handles').delete(DISK_HANDLES[2]); tx.objectStore('cache').delete('disk_buckets_2'); tx.oncomplete = tx.onerror = () => r(); }); }catch(e){}
+  diskMap = new Map();
+  toast('Deuxième disque retiré de l\'app (rien n\'est touché sur le disque). Je relis le premier.');
+  startScan(false);
+}
+async function finishScan(n, buckets){
+  // garde la liste de ce disque, puis assemble avec la dernière liste connue des autres
+  if (buckets) await idbPut('cache', 'disk_buckets_' + n, buckets).catch(() => {});
+  if (!hasDisk2()){ diskMap = new Map(); return processScan(buckets); }
+  const parts = [];
+  for (const k of [1, 2]) parts.push({n: k, b: k === n ? buckets : await storedBuckets(k)});
+  const m = mergeBuckets(parts);
+  diskMap = m.map;
+  return processScan(m.buckets);
+}
+
 async function startScan(forcePick){
   if (scanning) return;
-  let handle = null;
+  let handle = null, d1 = null;
   if (FS_SUPPORTED){
     if (!forcePick){
-      try{
-        handle = await idbGet('handles', 'root');
-        if (handle){
-          // disque débranché : le dossier mémorisé n'existe plus
-          try{ const it = handle.entries(); await it.next(); }
-          catch(err){
-            if (err && (err.name === 'NotFoundError' || err.name === 'NotReadableError')){
-              toast('Je ne trouve pas ton dossier : le disque est-il branché ? Si tu as changé de disque, clique sur « changer de dossier ».', 9000);
-              return;
-            }
-          }
-          let perm = await handle.queryPermission({mode: 'read'});
-          if (perm !== 'granted') perm = await handle.requestPermission({mode: 'read'});
-          if (perm !== 'granted') handle = null;
+      d1 = await diskHandle(1);
+      if (d1.state === 'ok') handle = d1.handle;
+      else if (d1.state === 'absent'){
+        // premier disque débranché : on relit quand même le deuxième s'il y en a un, sinon on prévient
+        if (!(hasDisk2() && await storedBuckets(1))){
+          toast('Je ne trouve pas ton dossier : le disque est-il branché ? Si tu as changé de disque, clique sur « changer de dossier ».', 9000);
+          return;
         }
-      }catch(e){ handle = null; }
+      }
     }
-    if (!handle){
+    if (!handle && !(d1 && d1.state === 'absent')){
       try{
         handle = await window.showDirectoryPicker({id: 'mediatheque', mode: 'read'});
         idbPut('handles', 'root', handle).catch(() => {});
@@ -4207,27 +4594,48 @@ async function startScan(forcePick){
       }
     }
   }
-  if (!handle){
+  if (!handle && !(d1 && d1.state === 'absent')){
     document.getElementById('dirInput').click();
     return;
   }
   scanning = true;
   setStatus('Lecture du disque…');
-  let buckets = null;
-  try{ buckets = await bucketsFromHandle(handle); }
-  catch(e){
-    console.error(e);
-    if (e && (e.name === 'NotFoundError' || e.name === 'NotReadableError' || e.name === 'InvalidStateError'))
-      toast('Je ne trouve plus le dossier : le disque est-il branché ? Si tu as changé de disque, clique sur « changer de dossier ».', 9000);
-    else toast('Lecture du dossier interrompue : ' + e.message, 7000);
+  const read = async h => {
+    try{ return await bucketsFromHandle(h); }
+    catch(e){
+      console.error(e);
+      if (e && (e.name === 'NotFoundError' || e.name === 'NotReadableError' || e.name === 'InvalidStateError'))
+        toast('Je ne trouve plus le dossier : le disque est-il branché ? Si tu as changé de disque, clique sur « changer de dossier ».', 9000);
+      else toast('Lecture du dossier interrompue : ' + e.message, 7000);
+      return undefined;
+    }
+  };
+  let b1 = handle ? await read(handle) : await storedBuckets(1);
+  let b2 = null, n2 = 'none';
+  if (b1 !== undefined && hasDisk2()){
+    const d2 = await diskHandle(2); n2 = d2.state;
+    if (d2.state === 'ok'){ setStatus('Lecture du deuxième disque…'); b2 = await read(d2.handle); }
+    else b2 = await storedBuckets(2);
   }
   scanning = false;
-  if (!buckets){
+  if (b1 === undefined || b2 === undefined) return;
+  if (handle && !b1){
     render();
     toast('Je ne trouve pas de dossiers « Films », « Séries » ou « Animes » ici. Choisis le dossier qui les contient (par exemple D:\\Videos) via « changer de dossier ».', 9000);
     return;
   }
-  await processScan(buckets);
+  if (hasDisk2() && n2 === 'absent' && !b2){
+    toast('Le deuxième disque n\'est pas branché et je ne l\'ai encore jamais lu : branche-le puis relance « Mettre à jour ».', 9000);
+    return;
+  }
+  if (b1) await idbPut('cache', 'disk_buckets_1', b1).catch(() => {});
+  if (hasDisk2() && b2) await idbPut('cache', 'disk_buckets_2', b2).catch(() => {});
+  if (!hasDisk2()){ diskMap = new Map(); await processScan(b1); return; }
+  const m = mergeBuckets([{n: 1, b: b1}, {n: 2, b: b2}]);
+  diskMap = m.map;
+  const absent = [d1 && d1.state === 'absent' ? 'le premier' : '', n2 === 'absent' ? 'le deuxième' : ''].filter(Boolean);
+  if (absent.length) toast(`Disque ${absent.join(' et ')} débranché : ses titres restent tels qu'au dernier passage.`, 7000);
+  await processScan(m.buckets);
 }
 
 function isPrecious(id){
@@ -4520,7 +4928,7 @@ function discCard(r, opts){
       ${r.p ? `<img class="poster" loading="lazy" src="${IMG_BASE + esc(r.p)}" alt="" onerror="this.remove()">` : ''}
       <span class="type-icon">${icon}</span>${r.y ? `<span class="year-badge">${esc(r.y)}</span>` : ''}
       ${opts.taste ? '<span class="taste">✨ tes goûts</span>' : ''}
-      ${opts.date !== undefined ? `<span class="date-badge">${opts.date ? '📅 ' + esc(fmtDate(opts.date)) : '📅 date à venir'}</span>` : ''}
+      ${opts.date !== undefined ? `<span class="date-badge">${opts.date ? '📅 ' + esc(fmtDate(opts.date)) + (countdown(opts.date) ? `<span class="cd">${esc(countdown(opts.date))}</span>` : '') : '📅 date à venir'}</span>` : ''}
     </div>
     <div class="card-body">
       <div class="card-title" title="${esc(r.t)}">${esc(r.t)}</div>
@@ -4746,7 +5154,7 @@ function openDiscDetail(r, card){
       <div class="cover" style="--h:${hash(r.t) % 360}"><span class="mono">${esc(monogram(r.t))}</span>${r.p ? `<img class="poster ok" src="${IMG_BASE + esc(r.p)}" alt="">` : ''}</div>
       <div class="meta">
         <h2>${esc(r.t)}${r.y ? ` <span class="count">(${esc(r.y)})</span>` : ''}</h2>
-        <div class="count">${r.k === 'tv' ? 'Série' : 'Film'}${r.d && r.d > TODAY ? ' · sortie le ' + esc(fmtDate(r.d)) : ''}</div>
+        <div class="count">${r.k === 'tv' ? 'Série' : 'Film'}${r.d && r.d > TODAY ? ' · sortie le ' + esc(fmtDate(r.d)) + ' (' + esc(countdown(r.d)) + ')' : ''}</div>
         ${r.o ? `<div class="overview synopsis">${esc(r.o)}</div>` : '<div class="hint">Pas de résumé disponible.</div>'}
         ${card.querySelector('.toggles') ? `<div class="toggles" style="max-width:340px;">${card.querySelector('.toggles').innerHTML}</div>` : ''}
       </div>
@@ -4809,6 +5217,7 @@ document.getElementById('content').addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
   if (!el) return;
   if (el.dataset.act === 'home-reroll'){ homeSeed++; render(); return; }
+  if (el.dataset.act === 'week-day'){ weekSel = el.dataset.d; render(); return; }
   const card = el.closest('[data-id]');
   const id = card && card.dataset.id;
   const act = el.dataset.act;
@@ -4887,6 +5296,7 @@ document.addEventListener('click', e => {
   state[id] = Object.assign({}, state[id]);
   if (cur === n) delete state[id].note; else state[id].note = n;
   lsSet(KEYS.state, state);
+  syncVotesSoon();
   if (detailId === id) renderFilmDetail();
   if (openShowId === id) renderShowPanel();
 }, true);
@@ -4985,7 +5395,7 @@ document.getElementById('dirInput').addEventListener('change', async e => {
   const buckets = bucketsFromFileList(e.target.files);
   e.target.value = '';
   if (!buckets){ toast('Je ne trouve pas de dossiers « Films », « Séries » ou « Animes » dans ce dossier.', 7000); return; }
-  await processScan(buckets);
+  await finishScan(1, buckets);
 });
 document.getElementById('tmdbBtn').addEventListener('click', e => {
   if (e.shiftKey || !tmdbKey()){ if (!askTmdbKey()) return; }
@@ -5131,7 +5541,10 @@ function fixAutoCheckedSeries(){
   }
   if (changed){ lsSet(KEYS.state, state); lsSet(KEYS.custom, custom); invalidateViews(); }
 }
-cachesReady.then(() => {
+// fiches (ajoutées directement dans la page) : on y remplit la moyenne de la communauté
+new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.querySelector && n.querySelector('[data-crating]')) fillCommunity(n); })
+  .observe(document.body, {childList: true});
+cachesReady.then(() => { loadDiskMap().catch(() => {}); syncVotesSoon(8000); setTimeout(() => saveNotifPlan(), 5000);
   invalidateViews();
   migrateSeenGhosts();
   fixAutoCheckedSeries();
@@ -5141,7 +5554,7 @@ cachesReady.then(() => {
   restoreView();
   runSync();   // synchro au démarrage (rien si pas de compte sur cet appareil)
   // au démarrage : met à jour en douceur ce qui manque ou date de plus d'une semaine (nouvelles saisons…)
-  if (tmdbKey() && navigator.onLine !== false) setTimeout(() => checkAnimes().finally(() => refreshTmdb()), 1200);
+  if (tmdbKey() && navigator.onLine !== false) setTimeout(() => checkAnimes().finally(() => Promise.resolve(refreshTmdb()).finally(() => { if (travelOn()) travelDownload(); })), 1200);
 });
 setTimeout(maybeRemindBackup, 4000);
 handleEmailLink();
