@@ -6,7 +6,7 @@ const VERSION = '__VERSION__';
 const SCOPE = self.registration.scope;               // .../Lost-in-Frames/ ou .../Lost-in-Frames/dev/
 const CACHE = 'lif-app-' + SCOPE + '-' + VERSION;
 const FILES = ['./', 'index.html', 'manifest.webmanifest',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-192.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-192.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'polices/fraunces-latin.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))));

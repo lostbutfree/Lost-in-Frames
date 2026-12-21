@@ -27,7 +27,10 @@ const MSG = {
   INVALID_OOB_CODE: 'Ce lien n\u2019est plus valable : redemande un e-mail.',
   OPERATION_NOT_ALLOWED: 'La connexion par e-mail n\u2019est pas activée sur le service.',
   FAILED_PRECONDITION: 'Quelqu\u2019un a écrit en même temps : nouvel essai.',
-  PERMISSION_DENIED: 'Accès refusé : ton adresse n\u2019est peut-être pas (encore) invitée, ou pas vérifiée.'
+  TOKEN_EXPIRED: 'Session expirée (phrase changée sur un autre appareil ?) : reconnecte-toi.',
+  INVALID_REFRESH_TOKEN: 'Session expirée : reconnecte-toi.',
+  USER_NOT_FOUND: 'Ce compte n\u2019existe plus.',
+    PERMISSION_DENIED: 'Accès refusé : ton adresse n\u2019est peut-être pas (encore) invitée, ou pas vérifiée.'
 };
 class SyncError extends Error{ constructor(code, msg){ super(msg || MSG[code] || code); this.code = code; } }
 async function call(url, body, token, method){

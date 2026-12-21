@@ -20,6 +20,8 @@ jobs:
         with:
           python-version: '3.12'
       - name: Construire dist/index.html
+        env:
+          TMDB_KEY: ${{ secrets.TMDB_KEY }}   # clé TMDB commune (Settings → Secrets and variables → Actions)
         run: python3 build.py
       - name: Copier dans gh-pages
         run: |
