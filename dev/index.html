@@ -1948,8 +1948,130 @@ function reindex(){
     showById.set(sh.id, sh);
     for (const g of sh.groups) for (const ep of g.episodes) epIndex.set(ep.id, {sh, g, ep});
   }
+  applyAnimeCats();
+}
+// ---------- Animes : rangement automatique ----------
+// Un titre va dans « Animes » si : il est dans le dossier Animes du disque, OU TMDB dit que c'est un anime
+// (genre Animation + langue ou pays d'origine Japon/Chine/Corée/Taïwan/Hong Kong, mot-clé « anime » ou studio Ankama),
+// OU tu l'as rangé toi-même (« Ranger dans Animes » / « Sortir des Animes » dans la fiche, prioritaire sur tout).
+// Rien n'est renommé ni déplacé sur le disque ; les identifiants et les coches ne changent pas.
+const ANIME_KEY = 'lif_anime_meta_v1';
+let animeMeta = lsGet(ANIME_KEY, {}) || {};
+const ANIME_LANGS = ['ja', 'zh', 'ko', 'cn'], ANIME_COUNTRIES = ['JP', 'CN', 'KR', 'TW', 'HK'];
+// studios non asiatiques au style manga, rangés avec les animes (Dofus, Wakfu…)
+const ANIME_STUDIOS = /ankama/i;
+function animeFromTmdb(d, type){
+  const genres = (d.genres || []).map(g => g.id).concat(d.genre_ids || []);
+  if (!genres.includes(16)) return false;
+  const countries = (d.origin_country || []).concat((d.production_countries || []).map(c => c.iso_3166_1));
+  const kws = type === 'tv' ? ((d.keywords && d.keywords.results) || []) : ((d.keywords && d.keywords.keywords) || []);
+  return ANIME_LANGS.includes(d.original_language || '') || countries.some(c => ANIME_COUNTRIES.includes(c))
+    || kws.some(k => k.id === 210024 || /^anime$/i.test(k.name || ''))
+    || (d.production_companies || []).some(c => ANIME_STUDIOS.test(c.name || ''));
+}
+function tmdbRefOf(id){ const t = tmdb[id]; return t && t.tmdbId && !t.none ? {type: t.type === 'tv' ? 'tv' : 'movie', id: t.tmdbId} : null; }
+// true / false / null (on ne sait pas encore)
+function animeVerdict(id, type, tid){
+  const o = overrides[id];
+  if (o && typeof o.anime === 'boolean') return o.anime;
+  const ref = tid ? {type, id: tid} : tmdbRefOf(id);
+  if (!ref) return null;
+  const m = animeMeta[ref.type + ':' + ref.id];
+  if (m) return m.a;
+  if (ref.type === 'tv' && tmdbTv[ref.id] && typeof tmdbTv[ref.id].anime === 'boolean' && tmdbTv[ref.id].anime) return true;
+  return null;
+}
+function applyAnimeCats(){
+  if (typeof overrides === 'undefined' || typeof tmdb === 'undefined') return;
+  // films du disque
+  for (const f of catalog.films || []) if (animeVerdict(f.id, 'movie') === true) animeMovieIds.add(f.id);
+  for (const f of catalog.animeMovies || []){ const o = overrides[f.id]; if (o && o.anime === false) animeMovieIds.delete(f.id); }
+  // séries du disque : le dossier compte, TMDB peut seulement ajouter aux Animes, ton choix passe avant tout
+  for (const sh of catalog.shows || []){
+    if (sh.folderCat === undefined) sh.folderCat = sh.cat;
+    const o = overrides[sh.id];
+    if (o && o.anime === true) sh.cat = 'animes';
+    else if (o && o.anime === false) sh.cat = 'series';
+    else sh.cat = animeVerdict(sh.id, 'tv') === true ? 'animes' : sh.folderCat;
+  }
+  // titres ajoutés à la main
+  let changed = false;
+  for (const c of custom || []){
+    const tv = c.kind === 'tv' || c.cat === 'series' || c.cat === 'animeShows';
+    const tid = +(c.tmdbId || 0) || null;
+    const v = animeVerdict(c.id, tv ? 'tv' : 'movie', tid);
+    const o = overrides[c.id], forced = o && typeof o.anime === 'boolean';
+    let cat = c.cat;
+    if (tv){ if (v === true) cat = 'animeShows'; else if (forced && v === false) cat = 'series'; }
+    else if (c.cat === 'films' || c.cat === 'animeMovies'){ if (v === true) cat = 'animeMovies'; else if (forced && v === false) cat = 'films'; }
+    if (cat !== c.cat){ c.cat = cat; changed = true; }
+  }
+  if (changed){ lsSet(KEYS.custom, custom); if (typeof invalidateViews === 'function') invalidateViews(); }
+}
+// interroge TMDB (un appel léger par titre, avec ses mots-clés) pour ce qu'on ne sait pas encore ;
+// enregistre et range au fur et à mesure, donc rien n'est perdu si l'app se ferme en route
+let animeChecking = false;
+async function checkAnimes(){
+  if (animeChecking || !tmdbKey() || navigator.onLine === false) return;
+  animeChecking = true;
+  try{
+    const refs = new Map();
+    const want = (id, type, tid) => { const r = tid ? {type, id: tid} : tmdbRefOf(id); if (r && !animeMeta[r.type + ':' + r.id]) refs.set(r.type + ':' + r.id, r); };
+    for (const f of catalog.films || []) want(f.id, 'movie');
+    for (const sh of catalog.shows || []) if ((sh.folderCat || sh.cat) !== 'animes') want(sh.id, 'tv');
+    for (const c of custom || []){
+      if (c.cat === 'series') want(c.id, 'tv', +(c.tmdbId || 0) || null);
+      else if (c.cat === 'films') want(c.id, 'movie', +(c.tmdbId || 0) || null);
+    }
+    const list = [...refs.values()];
+    if (!list.length) return;
+    let done = 0, sinceSave = 0, moved = 0;
+    const before = new Set([...animeMovieIds].concat(catalog.shows.filter(sh => sh.cat === 'animes').map(sh => sh.id), custom.filter(c => c.cat === 'animeShows' || c.cat === 'animeMovies').map(c => c.id)));
+    const flushNow = () => {
+      lsSet(ANIME_KEY, animeMeta);
+      reindex(); invalidateViews();
+      const now = [...animeMovieIds].concat(catalog.shows.filter(sh => sh.cat === 'animes').map(sh => sh.id), custom.filter(c => c.cat === 'animeShows' || c.cat === 'animeMovies').map(c => c.id));
+      moved = now.filter(id => !before.has(id)).length;
+      render(); if (openShowId) renderShowPanel();
+    };
+    const run = async () => {
+      while (list.length){
+        const r = list.shift();
+        try{
+          const d = await tmdbGet(`/${r.type}/${r.id}`, {append_to_response: 'keywords'});
+          animeMeta[r.type + ':' + r.id] = {a: animeFromTmdb(d, r.type), at: Date.now()};
+        }catch(err){ if (err.auth){ list.length = 0; return; } }
+        done++; sinceSave++;
+        if (sinceSave >= 15){ sinceSave = 0; flushNow(); }
+        setStatus(`Repérage des animes : ${done}/${refs.size}`);
+      }
+    };
+    await Promise.all([run(), run(), run()]);
+    flushNow();
+    setStatus(moved ? `Animes repérés : ${moved} titre${moved > 1 ? 's' : ''} rangé${moved > 1 ? 's' : ''} dans Animes` : 'Animes à jour');
+  } finally { animeChecking = false; }
+}
+function setAnimeChoice(id, val){
+  overrides[id] = Object.assign({}, overrides[id]);
+  if (val === null) delete overrides[id].anime; else overrides[id].anime = val;
+  if (!Object.keys(overrides[id]).length) delete overrides[id];
+  lsSet(KEYS.overrides, overrides);
+  reindex(); invalidateViews(); render();
+  toast(val === true ? 'Rangé dans Animes' : val === false ? 'Sorti des Animes' : 'Rangement automatique');
+}
+function animeButton(id, isAnime){
+  const o = overrides[id], forced = o && typeof o.anime === 'boolean';
+  return `<button class="btn secondary small" data-act="anime-choice" data-id="${esc(id)}" data-val="${isAnime ? 'false' : 'true'}" title="${forced ? 'Choisi par toi' : 'Choix automatique'}">${isAnime ? '↩ Sortir des Animes' : '🍥 Ranger dans Animes'}</button>`
+    + (forced ? `<button class="btn secondary small" data-act="anime-choice" data-id="${esc(id)}" data-val="auto" title="Revenir au rangement automatique">Auto</button>` : '');
 }
 reindex();
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act="anime-choice"]'); if (!b) return;
+  e.stopPropagation(); e.preventDefault();
+  setAnimeChoice(b.dataset.id, b.dataset.val === 'auto' ? null : b.dataset.val === 'true');
+  if (document.getElementById('filmOverlay')) renderFilmDetail();
+  if (openShowId) renderShowPanel();
+}, true);
 
 // Coches des versions précédentes (une case par saison) -> cochées sur chaque épisode
 function migrateLegacySeasonStates(){
@@ -2776,6 +2898,7 @@ function renderShowPanel(){
             return n && n.it.local && n.it.local.path ? bigPlay(n.it.local.path, (p.seen ? 'Reprendre · ' : 'Commencer · ') + itemLabel(n.it)) : ''; })()}
           <button class="btn ghost small" data-act="show-all">✓ Tout marquer vu</button>
           <button class="btn ghost small" data-act="show-none">Tout décocher</button>
+          ${sh.preview ? '' : animeButton(sh.id, sh.cat === 'animes')}
           <button class="btn ghost small" data-act="poster" data-id="${esc(sh.id)}">🖼 Affiche / mauvaise série ?</button>
         </div>
       </div>
@@ -4272,6 +4395,7 @@ function renderFilmDetail(){
         </div>
         <div class="detail-acts">
           <button class="btn secondary small" data-act="d-poster">🖼 Affiche / mauvais film ?</button>
+          ${it.ghost ? '' : animeButton(it.id, isAnimeItem(it) || (isVirtualShow(it.id) && it.cat === 'animeShows'))}
           <button class="btn secondary small" data-act="d-universe">🌌 ${u ? esc(u) : 'Univers'}</button>
           ${!it.ghost ? '<button class="btn secondary small" data-act="d-edit">✎ Titre / année</button>' : ''}
           ${it.custom && !it.wish ? '<button class="btn secondary small only-touch" data-act="d-delete">✕ Retirer</button>' : ''}
@@ -4925,8 +5049,10 @@ async function syncDetails(){
   invalidateViews();
   fixAutoCheckedSeries();
   fixAnimeCats();
+  reindex(); invalidateViews();
   migrateGhosts();
   scheduleDataSave();
+  setTimeout(() => checkAnimes(), 500);
   render();
   if (openShowId) renderShowPanel();
 }
@@ -6032,11 +6158,12 @@ cachesReady.then(() => {
   migrateSeenGhosts();
   fixAutoCheckedSeries();
   fixAnimeCats();
+  reindex(); invalidateViews();
   migrateGhosts();
   restoreView();
   runSync();   // synchro au démarrage (rien si pas de compte sur cet appareil)
   // au démarrage : met à jour en douceur ce qui manque ou date de plus d'une semaine (nouvelles saisons…)
-  if (tmdbKey() && navigator.onLine !== false) setTimeout(() => refreshTmdb(), 1200);
+  if (tmdbKey() && navigator.onLine !== false) setTimeout(() => checkAnimes().finally(() => refreshTmdb()), 1200);
 });
 setTimeout(maybeRemindBackup, 4000);
 handleEmailLink();
