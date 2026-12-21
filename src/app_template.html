@@ -412,6 +412,11 @@
     .vu-quick.on{background:var(--green); border-color:var(--green); color:#04140b;}
     .only-touch{display:inline-flex;}
     .card:hover .cover{transform:none;}
+    /* épisodes : pas de survol au doigt */
+    .ep .upto{display:inline-block;}
+    .ep:hover .epov{-webkit-line-clamp:2; overflow:hidden;}
+    .ep .epov.spoil.shown{filter:none;}
+    .ep .epov.open{-webkit-line-clamp:unset; overflow:visible;}
   }
   @media (max-width:640px){
     :root{--side-w:0px; --top-h:56px;}
@@ -451,11 +456,20 @@
     .modal h2{font-size:20px;}
     .show-head{flex-direction:column; gap:12px;}
     .show-head .cover{width:120px;}
-    .season-tabs{flex-wrap:nowrap; overflow-x:auto; top:-16px; margin-left:-14px; margin-right:-14px; padding:10px 14px; scrollbar-width:none;}
+    .season-tabs{flex-wrap:nowrap; overflow-x:auto; top:-16px; margin-left:-14px; margin-right:-14px; padding:10px 58px 10px 14px; scrollbar-width:none;}
     .season-tabs::-webkit-scrollbar{display:none;}
     .stab{flex:none; padding:8px 14px;}
-    .ep{padding:12px 10px; gap:10px;}
-    .ep .toggle, .ep .upto{padding:7px 10px;}
+    .ep{padding:11px 10px; gap:4px 10px; flex-wrap:wrap; align-items:flex-start;}
+    .ep input{width:20px; height:20px; margin-top:1px;}
+    .ep .epnum{min-width:52px; padding-top:2px;}
+    .ep .play-space{display:none;}
+    .ep .eptitle{flex:1 1 0; min-width:0; font-size:13.5px;}
+    .ep .upto{order:2; padding:5px 9px; font-size:11.5px;}
+    .ep > .tag{order:3; margin-left:72px; font-size:10.5px;}
+    .ep > .tag + .tag{margin-left:0;}
+    .season-head{gap:8px 10px; padding:10px 12px;}
+    .season-head .s-progress{display:none;}
+    .season-head .btn{padding:7px 11px;}
     .detail-acts .btn{padding:9px 12px;}
     #toasts{bottom:calc(76px + env(safe-area-inset-bottom));}
     #lifUpdate{bottom:calc(76px + env(safe-area-inset-bottom)) !important; width:max-content; max-width:92vw;}
@@ -1353,7 +1367,7 @@ function renderFilms(){
   let note = '';
   if ((sortMode === 'genres' && byGroup['Genre inconnu'] && byGroup['Genre inconnu'].length > items.length / 2) ||
       (sortMode === 'realisateurs' && byGroup['Réalisateur inconnu'] && byGroup['Réalisateur inconnu'].length > items.length / 2)){
-    note = `<div class="hint" style="margin-bottom:14px;">Ces infos viennent de TMDB : clique sur « Affiches & infos » (barre de gauche) pour les charger.</div>`;
+    note = `<div class="hint" style="margin-bottom:14px;">Ces infos viennent de TMDB : clique sur « Affiches & infos » (barre de gauche ou menu Plus) pour les charger.</div>`;
   }
   const byTitle = (a, b) => dispTitle(a).localeCompare(dispTitle(b), 'fr', {numeric: true});
   const byYear = (a, b) => (parseInt(dispYear(a), 10) || 9999) - (parseInt(dispYear(b), 10) || 9999) || byTitle(a, b);
@@ -1586,9 +1600,17 @@ function openShow(id){
   if (sh){
     const first = showView(sh).groups.find(g => { const st = groupStats(g); return g.counts && st.seen < st.total; });
     if (first) openGroups.add(first.key);
+    // liste officielle des épisodes pas encore chargée sur cet appareil : on la charge tout de suite (téléphone compris)
+    const t = tmdb[sh.id];
+    if (t && t.tmdbId && t.type !== 'movie' && !tvDataFor(sh) && tmdbKey() && navigator.onLine !== false && !tvLoading.has(t.tmdbId)){
+      tvLoading.add(t.tmdbId);
+      fetchTv(t.tmdbId).then(() => { lsSet(KEYS.tmdbTv, tmdbTv); invalidateViews(); })
+        .catch(() => {}).finally(() => { tvLoading.delete(t.tmdbId); if (openShowId === id){ openGroups.clear(); const s2 = getShow(id); const f2 = s2 && showView(s2).groups.find(g => { const st = groupStats(g); return g.counts && st.seen < st.total; }); if (f2) openGroups.add(f2.key); renderShowPanel(); } render(); });
+    }
   }
   renderShowPanel();
 }
+const tvLoading = new Set();
 function closeShow(){
   if (previewShow && openShowId === previewShow.id) closeSeriesPreview();
   openShowId = null;
@@ -1622,7 +1644,7 @@ function renderShowPanel(){
         <div>Ma note : ${starsHTML(sh.id)}</div>
         ${tvd && tvd.tv.creators && tvd.tv.creators.length ? `<div><span class="count">Créée par :</span> ${esc(tvd.tv.creators.join(', '))}</div>` : ''}
         ${(tvd && tvd.tv.ov) || t.overview ? `<div class="overview">${tvd && tvd.tv.ov && !t.overview && tvd.tv.ovEn ? '<span class="tag">EN</span> ' : ''}${esc(t.overview || tvd.tv.ov)}</div>` : ''}
-        ${!tvd ? `<div class="hint">${tmdbKey() ? 'Liste officielle des épisodes pas encore chargée : clique sur « Affiches & infos » dans la barre de gauche.' : 'Ajoute ta clé TMDB (« Affiches & infos », barre de gauche) pour voir aussi les épisodes et saisons qui ne sont pas sur le disque.'}</div>` : ''}
+        ${!tvd && t.tmdbId && tvLoading.has(t.tmdbId) ? '<div class="count">Chargement de la liste des épisodes…</div>' : !tvd ? `<div class="hint">${tmdbKey() ? 'Liste officielle des épisodes pas encore chargée : clique sur « Affiches & infos » (barre de gauche, ou menu Plus sur téléphone).' : 'Ajoute ta clé TMDB (« Affiches & infos », barre de gauche ou menu Plus) pour voir aussi les épisodes et saisons qui ne sont pas sur le disque.'}</div>` : ''}
         <div class="detail-acts">
           ${(() => { const n = nextUp(null).find(x => x.sh.id === sh.id) || (() => { for (const g of v.groups){ if (!g.counts) continue; for (const it of g.items) if (!it.upcoming && !it.bonus && !isSeen(it.id)) return {it}; } return null; })();
             return n && n.it.local && n.it.local.path ? bigPlay(n.it.local.path, (p.seen ? 'Reprendre · ' : 'Commencer · ') + itemLabel(n.it)) : ''; })()}
@@ -1691,6 +1713,8 @@ function setItems(items, val){
 }
 function onShowPanelClick(e){
   if (e.target.id === 'showOverlay'){ closeShow(); return; }
+  const epov = e.target.closest('.epov');
+  if (epov && window.matchMedia && matchMedia("(hover: none)").matches){ e.preventDefault(); epov.classList.toggle('shown'); epov.classList.toggle('open'); return; }   // au doigt : toucher le résumé le dévoile, sans cocher l'épisode
   const el = e.target.closest('[data-act]');
   if (!el) return;
   const sh = getShow(openShowId);
@@ -3129,7 +3153,7 @@ function renderFilmDetail(){
         </div>
         ${it.path ? `<div class="count" style="word-break:break-all;">${esc(it.path)} · ${esc(fmtSize(it.size))}</div>` : ''}
         ${!md && tmdbKey() && t.tmdbId ? '<div class="count">Chargement des détails…</div>' : ''}
-        ${!tmdbKey() ? '<div class="hint">Ajoute ta clé TMDB (« Affiches & infos », barre de gauche) pour avoir le résumé, la durée, le réalisateur et les acteurs.</div>' : ''}
+        ${!tmdbKey() ? '<div class="hint">Ajoute ta clé TMDB (« Affiches & infos », barre de gauche ou menu Plus) pour avoir le résumé, la durée, le réalisateur et les acteurs.</div>' : ''}
       </div>
     </div>
     ${it.ghost ? '' : relatedHTML('film', it)}
@@ -3324,7 +3348,7 @@ function renderMissing(){
   let html = renderWishlist() + renderDoubtful();
   const anyTv = catalog.shows.some(sh => tvDataFor(sh));
   if (!tmdbKey() || !anyTv){
-    html += `<div class="hint" style="margin:10px 0 20px;">Cet onglet s'appuie sur TMDB pour savoir ce qui existe. Clique sur « Affiches & infos » (barre de gauche) pour charger les listes d'épisodes et les sagas de films.</div>`;
+    html += `<div class="hint" style="margin:10px 0 20px;">Cet onglet s'appuie sur TMDB pour savoir ce qui existe. Clique sur « Affiches & infos » (barre de gauche ou menu Plus) pour charger les listes d'épisodes et les sagas de films.</div>`;
   }
   // Séries
   const rows = [];
@@ -3679,7 +3703,7 @@ async function fetchMissingPosters(){
   lsSet(KEYS.tmdb, tmdb);
   fetchingPosters = false;
   render();
-  if (!stop) toast(`${found} affiche(s) trouvée(s). Une erreur ? Survole la carte puis 🖼 pour choisir la bonne.`, 7000);
+  if (!stop) toast(`${found} affiche(s) trouvée(s). Une erreur ? Ouvre la fiche puis 🖼 pour choisir la bonne.`, 7000);
 }
 let syncing = false;
 const DAY = 86400000;
@@ -4389,7 +4413,7 @@ function renderWall(kn){
 }
 function renderDiscover(){
   discIndex = new Map();
-  if (!tmdbKey()) return `<div class="empty">Cet onglet s'appuie sur TMDB : ajoute ta clé avec « Affiches & infos » (barre de gauche).</div>`;
+  if (!tmdbKey()) return `<div class="empty">Cet onglet s'appuie sur TMDB : ajoute ta clé avec « Affiches & infos » (barre de gauche ou menu Plus).</div>`;
   const kn = knownTitles();
   let html = `<div class="disc-bar"><input type="text" id="discQ" placeholder="Chercher un titre précis (film, série, anime)…" value="${esc(discSearch ? discSearch.q : '')}">
     <button class="btn small" data-dsearch="1">Chercher</button>${discSearch ? '<button class="btn secondary small" data-dsearch="clear">✕</button>' : ''}
