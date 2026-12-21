@@ -401,6 +401,28 @@
     main, #topbar, footer{padding-left:16px; padding-right:16px;}
   }
 
+  /* « En cours » en liste */
+  .follow-list{display:flex; flex-direction:column; gap:12px; max-width:760px;}
+  .follow{display:flex; align-items:stretch; gap:14px; background:var(--card); border:1px solid var(--border); border-radius:18px; padding:12px;}
+  .follow-img{position:relative; flex:none; width:180px; aspect-ratio:16/10; border-radius:12px; overflow:hidden; cursor:pointer;
+    background:linear-gradient(150deg, hsl(var(--h) 35% 26%), hsl(var(--h) 30% 13%)); display:flex; align-items:center; justify-content:center;}
+  .follow-img .mono{font-family:var(--titles); font-size:34px; color:rgba(255,255,255,.55);}
+  .follow-img img.poster{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .3s;}
+  .follow-img img.poster.ok{opacity:1;}
+  .follow-img .follow-play{position:absolute; right:8px; bottom:8px; z-index:2;}
+  .follow-body{flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; gap:3px; cursor:pointer;}
+  .follow-show{color:var(--gold); font-weight:700; font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .follow-ep{font-family:var(--titles); font-size:22px; font-weight:700; line-height:1.15;}
+  .follow-s{font-family:inherit; font-size:13px; font-weight:400; color:var(--muted);}
+  .follow-title{color:var(--muted); font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .follow-prog{display:flex; align-items:center; gap:10px; margin-top:6px; font-size:12px; color:var(--muted); font-weight:600;}
+  .follow-prog .progress{flex:1; max-width:200px;}
+  .follow-seen{flex:none; width:96px; border-radius:14px; border:1px solid var(--border); background:var(--bg2); color:var(--text); cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; font-weight:700; font-size:13px; transition:background .2s, color .2s;}
+  .follow-seen .fs-ic{font-size:22px; line-height:1;}
+  .follow-seen:hover{border-color:var(--gold-dim);}
+  .follow-seen.on{background:var(--gold); border-color:var(--gold); color:var(--on-gold);}
+
   /* ================= Téléphone (étape 6) ================= */
   .vu-quick, #tabs .tab-more, .only-touch{display:none;}
   @media (hover:none){
@@ -440,6 +462,8 @@
     .toolbar{gap:8px; padding:6px 0 12px;}
     .toolbar select{font-size:12.5px; padding:7px 8px; max-width:48%;}
     .seg .chip{padding:6px 9px; font-size:12.5px;}
+    .toolbar .seg:has(.chip[data-filter]){flex-wrap:nowrap; overflow-x:auto; max-width:100%; scrollbar-width:none;} .toolbar .seg::-webkit-scrollbar{display:none;}
+    .seg .chip{flex:none; white-space:nowrap;}
     .grid{grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px 8px;}
     .card-title{font-size:12px;} .card-sub{font-size:10.5px;}
     .cover .mono{font-size:34px;}
@@ -449,6 +473,11 @@
     .tonight{flex-direction:column; padding:12px;} .tonight-cover{width:110px;}
     .tiles{grid-template-columns:1fr 1fr;}
     .group h2{font-size:14px;}
+    .follow{gap:10px; padding:9px; border-radius:16px;}
+    .follow-img{width:34%; aspect-ratio:auto; min-height:92px;}
+    .follow-ep{font-size:19px;}
+    .follow-show, .follow-title{font-size:12.5px;}
+    .follow-seen{width:76px; font-size:12px;}
     /* fiches en plein écran */
     .overlay{padding:0 !important; align-items:stretch;}
     .overlay > .modal{max-width:none !important; width:100%; height:100%; max-height:none; border-radius:0; border:none; padding:16px 14px calc(40px + env(safe-area-inset-bottom)); overscroll-behavior:contain;}
@@ -2196,7 +2225,7 @@ function mergedView(sh, data){
         id: local ? local.id : vid, owned: !!local, local, num: String(te.e), season: se.n,
         title: te.name || (local && local.title) || ('Épisode ' + te.e),
         alt: local && local.title && te.name && SL.norm(local.title) !== SL.norm(te.name) ? local.title : null,
-        air: te.air || null, rt: te.rt || tv.rt || null, ov: te.ov || '', ovEn: !!te.en,
+        air: te.air || null, rt: te.rt || tv.rt || null, ov: te.ov || '', ovEn: !!te.en, still: te.still || null,
         // annoncé sans date de diffusion = pas encore sorti (sauf s'il est déjà sur le disque)
         upcoming: !local && (!te.air || te.air > TODAY), bonus: false
       };
@@ -2537,8 +2566,33 @@ function renderAnimesTab(){
   if (films) html += `<div class="sec-title">Films d'animation</div>` + films;
   return html;
 }
+// « En cours » : une ligne par série, l'épisode suivant, et un gros bouton « Je l'ai vu »
+function followRow(n){
+  const p = showProgress(n.sh);
+  const pct = p.total ? Math.round(100 * p.seen / p.total) : 0;
+  const t = tmdb[n.sh.id] || {};
+  const img = n.it.still || t.backdrop || t.poster || null;
+  const path = CAN_PLAY && n.it.local && n.it.local.path;
+  const h = hash(n.sh.name) % 360;
+  return `<div class="follow" data-id="${esc(n.sh.id)}">
+    <div class="follow-img" data-act="open-show" data-id="${esc(n.sh.id)}" style="--h:${h}"><span class="mono">${esc(monogram(n.sh.name))}</span>${img ? `<img class="poster" data-poster="${esc(img)}" alt="">` : ''}${path ? playLink(path, 'play follow-play') : ''}</div>
+    <div class="follow-body" data-act="open-show" data-id="${esc(n.sh.id)}">
+      <div class="follow-show">${esc(n.sh.name)}</div>
+      <div class="follow-ep">Épisode ${esc(n.it.num)}${n.it.season > 1 ? `<span class="follow-s"> · saison ${n.it.season}</span>` : ''}</div>
+      ${n.it.title && !/^Épisode \d+$/.test(n.it.title) ? `<div class="follow-title">${esc(n.it.title)}</div>` : ''}
+      <div class="follow-prog"><span class="progress"><div style="width:${pct}%"></div></span><span>${pct} %</span></div>
+    </div>
+    <button class="follow-seen" data-act="follow-seen" data-ep="${esc(n.it.id)}" title="Marquer cet épisode comme vu"><span class="fs-ic">👁</span><span class="fs-l">Je l'ai vu</span></button>
+  </div>`;
+}
+function renderFollowList(cat){
+  const list = nextUp(cat).filter(n => matchSearch(n.sh.name, n.sh.franchise));
+  if (!list.length) return '<div class="empty">Aucune série en cours. Coche un épisode dans une fiche et elle arrivera ici.</div>';
+  return `<div class="follow-list">${list.map(followRow).join('')}</div>`;
+}
 function renderShowsTab(){
   document.getElementById('genreFilter').style.display = 'none';
+  if (currentFilter === 'encours' && !searchTerm) return renderFollowList(animeOnly ? 'animes' : animeExclude ? 'series' : null);
   const keep = sh => matchShow(showProgress(sh)) && matchSearch(sh.name, sh.franchise);
   let html = '';
   if (currentFilter === 'tous' && !searchTerm){
@@ -3678,7 +3732,7 @@ function runSync(){
     setSyncInfo('busy');
     try{
       const r = await eng.sync();
-      if (r.applied){ reindex(); invalidateViews(); render(); if (openShowId) renderShowPanel(); }
+      if (r.applied){ reindex(); invalidateViews(); render(); if (openShowId) renderShowPanel(); if (tmdbKey() && navigator.onLine !== false && !syncing) setTimeout(() => refreshTmdb(), 800); }
       if (!KV.getItem('lif_sync_uid')) KV.setItem('lif_sync_uid', syncUid);
       setSyncInfo('ok');
     }catch(e){
@@ -4781,7 +4835,7 @@ async function fetchTv(tvId){
     let eps = [];
     try{
       const d = await tmdbGet(`/tv/${tvId}/season/${se.season_number}`, {language: 'fr-FR'});
-      eps = (d.episodes || []).map(e => ({e: e.episode_number, name: e.name || '', air: e.air_date || null, rt: e.runtime || null, ov: e.overview || ''}));
+      eps = (d.episodes || []).map(e => ({e: e.episode_number, name: e.name || '', air: e.air_date || null, rt: e.runtime || null, ov: e.overview || '', still: e.still_path || null}));
       // résumés manquants en français : on complète avec la version anglaise
       if (eps.some(e => !e.ov && (!e.air || e.air <= TODAY))){
         try{
@@ -4794,7 +4848,7 @@ async function fetchTv(tvId){
     seasons.push({n: se.season_number, name: se.name || '', air: se.air_date || null, eps});
   }
   const rts = info.episode_run_time || [];
-  tmdbTv[tvId] = {at: Date.now(), v: 2, status: info.status || '', rt: rts.length ? rts[0] : null, seasons,
+  tmdbTv[tvId] = {at: Date.now(), v: 3, status: info.status || '', rt: rts.length ? rts[0] : null, seasons,
     creators: (info.created_by || []).map(c => c.name), ov, ovEn};
 }
 async function fetchMovie(mId){
@@ -4826,7 +4880,7 @@ async function syncDetails(){
   for (const it of catalog.films.concat(catalog.animeMovies)){ const t = tmdb[it.id]; if (t && t.tmdbId && t.type === 'movie') movieIds.add(t.tmdbId); }
   for (const c of custom){ if (c.wish) continue; const t = tmdb[c.id]; if (!t || !t.tmdbId) continue; if (t.type === 'tv') tvIds.add(t.tmdbId); else movieIds.add(t.tmdbId); }
   // séries : rafraîchies chaque semaine pour voir les nouvelles saisons
-  for (const id of tvIds) if (!tmdbTv[id] || tmdbTv[id].v !== 2 || Date.now() - tmdbTv[id].at > 7 * DAY) jobs.push(['tv', id]);
+  for (const id of tvIds) if (!tmdbTv[id] || tmdbTv[id].v !== 3 || Date.now() - tmdbTv[id].at > 7 * DAY) jobs.push(['tv', id]);
   for (const id of movieIds) if (!tmdbMovie[id] || !tmdbMovie[id].full || (!tmdbMovie[id].overview && tmdbMovie[id].v !== 2)) jobs.push(['movie', id]);
   let done = 0, stop = false;
   const total = () => done + jobs.length;
@@ -5675,6 +5729,13 @@ document.getElementById('content').addEventListener('click', e => {
   if (act === 'edit'){ editTitle(id); render(); return; }
   if (act === 'detail'){ if (findItem(id)) openFilmDetail(id); return; }
   if (act === 'next-seen'){ setFlag(el.dataset.ep, 'vu', true); invalidateViews(); render(); return; }
+  if (act === 'follow-seen'){
+    if (el.classList.contains('on')) return;
+    el.classList.add('on'); el.querySelector('.fs-ic').textContent = '✓'; el.querySelector('.fs-l').textContent = 'Vu';
+    setFlag(el.dataset.ep, 'vu', true); invalidateViews();
+    setTimeout(render, 650);   // le temps de voir la coche, puis l'épisode suivant prend sa place
+    return;
+  }
   if (act === 'wish-add'){ openWishSearch(); return; }
   if (act === 'wish'){
     const g = findItem(id);
