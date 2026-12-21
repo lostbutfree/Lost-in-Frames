@@ -401,6 +401,71 @@
     main, #topbar, footer{padding-left:16px; padding-right:16px;}
   }
 
+  /* ================= Téléphone (étape 6) ================= */
+  .vu-quick, .tab-more, .only-touch{display:none;}
+  @media (hover:none){
+    body{-webkit-tap-highlight-color:transparent;}
+    .mini-actions, .card .toggles.hov{display:none !important;}
+    .card .vu-dot{display:none;}
+    .vu-quick{display:flex; position:absolute; top:6px; left:6px; width:30px; height:30px; border-radius:50%; align-items:center; justify-content:center; z-index:4;
+      border:2px solid rgba(255,255,255,.85); background:rgba(0,0,0,.45); color:transparent; font-size:15px; font-weight:800; box-shadow:0 1px 4px rgba(0,0,0,.5);}
+    .vu-quick.on{background:var(--green); border-color:var(--green); color:#04140b;}
+    .only-touch{display:inline-flex;}
+    .card:hover .cover{transform:none;}
+  }
+  @media (max-width:640px){
+    :root{--side-w:0px; --top-h:56px;}
+    #sidebar{inset:auto 0 0 0; width:auto; height:calc(60px + env(safe-area-inset-bottom)); flex-direction:row; align-items:stretch; padding:0 2px env(safe-area-inset-bottom); border-right:none; border-top:1px solid var(--border); z-index:60; background:rgba(16,19,24,.97); backdrop-filter:blur(10px);}
+    .brand, .side-bottom, #tabs .nav-sep{display:none;}
+    #tabs{flex-direction:row; flex:1; gap:0;}
+    #tabs .tab{flex:1; flex-direction:column; justify-content:center; gap:3px; padding:6px 2px; font-size:10.5px; border-radius:10px; position:relative;}
+    #tabs .tab .tab-l{display:block; flex:none;}
+    #tabs .tab .tab-n{display:none;}
+    #tabs .tab .ic{width:22px; height:22px;}
+    #tabs .tab[data-tab=univers], #tabs .tab[data-tab=decouvrir], #tabs .tab[data-tab=manquants], #tabs .tab[data-tab=stats]{display:none;}
+    #tabs .tab-more{display:flex;}
+    #tabs .tab-more.warn::after{content:''; position:absolute; top:7px; right:calc(50% - 16px); width:8px; height:8px; border-radius:50%; background:#ff8a80;}
+    #tabs .tab.active{background:none;}
+    #mainCol{margin-left:0; padding-bottom:calc(74px + env(safe-area-inset-bottom));}
+    #topbar{padding:0 10px; gap:8px;}
+    .search-box{max-width:none;}
+    #search{padding:10px 30px 10px 38px; font-size:16px;}
+    main, footer{padding-left:10px; padding-right:10px;}
+    #pageTitle{font-size:22px; margin:14px 0 8px;}
+    .toolbar{gap:8px; padding:6px 0 12px;}
+    .toolbar select{font-size:12.5px; padding:7px 8px; max-width:48%;}
+    .seg .chip{padding:6px 9px; font-size:12.5px;}
+    .grid{grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px 8px;}
+    .card-title{font-size:12px;} .card-sub{font-size:10.5px;}
+    .cover .mono{font-size:34px;}
+    .cover .year-badge{font-size:9.5px;}
+    .row{grid-auto-columns:31%; gap:8px;}
+    .row.row-wide{grid-auto-columns:86%;}
+    .tonight{flex-direction:column; padding:12px;} .tonight-cover{width:110px;}
+    .tiles{grid-template-columns:1fr 1fr;}
+    .group h2{font-size:14px;}
+    /* fiches en plein écran */
+    .overlay{padding:0 !important; align-items:stretch;}
+    .overlay > .modal{max-width:none !important; width:100%; height:100%; max-height:none; border-radius:0; border:none; padding:16px 14px calc(40px + env(safe-area-inset-bottom)); overscroll-behavior:contain;}
+    .modal .close{position:sticky; float:right; top:0; margin:-4px -4px 0 8px; width:38px; height:38px; z-index:6;}
+    .modal h2{font-size:20px;}
+    .show-head{flex-direction:column; gap:12px;}
+    .show-head .cover{width:120px;}
+    .season-tabs{flex-wrap:nowrap; overflow-x:auto; top:-16px; margin-left:-14px; margin-right:-14px; padding:10px 14px; scrollbar-width:none;}
+    .season-tabs::-webkit-scrollbar{display:none;}
+    .stab{flex:none; padding:8px 14px;}
+    .ep{padding:12px 10px; gap:10px;}
+    .ep .toggle, .ep .upto{padding:7px 10px;}
+    .detail-acts .btn{padding:9px 12px;}
+    #toasts{bottom:calc(76px + env(safe-area-inset-bottom));}
+    #lifUpdate{bottom:calc(76px + env(safe-area-inset-bottom)) !important; width:max-content; max-width:92vw;}
+    .more-sheet{position:fixed; left:0; right:0; bottom:calc(60px + env(safe-area-inset-bottom)); background:#14171d; border-top:1px solid var(--border2); border-radius:16px 16px 0 0; padding:10px 10px 12px; z-index:59; box-shadow:0 -10px 30px rgba(0,0,0,.5);}
+    .more-sheet button{display:flex; width:100%; align-items:center; gap:14px; background:none; border:none; color:var(--text); font-size:15px; padding:13px 12px; border-radius:10px; text-align:left;}
+    .more-sheet button:active{background:#1d222b;}
+    .more-sheet .ms-sync{font-size:12.5px; color:var(--muted); padding:8px 12px 2px;}
+    .more-sheet .ms-sync.err{color:#ff8a80;}
+  }
+
   #pageTitle{margin-bottom:16px;}
   body[data-page=films] #pageTitle, body[data-page=series] #pageTitle, body[data-page=animes] #pageTitle, body[data-page=recherche] #pageTitle, body[data-page=univers] #pageTitle{margin-bottom:6px;}
   body[data-page=recherche] #addBtn{display:none;}
@@ -1070,6 +1135,8 @@ const SVG = {"home": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true
 const TABS = [{id: 'accueil', label: 'Accueil', ic: 'home'}, {id: 'films', label: 'Films', ic: 'film'}, {id: 'series', label: 'Séries', ic: 'tv'},
   {id: 'animes', label: 'Animes', ic: 'anime'}, {sep: 1}, {id: 'univers', label: 'Univers', ic: 'planet'}, {id: 'decouvrir', label: 'Découvrir', ic: 'compass'},
   {id: 'manquants', label: 'Ma liste', ic: 'heart', title: 'Tes envies et ce qu\'il te manque'}, {id: 'stats', label: 'Stats', ic: 'chart'}];
+const MORE_TABS = ['univers', 'decouvrir', 'manquants', 'stats'];
+SVG.more = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
 const PAGE_TITLES = {accueil: 'Accueil', films: 'Films', series: 'Séries', animes: 'Animes', univers: 'Univers', decouvrir: 'Découvrir', manquants: 'Ma liste', stats: 'Mes stats'};
 function navCounts(){
   const films = catalog.films.concat(catalog.animeMovies);
@@ -1080,7 +1147,9 @@ function navCounts(){
 function renderTabs(){
   const el = document.getElementById('tabs');
   const n = navCounts();
-  el.innerHTML = TABS.map(t => t.sep ? '<div class="nav-sep"></div>' : `<div class="tab ${t.id === currentTab && !searchTerm ? 'active' : ''}" data-tab="${t.id}"${t.title ? ` title="${esc(t.title)}"` : ''}>${SVG[t.ic]}<span class="tab-l">${t.label}</span>${n[t.id] ? `<span class="tab-n">${n[t.id]}</span>` : ''}</div>`).join('');
+  el.innerHTML = TABS.map(t => t.sep ? '<div class="nav-sep"></div>' : `<div class="tab ${t.id === currentTab && !searchTerm ? 'active' : ''}" data-tab="${t.id}"${t.title ? ` title="${esc(t.title)}"` : ''}>${SVG[t.ic]}<span class="tab-l">${t.label}</span>${n[t.id] ? `<span class="tab-n">${n[t.id]}</span>` : ''}</div>`).join('')
+    + `<div class="tab tab-more${MORE_TABS.includes(currentTab) && !searchTerm ? ' active' : ''}" data-more="1">${SVG.more}<span class="tab-l">Plus</span></div>`;
+  if (typeof paintSync === 'function') paintSync();
 }
 
 function movieCard(it, icon){
@@ -1088,7 +1157,7 @@ function movieCard(it, icon){
   const title = dispTitle(it), year = dispYear(it);
   const notOwned = !f.possede && !it.wish;
   return `<div class="card${notOwned ? ' not-owned' : ''}" data-id="${esc(it.id)}" data-kind="movie" data-icon="${esc(icon || '')}">
-    <div data-act="detail" class="cover-click" title="Voir la fiche">${coverHTML(it.id, title, it.franchise || title, icon, year, (f.vu ? '<span class="vu-dot" title="Vu">✓</span>' : '') + (notOwned ? `<span class="ghost-badge">${f.vu && !isVirtualShow(it.id) ? '👁 vu · pas sur le disque' : 'pas sur le disque'}</span>` : isNewFilm(it) ? '<span class="new-badge">🆕 nouveau</span>' : ''))}
+    <div data-act="detail" class="cover-click" title="Voir la fiche">${coverHTML(it.id, title, it.franchise || title, icon, year, (f.vu ? '<span class="vu-dot" title="Vu">✓</span>' : '') + (isVirtualShow(it.id) || (it.ghost && it.upcoming) ? '' : `<span class="vu-quick${f.vu ? ' on' : ''}" data-act="vu" role="button" aria-label="${f.vu ? 'Vu' : 'Marquer vu'}">✓</span>`) + (notOwned ? `<span class="ghost-badge">${f.vu && !isVirtualShow(it.id) ? '👁 vu · pas sur le disque' : 'pas sur le disque'}</span>` : isNewFilm(it) ? '<span class="new-badge">🆕 nouveau</span>' : ''))}
     <div class="mini-actions">
       ${playLink(it.path, 'play-mini')}
       <span data-act="edit" title="Modifier le titre ou l'année">✎</span>
@@ -1603,13 +1672,15 @@ function playHref(relPath){
   if (!root) return null;
   return 'vlcplay:' + encodeForVlc(root + '\\' + relPath.replace(/\//g, '\\'));
 }
+// lecture VLC : seulement sur un ordinateur (pas sur un écran tactile sans souris, où vlcplay: n'existe pas)
+const CAN_PLAY = !(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches);
 function bigPlay(relPath, label){
-  if (!relPath) return '';
+  if (!relPath || !CAN_PLAY) return '';
   const h = playHref(relPath);
   return `<a class="btn play-big" href="${esc(h || '#')}"${h ? '' : ' data-act="play-setup"'} title="Lire dans VLC">▶ ${esc(label || 'Lancer')}</a>`;
 }
 function playLink(relPath, cls){
-  if (!relPath) return '';
+  if (!relPath || !CAN_PLAY) return '';
   const h = playHref(relPath);
   if (h) return `<a class="${cls || 'play'}" href="${esc(h)}" title="Lire dans VLC">▶</a>`;
   return `<a class="${cls || 'play'}" href="#" data-act="play-setup" title="Lire dans VLC">▶</a>`;
@@ -2468,6 +2539,7 @@ function syncText(){
   return 'Synchronisé' + (syncInfo.at ? ' · ' + ago(syncInfo.at) : '');
 }
 function paintSync(){
+  document.querySelectorAll('.tab-more').forEach(t => t.classList.toggle('warn', syncInfo.state === 'error' || (syncInfo.state === 'offline' && !!syncEng && syncEng.pending() > 0)));
   const el = document.getElementById('lifSync'); if (!el) return;
   if (syncInfo.state === 'off'){ el.hidden = true; return; }
   el.hidden = false; el.textContent = syncText();
@@ -2490,6 +2562,71 @@ function paintSync(){
   const el = document.getElementById('lifSync');
   if (el) el.addEventListener('click', () => openAccount());
 })();
+// ---------- Téléphone (étape 6) : menu « Plus », retour Android, glisser pour fermer ----------
+function closeMoreSheet(){ const m = document.getElementById('moreSheet'); if (m) m.remove(); }
+function toggleMoreSheet(){
+  if (document.getElementById('moreSheet')){ closeMoreSheet(); return; }
+  const m = document.createElement('div');
+  m.id = 'moreSheet'; m.className = 'more-sheet';
+  const tab = id => TABS.find(t => t.id === id);
+  m.innerHTML = MORE_TABS.map(id => `<button data-go-tab="${id}">${SVG[tab(id).ic]}${esc(tab(id).label)}</button>`).join('')
+    + (FS_SUPPORTED ? `<button data-click="scanBtn">${SVG.refresh}Mettre à jour depuis le disque</button>` : '')
+    + `<button data-click="tmdbBtn">${SVG.image}Affiches & infos</button>`
+    + `<button data-click="settingsBtn">${SVG.settings}Réglages</button>`
+    + (syncInfo.state !== 'off' ? `<div class="ms-sync${syncInfo.state === 'error' ? ' err' : ''}" data-acc="1">${esc(syncText())}</div>` : '');
+  document.body.appendChild(m);
+  m.addEventListener('click', e => {
+    const g = e.target.closest('[data-go-tab]'), c = e.target.closest('[data-click]');
+    if (g){ closeMoreSheet(); goTab(g.dataset.goTab); window.scrollTo(0, 0); return; }
+    if (c){ closeMoreSheet(); document.getElementById(c.dataset.click).click(); return; }
+    if (e.target.closest('[data-acc]')){ closeMoreSheet(); openAccount(); }
+  });
+}
+document.addEventListener('click', e => { if (!e.target.closest('#moreSheet, .tab-more')) closeMoreSheet(); }, true);
+(function(){
+  // Bouton retour (Android) : ferme la fiche ou la fenêtre ouverte au lieu de quitter l'app.
+  const isOv = n => n.nodeType === 1 && n.parentNode !== null && (n.classList.contains('overlay') || n.classList.contains('ov'));
+  const isOvGone = n => n.nodeType === 1 && (n.classList.contains('overlay') || n.classList.contains('ov'));
+  let ignore = 0, byBack = false;
+  new MutationObserver(list => {
+    let net = 0;
+    for (const r of list){ for (const n of r.addedNodes) if (isOv(n)) net++; for (const n of r.removedNodes) if (isOvGone(n)) net--; }
+    if (net > 0) for (let i = 0; i < net; i++) history.pushState({lifOv: 1}, '');
+    else if (net < 0 && !byBack){ ignore += -net; history.go(net); }
+    byBack = false;
+  }).observe(document.body, {childList: true});
+  window.addEventListener('popstate', () => {
+    if (ignore > 0){ ignore--; return; }
+    if (document.getElementById('moreSheet')){ closeMoreSheet(); return; }
+    const all = [...document.body.children].filter(n => n.classList.contains('overlay') || n.classList.contains('ov'));
+    const top = all[all.length - 1]; if (!top) return;
+    byBack = true;
+    closeOverlay(top);
+  });
+  // Glisser la fiche vers le bas (depuis le haut) pour la fermer
+  let y0 = null, box = null, dy = 0;
+  document.addEventListener('touchstart', e => {
+    const m = e.target.closest('.overlay > .modal'); box = null; y0 = null;
+    if (!m || m.scrollTop > 0 || e.touches.length !== 1 || e.target.closest('input, textarea, select, .season-tabs, .row')) return;
+    box = m; y0 = e.touches[0].clientY; dy = 0;
+  }, {passive: true});
+  document.addEventListener('touchmove', e => {
+    if (!box) return;
+    dy = e.touches[0].clientY - y0;
+    if (dy < 0 || box.scrollTop > 0){ box.style.transform = ''; box = null; return; }
+    box.style.transform = 'translateY(' + Math.min(dy, 400) + 'px)'; box.style.transition = 'none';
+  }, {passive: true});
+  document.addEventListener('touchend', () => {
+    if (!box) return;
+    const m = box; box = null;
+    m.style.transition = 'transform .18s'; 
+    if (dy > 110) closeOverlay(m.parentNode); else m.style.transform = '';
+  });
+})();
+function closeOverlay(ov){
+  const btn = ov.querySelector('.close, [data-act="close-detail"], [data-x]');
+  if (btn) btn.click(); else ov.remove();
+}
 // Liens reçus par e-mail (vérification d'adresse, phrase oubliée) : ils rouvrent l'app avec ?mode=…&oobCode=…
 async function handleEmailLink(){
   const q = new URLSearchParams(location.search), mode = q.get('mode'), code = q.get('oobCode');
@@ -2913,6 +3050,7 @@ function renderFilmDetail(){
           <button class="btn secondary small" data-act="d-poster">🖼 Affiche / mauvais film ?</button>
           <button class="btn secondary small" data-act="d-universe">🌌 ${u ? esc(u) : 'Univers'}</button>
           ${!it.ghost ? '<button class="btn secondary small" data-act="d-edit">✎ Titre / année</button>' : ''}
+          ${it.custom && !it.wish ? '<button class="btn secondary small only-touch" data-act="d-delete">✕ Retirer</button>' : ''}
           ${t.tmdbId ? `<a class="btn secondary small" style="text-decoration:none;" target="_blank" rel="noopener" href="https://www.themoviedb.org/${t.type === 'tv' ? 'tv' : 'movie'}/${t.tmdbId}">TMDB ↗</a>` : ''}
         </div>
         ${it.path ? `<div class="count" style="word-break:break-all;">${esc(it.path)} · ${esc(fmtSize(it.size))}</div>` : ''}
@@ -2943,6 +3081,12 @@ function renderFilmDetail(){
     if (a === 'd-poster'){ openPosterChooser(it.id, it.cat === 'series' || it.cat === 'animeShows' ? 'tv' : 'movie', title); return; }
     if (a === 'd-universe'){ editUniverse(it.id, 'film', it); renderFilmDetail(); return; }
     if (a === 'd-edit'){ editTitle(it.id); renderFilmDetail(); }
+    if (a === 'd-delete'){
+      if (!confirm('Retirer « ' + stripYear(title) + ' » de ta médiathèque ?')) return;
+      custom = custom.filter(c => c.id !== it.id); lsSet(KEYS.custom, custom);
+      delete state[it.id]; lsSet(KEYS.state, state);
+      closeFilmDetail();
+    }
   });
   if (tmdbKey() && t.tmdbId && t.type === 'movie' && (!md || !md.full) && navigator.onLine !== false){
     fetchMovie(t.tmdbId).then(() => { lsSet(KEYS.tmdbMovie, tmdbMovie); if (detailId === it.id) renderFilmDetail(); }).catch(() => {});
@@ -4421,6 +4565,8 @@ function goTab(id){
   window.scrollTo(0, 0); render(); window.scrollTo(0, tabScroll[id] || 0);
 }
 document.getElementById('tabs').addEventListener('click', e => {
+  if (e.target.closest('[data-more]')){ toggleMoreSheet(); return; }
+  closeMoreSheet();
   const t = e.target.closest('[data-tab]'); if (!t) return;
   goTab(t.dataset.tab);
 });
