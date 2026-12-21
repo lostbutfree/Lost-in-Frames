@@ -2425,7 +2425,7 @@ function openAccount(start){
         <div style="margin-top:14px;"><button class="btn small a-dorecover">Valider</button></div>`,
       ok: `<h2>🔐 Compte et synchro</h2>
         <div style="font-size:13px;line-height:1.6;">Connecté : <b>${esc(st.email)}</b>. Tes données sont chiffrées sur cet appareil avant de partir en ligne.
-        <div class="count acc-sync" style="margin-top:4px;">${esc(syncText())}${syncInfo.state === 'error' ? ' : ' + esc(syncInfo.msg) : ''} · <button class="link a-syncnow">synchroniser maintenant</button></div></div>
+        <div class="count acc-sync" style="margin-top:4px;">${esc(syncText())}${syncInfo.state === 'error' ? ' : ' + esc(syncInfo.msg) : ''} · <button class="link a-syncnow">synchroniser maintenant</button></div>${syncInfo.code === 'OTHER_ACCOUNT' ? `<div class="hint" style="margin-top:8px;">Cet appareil était lié à un autre compte. Si tu as créé ce compte parce que l\u2019ancien est perdu (phrase et clé de secours oubliées), tu peux y mettre les données de cet appareil. <button class="btn small a-adopt" style="margin-top:6px;">Mettre les données de cet appareil dans ce compte</button></div>` : ''}${/TOKEN_EXPIRED|INVALID_REFRESH_TOKEN|USER_NOT_FOUND|USER_DISABLED|INVALID_ID_TOKEN/.test(syncInfo.code) ? '<div class="hint" style="margin-top:8px;">Ta session n\u2019est plus valable (phrase changée sur un autre appareil ?). Verrouille cet appareil puis reconnecte-toi.</div>' : ''}</div>
         <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn ghost small a-tochange">Changer de phrase secrète</button><button class="btn ghost small a-lock">Verrouiller cet appareil</button></div>`,
       change: `<h2>Changer de phrase secrète</h2>
         ${field('a-p0', 'Phrase actuelle', 'password', '', 'autocomplete="current-password"')}
@@ -2459,6 +2459,12 @@ function openAccount(start){
     if (on('a-home')) return go('home');
     if (on('a-forgot')){ ctx.email = val('a-email'); return go('forgot'); }
     if (on('a-tochange')) return go('change');
+    if (on('a-adopt')){
+      if (!confirm('Mettre toutes les données de cet appareil dans le compte ' + ((ctx.st || {}).email || '') + ' ?\n\nRien n\u2019est effacé ici.')) return;
+      ['lif_sync_uid', 'lif_sync_meta', 'lif_sync_packs', 'lif_sync_packs_manifest'].forEach(k => KV.removeItem(k));
+      syncEng = null; syncUid = null;
+      runSync().then(() => { if (view === 'ok') go('ok'); }); return;
+    }
     if (on('a-syncnow')){ runSync().then(() => { if (view === 'ok') go('ok'); }); return; }
     if (on('a-copy')){ (navigator.clipboard ? navigator.clipboard.writeText(ctx.ring.recoveryCode) : Promise.reject()).then(() => toast('Clé de secours copiée.'), () => toast('Copie impossible : sélectionne la clé et copie-la.')); return; }
     if (on('a-save')){ download('Lost in Frames - cle de secours.txt', 'Lost in Frames · clé de secours\r\nCompte : ' + ctx.email + '\r\n\r\n' + ctx.ring.recoveryCode + '\r\n\r\nElle permet de récupérer tes données si tu oublies ta phrase secrète. Garde-la en lieu sûr, hors de ton téléphone.\r\n'); return; }
@@ -2579,7 +2585,7 @@ function runSync(){
   syncRunning = (async () => {
     if (scanning){ syncTimer = setTimeout(runSync, 5000); return; }
     let eng;
-    try{ eng = await syncSetup(); }catch(e){ setSyncInfo('error', e.message); return; }
+    try{ eng = await syncSetup(); }catch(e){ setSyncInfo('error', e.message, e.code); return; }
     if (!eng){ setSyncInfo('off'); return; }
     if (navigator.onLine === false){ try{ eng.scan(); }catch(e){} setSyncInfo('offline'); return; }
     setSyncInfo('busy');
@@ -2590,14 +2596,14 @@ function runSync(){
       setSyncInfo('ok');
     }catch(e){
       console.warn('synchro', e);
-      setSyncInfo(['OFFLINE', 'NETWORK'].includes(e.code) ? 'offline' : 'error', e.message);
+      setSyncInfo(['OFFLINE', 'NETWORK'].includes(e.code) ? 'offline' : 'error', e.message, e.code);
     }
   })().finally(() => { syncRunning = null; if (syncAgain){ syncAgain = false; syncSoon(); } });
   return syncRunning;
 }
 // 5 secondes après la dernière modification
 function syncSoon(ms){ if (syncInfo.state === 'off' && !syncEng) return; clearTimeout(syncTimer); syncTimer = setTimeout(runSync, ms == null ? 5000 : ms); }
-function setSyncInfo(st, msg){ syncInfo = {state: st, msg: msg || '', at: st === 'ok' ? Date.now() : syncInfo.at}; paintSync(); }
+function setSyncInfo(st, msg, code){ syncInfo = {state: st, msg: msg || '', code: code || '', at: st === 'ok' ? Date.now() : syncInfo.at}; paintSync(); }
 function syncText(){
   const n = syncEng ? syncEng.pending() : 0, wait = n ? ' · ' + n + ' changement' + (n > 1 ? 's' : '') + ' en attente' : '';
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'à l\u2019instant' : m < 60 ? 'il y a ' + m + ' min' : 'il y a ' + Math.round(m / 60) + ' h'; };
