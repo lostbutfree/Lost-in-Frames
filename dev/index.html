@@ -3398,7 +3398,7 @@ function showRecap(info){
     <h2>📊 Récapitulatif${info && info.source ? ' de l\u2019import' : ''}</h2>
     ${info && info.source ? `<div class="count" style="margin-bottom:8px;">Importé depuis le ${esc(info.source)}, lu sans rien y modifier.</div>` : ''}
     <table style="width:100%;border-collapse:collapse;font-size:14px;">${rows.map(([k, v]) => `<tr><td style="padding:5px 0;border-bottom:1px solid var(--border);">${esc(k)}</td><td style="padding:5px 0;border-bottom:1px solid var(--border);text-align:right;font-weight:700;">${Number(v).toLocaleString('fr-FR')}</td></tr>`).join('')}</table>
-    <div class="hint" style="margin-top:12px;">Pour vérifier : ouvre la page <b>Stats</b> ici et dans l\u2019ancienne Ma Médiathèque, elles doivent afficher les mêmes chiffres. Garde aussi ce récapitulatif sous la main pour la suite. Rien n\u2019est envoyé en ligne pour l\u2019instant.</div>
+    <div class="hint" style="margin-top:12px;">Pour vérifier : ouvre la page <b>Stats</b> ici et dans l\u2019ancienne Ma Médiathèque, elles doivent afficher les mêmes chiffres. Garde aussi ce récapitulatif sous la main pour la suite. ${KV.getItem('lif_sync_uid') ? 'Ton compte est connecté : ces données sont envoyées, chiffrées, vers tes autres appareils.' : 'Rien n\u2019est envoyé en ligne : tu n\u2019es connecté à aucun compte.'}</div>
   </div>`;
   document.body.appendChild(ov);
   ov.addEventListener('click', e => { if (e.target === ov || e.target.classList.contains('close')) ov.remove(); });
