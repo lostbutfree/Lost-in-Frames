@@ -45,10 +45,12 @@ async function create(email, phrase, prepared){
   const s = saveSession(await S().signUp(email, password));
   KV().setItem(PENDING, JSON.stringify(ring.keyring));
   await KV().putKey('data', ring.deviceKey);
-  try{ await S().sendVerifyEmail(s); }catch(e){ console.warn('e-mail de vérification', e); }
+  try{ await S().sendVerifyEmail(s, here()); }catch(e){ console.warn('e-mail de vérification', e); }
   return {recoveryCode: ring.recoveryCode};
 }
-const resendVerify = async () => S().sendVerifyEmail(await freshSession());
+// page d'où part l'e-mail : on y revient après le lien (sans paramètres ni ancre)
+const here = () => (typeof location !== 'undefined' && location.protocol === 'https:') ? location.origin + location.pathname : '';
+const resendVerify = async () => S().sendVerifyEmail(await freshSession(), here());
 
 /* 2. Après le clic dans l'e-mail : jeton rafraîchi (e-mail vérifié), trousseau envoyé. */
 async function finishSetup(){
@@ -77,7 +79,7 @@ async function signIn(email, phrase){
 }
 
 /* 4. Phrase oubliée : e-mail de réinitialisation, puis lien → clé de secours + nouvelle phrase. */
-const forgotPhrase = email => S().sendPasswordReset(checkEmail(email));
+const forgotPhrase = email => S().sendPasswordReset(checkEmail(email), here());
 /* Le lien de réinitialisation pose directement le mot de passe dérivé de la nouvelle phrase. */
 async function resetPhrase(oobCode, email, recoveryCode, newPhrase){
   C().parseRecoveryCode(recoveryCode);

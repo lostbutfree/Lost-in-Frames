@@ -3001,7 +3001,8 @@ function openAccount(start){
         ${field('a-email', 'Adresse e-mail', 'email', ctx.email, 'autocomplete="email"')}
         ${err()}
         <div style="margin-top:14px;display:flex;gap:8px;"><button class="btn small a-sendreset">Envoyer le lien</button><button class="btn ghost small a-tosignin">Retour</button></div>`,
-      sent: `<h2>E-mail envoyé</h2><div style="font-size:13px;line-height:1.6;">Si un compte existe pour <b>${esc(ctx.email)}</b>, le lien vient d\u2019y partir. Tu peux fermer cette fenêtre.</div>`,
+      sent: `<h2>E-mail envoyé</h2><div style="font-size:13px;line-height:1.6;">Si un compte existe pour <b>${esc(ctx.email)}</b>, le lien vient d\u2019y partir. N\u2019ouvre pas ce lien : fais un appui long dessus, « Copier l\u2019adresse », et colle-le ici.</div>
+        ${field('a-link', 'Lien reçu par e-mail', 'url', '', 'autocomplete="off" spellcheck="false"')}`,
       reset: `<h2>Nouvelle phrase secrète</h2>
         ${field('a-email', 'Adresse e-mail', 'email', ctx.email, 'autocomplete="email"')}
         ${field('a-code', 'Clé de secours', 'text', '', 'autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-…"')}
@@ -3039,6 +3040,15 @@ function openAccount(start){
     catch(e){ console.warn(e); if (box.contains(b)){ b.disabled = false; b.textContent = label; } showErr(e.message || String(e)); }
     finally{ busy = false; }
   }
+  // Phrase oubliée : le lien de l'e-mail peut ouvrir une page Firebase qui demande un « nouveau mot de passe »
+  // (elle casserait la phrase). On colle le lien ici : on y lit le code, même emballé par la messagerie.
+  ov.addEventListener('input', e => {
+    if (!e.target.classList.contains('a-link')) return;
+    let t = e.target.value.trim();
+    for (let i = 0; i < 3; i++){ try{ t = decodeURIComponent(t); }catch(_){ break; } }
+    const m = /[?&]mode=resetPassword\b/.test(t) && t.match(/[?&]oobCode=([A-Za-z0-9_-]+)/);
+    if (m){ ctx.oobCode = m[1]; go('reset'); }
+  });
   ov.addEventListener('click', e => {
     const t = e.target, on = c => t.closest('.' + c);
     if (t === ov || t.classList.contains('close')){

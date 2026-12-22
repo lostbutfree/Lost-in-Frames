@@ -69,9 +69,11 @@ async function refresh(s){
   return sessionFrom(j, s);
 }
 const fresh = async s => (s.idToken && Date.now() < s.expiresAt) ? s : refresh(s);
-const sendVerifyEmail = s => call(authUrl('sendOobCode'), {requestType: 'VERIFY_EMAIL', idToken: s.idToken});
+// continueUrl : la page standard de Firebase propose ensuite « Continuer » vers cette adresse (domaine autorisé)
+const withContinue = (body, url) => (url && /^https:\/\//.test(url) ? Object.assign(body, {continueUrl: url}) : body);
+const sendVerifyEmail = (s, url) => call(authUrl('sendOobCode'), withContinue({requestType: 'VERIFY_EMAIL', idToken: s.idToken}, url));
 const applyVerifyCode = oobCode => call(authUrl('update'), {oobCode});
-const sendPasswordReset = email => call(authUrl('sendOobCode'), {requestType: 'PASSWORD_RESET', email});
+const sendPasswordReset = (email, url) => call(authUrl('sendOobCode'), withContinue({requestType: 'PASSWORD_RESET', email}, url));
 const confirmPasswordReset = (oobCode, newPassword) => call(authUrl('resetPassword'), {oobCode, newPassword});
 async function changePassword(s, newPassword){ return sessionFrom(await call(authUrl('update'), {idToken: s.idToken, password: newPassword, returnSecureToken: true}), s); }
 
