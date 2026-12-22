@@ -2291,7 +2291,7 @@ function openSettings(){
   ov.innerHTML = `<div class="modal" style="max-width:620px;">
     <button class="close" title="Fermer">✕</button>
     <h2>Réglages</h2>
-    ${window.LIFAccount ? `<h3 class="set-h">🔐 Compte et synchro</h3>
+    ${window.LIFAccount ? `<h3 class="set-h">🔐 Compte Lost but Free</h3>
     <div style="font-size:13px;line-height:1.6;display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><span class="acc-line">…</span><button class="btn ghost small open-acc">Ouvrir</button></div>` : ''}
     ${CAN_PLAY ? `<h3 class="set-h">▶ Lecture dans VLC</h3>
     <ol class="set-steps">
@@ -2937,10 +2937,10 @@ function openAccount(start){
     }
     const st = ctx.st || {};
     const H = {
-      welcome: `<h2>🔐 Compte et synchro</h2>
+      welcome: `<h2>🔐 Compte Lost but Free</h2>
         <div style="font-size:13px;line-height:1.6;">Un compte sert à retrouver ta médiathèque sur tes autres appareils.
         Tout est chiffré sur l\u2019appareil avec ta <b>phrase secrète</b> avant de partir en ligne : personne d\u2019autre ne peut le lire, pas même le service qui l\u2019héberge.
-        Sans compte, l\u2019app marche aussi, seulement sur cet appareil.</div>
+        Sans compte, l\u2019app marche aussi, seulement sur cet appareil.<br>C\u2019est le même compte que sur le site Lost but Free (Mon espace) : une seule adresse, une seule phrase.</div>
         <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn small a-new">Créer mon compte</button><button class="btn ghost small a-have">J\u2019ai déjà un compte</button></div>`,
       create: `<h2>Créer mon compte</h2>
         ${field('a-email', 'Adresse e-mail', 'email', ctx.email, 'autocomplete="email"')}
@@ -2968,7 +2968,7 @@ function openAccount(start){
         <div style="margin-top:14px;display:flex;gap:8px;"><button class="btn small a-login">Se connecter</button>${st.hasAccount ? '' : '<button class="btn ghost small a-back">Retour</button>'}</div>
         <div class="count" style="margin-top:10px;"><button class="link a-forgot">Phrase secrète oubliée ?</button></div>`,
       forgot: `<h2>Phrase secrète oubliée</h2>
-        <div style="font-size:13px;line-height:1.6;">Tu vas recevoir un lien par e-mail. Ouvre-le <b>sur cet appareil</b>, avec ta clé de secours sous la main : tu choisiras une nouvelle phrase.</div>
+        <div style="font-size:13px;line-height:1.6;">Tu vas recevoir un lien par e-mail. Il ouvre <b>Mon espace</b> sur le site Lost but Free : avec ta clé de secours sous la main, tu y choisis une nouvelle phrase. Reviens ensuite ici te connecter avec elle.</div>
         ${field('a-email', 'Adresse e-mail', 'email', ctx.email, 'autocomplete="email"')}
         ${err()}
         <div style="margin-top:14px;display:flex;gap:8px;"><button class="btn small a-sendreset">Envoyer le lien</button><button class="btn ghost small a-tosignin">Retour</button></div>`,
@@ -2986,7 +2986,7 @@ function openAccount(start){
         ${field('a-p1', 'Ta nouvelle phrase secrète', 'password', '', 'autocomplete="current-password"')}
         ${err()}
         <div style="margin-top:14px;"><button class="btn small a-dorecover">Valider</button></div>`,
-      ok: `<h2>🔐 Compte et synchro</h2>
+      ok: `<h2>🔐 Compte Lost but Free</h2>
         <div style="font-size:13px;line-height:1.6;">Connecté : <b>${esc(st.email)}</b>. Tes données sont chiffrées sur cet appareil avant de partir en ligne.
         <div class="count acc-sync" style="margin-top:4px;">${esc(syncText())}${syncInfo.state === 'error' ? ' : ' + esc(syncInfo.msg) : ''} · <button class="link a-syncnow">synchroniser maintenant</button></div>${syncInfo.code === 'OTHER_ACCOUNT' ? `<div class="hint" style="margin-top:8px;">Cet appareil était lié à un autre compte. Si tu as créé ce compte parce que l\u2019ancien est perdu (phrase et clé de secours oubliées), tu peux y mettre les données de cet appareil. <button class="btn small a-adopt" style="margin-top:6px;">Mettre les données de cet appareil dans ce compte</button></div>` : ''}${/TOKEN_EXPIRED|INVALID_REFRESH_TOKEN|USER_NOT_FOUND|USER_DISABLED|INVALID_ID_TOKEN/.test(syncInfo.code) ? '<div class="hint" style="margin-top:8px;">Ta session n\u2019est plus valable (phrase changée sur un autre appareil ?). Verrouille cet appareil puis reconnecte-toi.</div>' : ''}</div>
         <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn ghost small a-tochange">Changer de phrase secrète</button><button class="btn ghost small a-lock">Verrouiller cet appareil</button></div>`,
@@ -3030,7 +3030,7 @@ function openAccount(start){
     }
     if (on('a-syncnow')){ runSync().then(() => { if (view === 'ok') go('ok'); }); return; }
     if (on('a-copy')){ (navigator.clipboard ? navigator.clipboard.writeText(ctx.ring.recoveryCode) : Promise.reject()).then(() => toast('Clé de secours copiée.'), () => toast('Copie impossible : sélectionne la clé et copie-la.')); return; }
-    if (on('a-save')){ download('Lost in Frames - cle de secours.txt', 'Lost in Frames · clé de secours\r\nCompte : ' + ctx.email + '\r\n\r\n' + ctx.ring.recoveryCode + '\r\n\r\nElle permet de récupérer tes données si tu oublies ta phrase secrète. Garde-la en lieu sûr, hors de ton téléphone.\r\n'); return; }
+    if (on('a-save')){ download('Compte Lost but Free - cle de secours.txt', 'Compte Lost but Free · clé de secours\r\nCompte : ' + ctx.email + '\r\n\r\n' + ctx.ring.recoveryCode + '\r\n\r\nElle permet de récupérer tes données si tu oublies ta phrase secrète. Garde-la en lieu sûr, hors de ton téléphone.\r\n'); return; }
     if (on('a-create')) return run('.a-create', async () => {
       same(); ctx.email = val('a-email'); ctx.phrase = val('a-p1');
       ctx.ring = await A.prepare(ctx.email, ctx.phrase);
@@ -3184,7 +3184,7 @@ function paintSync(){
   const el = document.getElementById('lifSync'); if (!el) return;
   if (syncInfo.state === 'off'){ el.hidden = true; return; }
   el.hidden = false; el.textContent = syncText();
-  el.title = syncInfo.state === 'error' ? syncInfo.msg + ' (clique pour le détail)' : 'Compte et synchro';
+  el.title = syncInfo.state === 'error' ? syncInfo.msg + ' (clique pour le détail)' : 'Compte Lost but Free';
   el.classList.toggle('err', syncInfo.state === 'error');
 }
 (function(){
