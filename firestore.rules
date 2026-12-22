@@ -9,17 +9,30 @@ service cloud.firestore {
     function verified() {
       return request.auth != null && request.auth.token.email_verified == true;
     }
-    // Lost in Frames : réservée aux invités
-    match /users/{uid}/{doc=**} {
-      allow read, write: if invited() && request.auth.uid == uid;
+    // Lost in Frames : réservée aux invités (tout sauf l'espace perso lbf/, qui a ses propres limites)
+    match /users/{uid}/{coll}/{doc=**} {
+      allow read, write: if invited() && request.auth.uid == uid && coll != 'lbf';
     }
     // le trousseau (clé de données emballée par la phrase) : nécessaire à tout compte pour ouvrir son espace
     match /users/{uid}/meta/keyring {
-      allow read, write: if verified() && request.auth.uid == uid;
+      allow read, delete: if verified() && request.auth.uid == uid;
+      allow create, update: if verified() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['v', 'alg', 'kdf', 'iter', 'saltPhrase', 'byPhrase', 'saltRecovery', 'byRecovery'])
+        && request.resource.data.byPhrase is string && request.resource.data.byPhrase.size() <= 200
+        && request.resource.data.byRecovery is string && request.resource.data.byRecovery.size() <= 200;
     }
-    // espace perso Lost but Free (spots, carnet de pêche…) : paquets chiffrés, propriétaire seulement
-    match /users/{uid}/lbf/{doc=**} {
-      allow read, write: if verified() && request.auth.uid == uid;
+    // espace perso Lost but Free : paquets chiffrés, propriétaire seulement.
+    // Ouvert à tout le monde : seuls les documents prévus, et une taille plafonnée, pour que personne
+    // ne puisse remplir la base gratuite (et faire tomber Lost in Frames avec).
+    match /users/{uid}/lbf/{doc} {
+      allow read, delete: if verified() && request.auth.uid == uid;
+      allow create, update: if verified() && request.auth.uid == uid
+        && (doc in ['spots', 'carnet', 'profil'] || doc.matches('piece-[a-z0-9]{6,32}'))
+        && request.resource.data.keys().hasOnly(['ver', 'iv', 'ct', 'vide'])
+        && (!('ct' in request.resource.data)
+            || (request.resource.data.ct is string && request.resource.data.ct.size() <= 600000
+                && request.resource.data.iv is string && request.resource.data.iv.size() <= 40
+                && request.resource.data.ver is int));
     }
     // notes de la communauté : chacun écrit seulement sa propre note (un entier de 1 à 5), tout invité lit la moyenne
     match /ratings/{key}/votes/{uid} {

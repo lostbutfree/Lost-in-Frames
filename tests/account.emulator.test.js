@@ -29,12 +29,21 @@ const adminGet = path => fetch(`${FS}/v1/projects/${PID}/databases/(default)/doc
   {
     const s = await A.freshSession();
     // … son espace Lost but Free est à elle…
-    const w1 = await S.setDoc(s, 'users/' + s.uid + '/lbf/test', {ok: 1}, {mustNotExist: true});
+    const P = 'users/' + s.uid + '/lbf/', pk = n => ({ver: n, iv: 'aXY=', ct: 'Y3Q' + n});
+    const w1 = await S.setDoc(s, P + 'profil', pk(1), {mustNotExist: true});
     // écriture « seulement si personne n'a écrit entre-temps » (mes spots) : passe avec la bonne date, refusée sinon
-    const w2 = await S.setDoc(s, 'users/' + s.uid + '/lbf/test', {ok: 2}, {updateTime: w1.updateTime});
+    const w2 = await S.setDoc(s, P + 'profil', pk(2), {updateTime: w1.updateTime});
     assert(w2.updateTime && w2.updateTime !== w1.updateTime);
-    await assert.rejects(S.setDoc(s, 'users/' + s.uid + '/lbf/test', {ok: 3}, {updateTime: w1.updateTime}), e => e.code === 'FAILED_PRECONDITION');
-    assert.strictEqual((await S.getDoc(s, 'users/' + s.uid + '/lbf/test')).data.ok, 2);
+    await assert.rejects(S.setDoc(s, P + 'profil', pk(3), {updateTime: w1.updateTime}), e => e.code === 'FAILED_PRECONDITION');
+    assert.strictEqual((await S.getDoc(s, P + 'profil')).data.ver, 2);
+    // limites de l'espace perso : seulement les documents prévus, des paquets, et pas trop gros
+    await S.setDoc(s, P + 'piece-pabc123xyz', pk(1));
+    await S.setDoc(s, P + 'piece-pabc123xyz', {vide: true});
+    await assert.rejects(S.setDoc(s, P + 'n-importe-quoi', pk(1)), e => e.code === 'PERMISSION_DENIED');
+    await assert.rejects(S.setDoc(s, P + 'spots', {ver: 1, iv: 'x', ct: 'y', pub: 'texte en clair'}), e => e.code === 'PERMISSION_DENIED');
+    await assert.rejects(S.setDoc(s, P + 'carnet', {ver: 1, iv: 'x', ct: 'x'.repeat(600001)}), e => e.code === 'PERMISSION_DENIED');
+    await assert.rejects(S.setDoc(s, P + 'spots/sous/dossier', pk(1)), e => e.code === 'PERMISSION_DENIED');
+    await assert.rejects(S.setDoc(s, 'users/' + s.uid + '/meta/keyring', {v: 1, cadeau: 'x'.repeat(1000)}), e => e.code === 'PERMISSION_DENIED');
     // … mais Lost in Frames reste fermée tant qu'elle n'est pas invitée
     await assert.rejects(S.setDoc(s, 'users/' + s.uid + '/packs/state-00', {ver: 1}), e => e.code === 'PERMISSION_DENIED');
     await assert.rejects(S.getManifest(s), e => e.code === 'PERMISSION_DENIED');
@@ -73,6 +82,15 @@ const adminGet = path => fetch(`${FS}/v1/projects/${PID}/databases/(default)/doc
   st = await A.changePhrase('nouvelle phrase pour alice', 'troisième phrase pour alice'); assert(st.unlocked);
   globalThis.KV = makeKV(); st = await A.signIn(email, 'troisième phrase pour alice'); assert(st.unlocked);
   st = await A.lock(); assert(!st.unlocked && !st.hasAccount);
+  // --- supprimer le compte : tout part, y compris Lost in Frames, et le compte n'existe plus ---
+  globalThis.KV = makeKV(); st = await A.signIn(email, 'troisième phrase pour alice');
+  const uidA = A.session().uid;
+  await S.setDoc(A.session(), `users/${uidA}/lbf/spots`, {ver: 1, iv: 'aXY=', ct: 'Y3Q='});
+  await assert.rejects(A.deleteEverything('mauvaise phrase pour alice'), /incorrecte/);
+  st = await A.deleteEverything('troisième phrase pour alice'); 
+  assert(!A.session());
+  for (const p of [`users/${uidA}/lbf/spots`, `users/${uidA}/packs/test`, `users/${uidA}/meta/keyring`]) assert((await adminGet(p)).error, p + ' encore là');
+  await assert.rejects(A.signIn(email, 'troisième phrase pour alice'), /incorrecte/);
   void kvA;
   console.log('compte (émulateurs) : tous les tests passent');
 })().catch(e => { console.error('ÉCHEC', e); process.exit(1); });
