@@ -285,10 +285,28 @@ async function deletePublic(s){
   }
 }
 
+// ----- prises de pêche partagées (Météo-pêche, compte Lost but Free) : prises/<uid>-<id> -----
+// Une copie publique, à part du carnet chiffré : lisible par tous, même sans compte. Jamais de position précise :
+// au plus le milieu d'un plan d'eau connu, et seulement si la personne l'a choisi.
+async function listPrises(max){
+  const r = await call(docsBase() + ':runQuery?key=' + CONFIG.apiKey, {structuredQuery: {from: [{collectionId: 'prises'}],
+    orderBy: [{field: {fieldPath: 'at'}, direction: 'DESCENDING'}], limit: max || 60}});
+  return (r || []).map(x => x.document).filter(Boolean).map(d => Object.assign({id: d.name.split('/').pop()}, fromFields(d)));
+}
+const setPrise = (s, id, data) => setDoc(s, 'prises/' + s.uid + '-' + id, Object.assign({}, data, {uid: s.uid}));
+const deletePrise = (s, id) => deleteDoc(s, 'prises/' + s.uid + '-' + id);
+// à la suppression du compte : toutes ses prises partagées
+async function deletePrises(s){
+  const r = await call(docsBase() + ':runQuery', {structuredQuery: {from: [{collectionId: 'prises'}],
+    where: {fieldFilter: {field: {fieldPath: 'uid'}, op: 'EQUAL', value: {stringValue: s.uid}}}}}, s.idToken);
+  for (const d of (r || []).map(x => x.document).filter(Boolean)) await deleteDoc(s, 'prises/' + d.name.split('/').pop());
+}
+
 const API = {name: 'firebase', CONFIG, SyncError, signUp, signIn, refresh, fresh, sendVerifyEmail, applyVerifyCode,
   sendPasswordReset, confirmPasswordReset, changePassword, getDoc, setDoc, deleteDoc, listDocs, deleteAccount, getKeyring, createKeyring, updateKeyring,
   getManifest, getPacks, commitPacks, pushVotes, pushFollows, getRating,
-  pushSeen, scanGroup, communityTop, getQuotes, setQuote, setHeart, allQuotes, deletePublic};
+  pushSeen, scanGroup, communityTop, getQuotes, setQuote, setHeart, allQuotes, deletePublic,
+  listPrises, setPrise, deletePrise, deletePrises};
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 root.LIFSync = API;
 })(typeof window !== 'undefined' ? window : globalThis);
