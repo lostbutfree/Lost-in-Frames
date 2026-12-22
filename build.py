@@ -24,6 +24,17 @@ out = (out.replace('__LIF_ENV__', 'test' if test else 'prod')
 # l'ancien /dev/ du dépôt de prod (branche dev) et le site de test ne doivent pas apparaître dans Google
 indexable = prod_repo and not test and os.environ.get('GITHUB_REF_NAME') == 'main'
 out = out.replace('__ROBOTS__', '' if indexable else '<meta name="robots" content="noindex, nofollow">\n')
+# Protection CSP : seuls les scripts de l'app (empreintes calculées ici) et les services utilisés
+# (TMDB, connexion et base Firebase) sont permis ; tout script injecté ou tout autre envoi est bloqué.
+import base64
+empreintes = sorted({"'sha256-" + base64.b64encode(hashlib.sha256(m.encode('utf-8')).digest()).decode() + "'"
+                     for m in re.findall(r'<script>(.*?)</script>', out, re.S)})
+csp = ("default-src 'self'; script-src 'self' " + ' '.join(empreintes) + "; style-src 'self' 'unsafe-inline'; "
+       "img-src 'self' data: blob: https://image.tmdb.org; font-src 'self'; "
+       "connect-src 'self' https://api.themoviedb.org https://image.tmdb.org https://identitytoolkit.googleapis.com "
+       "https://securetoken.googleapis.com https://firestore.googleapis.com; "
+       "worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'")
+out = out.replace('__CSP__', '<meta http-equiv="Content-Security-Policy" content="' + csp + '">\n', 1)
 dist = root / 'dist'
 if dist.exists():
     shutil.rmtree(dist)

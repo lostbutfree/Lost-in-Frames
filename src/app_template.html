@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+__CSP__<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>__TITRE__</title>
 <meta name="description" content="Appli gratuite pour suivre tes films, séries et animes : ce que tu as vu, l'épisode où tu en es, les prochaines sorties. Tout reste sur ton appareil, sans pub.">
 __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
@@ -742,6 +742,8 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
 const LIF_ENV = '__LIF_ENV__';
 const LIF_FIREBASE = __LIF_FIREBASE__;
 const lifNom = n => LIF_ENV === 'test' ? n + '-test' : n;
+// affiche introuvable : on la retire (remplace un « onerror » en ligne, interdit par la protection CSP)
+document.addEventListener('error', e => { const t = e.target; if (t && t.hasAttribute && t.hasAttribute('data-retirer-si-erreur')) t.remove(); }, true);
 </script>
 <script>__CRYPTO__</script>
 <script>__SYNC__</script>
@@ -5088,7 +5090,7 @@ function discCard(r, opts){
   return `<div class="card disc-card" data-dk="${esc(key)}"${opts.show ? ` data-dshow="${esc(opts.show)}"` : ''}>
     <div class="cover" style="--h:${h}" data-dopen="1" title="Voir le résumé">
       <span class="mono">${esc(monogram(r.t))}</span><span class="mono-name">${esc(r.t)}</span>
-      ${r.p ? `<img class="poster" loading="lazy" src="${IMG_BASE + esc(r.p)}" alt="" onerror="this.remove()">` : ''}
+      ${r.p ? `<img class="poster" loading="lazy" src="${IMG_BASE + esc(r.p)}" alt="" data-retirer-si-erreur>` : ''}
       <span class="type-icon">${icon}</span>${r.y ? `<span class="year-badge">${esc(r.y)}</span>` : ''}
       ${opts.taste ? '<span class="taste">✨ tes goûts</span>' : ''}
       ${opts.date !== undefined ? `<span class="date-badge">${opts.date ? '📅 ' + esc(fmtDate(opts.date)) + (countdown(opts.date) ? `<span class="cd">${esc(countdown(opts.date))}</span>` : '') : '📅 date à venir'}</span>` : ''}
