@@ -128,6 +128,8 @@ async function deleteEverything(phrase){
     catch(e){ if (e.code !== 'PERMISSION_DENIED') throw e; }   // pas invité : rien de Lost in Frames
     for (const n of names) await S().deleteDoc(s, 'users/' + s.uid + '/' + coll + '/' + n);
   };
+  // notes, suivis, vus, répliques, cœurs (invités de Lost in Frames seulement)
+  try{ await S().deletePublic(s); }catch(e){ if (e.code !== 'PERMISSION_DENIED') throw e; }
   await tryAll('lbf');
   await tryAll('packs');
   try{ await S().deleteDoc(s, 'users/' + s.uid + '/meta/manifest'); }catch(e){ if (e.code !== 'PERMISSION_DENIED') throw e; }
