@@ -973,11 +973,19 @@ function animeFromTmdb(d, type){
 // résultat TMDB abrégé (Découvrir, recherche) : même règle, avec ce qu'on a sous la main
 function slimIsAnime(r){ return (r.g || []).includes(16) && ANIME_LANGS.includes(r.l || ''); }
 function tmdbRefOf(id){ const t = tmdb[id]; return t && t.tmdbId && !t.none ? {type: t.type === 'tv' ? 'tv' : 'movie', id: t.tmdbId} : null; }
+// TMDB dit « anime » (genre Animation + Japon/Chine/Corée…) : c'est un anime, point.
+// Règle de Tito : un anime ne s'affiche JAMAIS dans Séries, quoi qu'il arrive (synchro, ancien rangement, clic).
+function tvIsAnime(tid){
+  if (!tid) return false;
+  const t = tmdbTv[tid], m = animeMeta['tv:' + tid];
+  return !!((t && t.anime === true) || (m && m.a === true));
+}
 // true / false / null (on ne sait pas encore)
 function animeVerdict(id, type, tid){
   const o = overrides[id];
-  if (o && typeof o.anime === 'boolean') return o.anime;
   const ref = tid ? {type, id: tid} : tmdbRefOf(id);
+  if (ref && ref.type === 'tv' && tvIsAnime(ref.id)) return true;
+  if (o && typeof o.anime === 'boolean') return o.anime;
   if (!ref) return null;
   const m = animeMeta[ref.type + ':' + ref.id];
   if (m) return m.a;
@@ -993,7 +1001,8 @@ function applyAnimeCats(){
   for (const sh of catalog.shows || []){
     if (sh.folderCat === undefined) sh.folderCat = sh.cat;
     const o = overrides[sh.id];
-    if (o && o.anime === true) sh.cat = 'animes';
+    const ref = tmdbRefOf(sh.id);
+    if ((o && o.anime === true) || (ref && ref.type === 'tv' && tvIsAnime(ref.id))) sh.cat = 'animes';
     else if (o && o.anime === false) sh.cat = 'series';
     else sh.cat = animeVerdict(sh.id, 'tv') === true ? 'animes' : sh.folderCat;
   }
@@ -1493,7 +1502,8 @@ function getShow(id){
   if (previewShow && previewShow.id === id && !custom.some(x => x.id === id)) return {id, name: previewShow.r.t, groups: [], virtual: true, preview: true, cat: previewShow.cat};
   const c = custom.find(x => x.id === id && !x.wish && (x.cat === 'series' || x.cat === 'animeShows'));
   if (!c) return null;
-  const v = {id: c.id, name: c.title, groups: [], virtual: true, cat: c.cat === 'animeShows' ? 'animes' : 'series'};
+  const t = tmdb[c.id], tid = +(c.tmdbId || (t && t.type !== 'movie' && t.tmdbId) || 0);
+  const v = {id: c.id, name: c.title, groups: [], virtual: true, cat: c.cat === 'animeShows' || tvIsAnime(tid) ? 'animes' : 'series'};
   return v;
 }
 function isVirtualShow(id){ const c = custom.find(x => x.id === id); return !!(c && !c.wish && (c.cat === 'series' || c.cat === 'animeShows')); }
@@ -2090,7 +2100,7 @@ function renderShowsTab(){
     const customCat = cat === 'series' ? 'series' : 'animeShows';
     // série vue hors disque avec sa liste d'épisodes : mêmes filtres que les autres séries (en cours, vu, à voir)
     const customOk = c => { const v = getShow(c.id); return v && tvDataFor(v) && currentFilter !== 'disque' && currentFilter !== 'manquant' ? matchShow(showProgress(v)) : matchFilm(flags(c)); };
-    const customs = custom.filter(c => c.cat === customCat && !c.wish).filter(c => customOk(c) && matchSearch(c.title));
+    const customs = custom.filter(c => !c.wish && (isVirtualShow(c.id) ? (getShow(c.id) || {}).cat === cat : c.cat === customCat)).filter(c => customOk(c) && matchSearch(c.title));
     if (!shows.length && !customs.length) continue;
     any = true;
     const solo = shows.filter(s => !s.franchise).sort(showOrder());
@@ -3223,8 +3233,9 @@ function syncCollections(){
         for (const c of custom){ if (!c || !c.id){ out.push(c); continue; } if (c.id in m && !seen.has(c.id)){ out.push(m[c.id]); seen.add(c.id); } }
         for (const id of Object.keys(m)) if (!seen.has(id)) out.push(m[id]);
         custom = out; lsSet(KEYS.custom, custom);
+        fixAnimeCats(); applyAnimeCats();   // une ancienne copie venue d'un autre appareil ne remet jamais un anime dans Séries
       })},
-    {name: 'overrides', read: () => overrides, write: m => fromRemote(() => { overrides = m; lsSet(KEYS.overrides, overrides); })},
+    {name: 'overrides', read: () => overrides, write: m => fromRemote(() => { overrides = m; lsSet(KEYS.overrides, overrides); applyAnimeCats(); })},
     {name: 'added', read: () => addedAt, write: m => fromRemote(() => { addedAt = m; lsSet(ADDED_KEY, addedAt); })},
     {name: 'knownyears', read: () => globalThis.LIF_KNOWN_YEARS || {},
       write: m => fromRemote(() => { globalThis.LIF_KNOWN_YEARS = m; KV.setItem('lif_known_years', JSON.stringify(m)); })},
@@ -5758,7 +5769,7 @@ function fixAnimeCats(){
     if (c.cat !== 'series') continue;
     const t = tmdb[c.id], tid = +(c.tmdbId || (t && t.type !== 'movie' && t.tmdbId) || 0);
     const tv = tid && tmdbTv[tid];
-    if (tv && tv.anime === true){ c.cat = 'animeShows'; moved.push(c.id); }
+    if (tvIsAnime(tid)){ c.cat = 'animeShows'; moved.push(c.id); }
   }
   if (!moved.length) return;
   try{ const k = 'lif_before_animecat', prev = JSON.parse(KV.getItem(k) || '[]'); KV.setItem(k, JSON.stringify(prev.concat(moved))); }catch(e){}
