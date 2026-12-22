@@ -2,12 +2,11 @@
 # Deux dépôts, comme pour Lost but Free :
 #   lostinframes/lostinframes-dev      main -> https://lostinframes.github.io/lostinframes-dev/  (SITE DE TEST, base Firebase de test)
 #   lostinframes/lostinframes.github.io main -> https://lostinframes.github.io/                  (PROD, base Firebase de prod)
-# (ancien site de test : branche dev du dépôt de prod -> /dev/, gardé jusqu'à la mise en prod)
 # build.py choisit tout seul test ou prod d'après le nom du dépôt.
 name: Publier sur GitHub Pages
 on:
   push:
-    branches: [main, dev]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: write
@@ -40,13 +39,9 @@ jobs:
             git -C site checkout --orphan gh-pages
             git -C site rm -rf --quiet .
           fi
-          if [ "${GITHUB_REF_NAME}" = "main" ]; then
-            find site -mindepth 1 -maxdepth 1 ! -name .git ! -name dev -exec rm -rf {} +
-            cp -r dist/. site/
-          else
-            rm -rf site/dev && mkdir -p site/dev
-            cp -r dist/. site/dev/
-          fi
+          # l'ancien site de test /dev/ est retiré avec le reste (remplacé par lostinframes-dev)
+          find site -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -r dist/. site/
           touch site/.nojekyll
           git -C site add -A
           if git -C site diff --cached --quiet; then echo "Rien a publier"; exit 0; fi
