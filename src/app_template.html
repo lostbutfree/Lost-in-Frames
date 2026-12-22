@@ -1578,6 +1578,11 @@ function mergedView(sh, data){
       if (!take(k, ep)) unmapped.push(ep);
     }
   }
+  // série encore diffusée : les épisodes sans date placés après le dernier daté ne sont pas encore programmés
+  const running = !/ended|canceled/i.test(tv.status || '');
+  const flat = regular.flatMap(se => se.eps);
+  const lastDated = flat.reduce((n, te, i) => te.air ? i : n, -1);
+  const unscheduled = new Set(running && lastDated >= 0 ? flat.slice(lastDated + 1) : []);
   let moved = false;
   const groups = [];
   for (const se of seasons){
@@ -1592,8 +1597,8 @@ function mergedView(sh, data){
         alt: local && local.title && te.name && SL.norm(local.title) !== SL.norm(te.name) ? local.title : null,
         air: te.air || null, rt: te.rt || tv.rt || null, ov: te.ov || '', ovEn: !!te.en, still: te.still || null,
         // pas encore sorti : date de diffusion dans le futur (même si un fichier porte ce numéro),
-        // ou annoncé sans date et absent du disque
-        upcoming: te.air ? te.air > TODAY : !local, bonus: false
+        // ou annoncé sans date : absent du disque, ou pas encore programmé (même si un fichier a été rapproché de ce numéro)
+        upcoming: te.air ? te.air > TODAY : !local || unscheduled.has(te), bonus: false
       };
     });
     if (se.n === 0 && !items.some(i => i.owned)) continue;
@@ -4337,6 +4342,9 @@ function pickResult(r, kind){
   };
 }
 async function autoMatch(job){
+  // titre ajouté depuis TMDB : son numéro est connu (et synchronisé), on ne cherche jamais par le nom.
+  // Deux « One Piece » (l'anime et la série Netflix) recevaient sinon la même fiche sur un nouvel appareil.
+  if (job.tmdbId) return pickResult(await tmdbGet(`/${job.kind}/${job.tmdbId}`, {language: 'fr-FR'}), job.kind);
   if (job.kind === 'movie'){
     const q = movieQuery(job.title);
     const tries = [[q, job.year], [q, null], [q.replace(/\s+\d+$/, ''), job.year]];
@@ -4351,7 +4359,10 @@ async function autoMatch(job){
     for (const query of tries){
       if (!query) continue;
       const res = await tmdbGet('/search/tv', {query, language: 'fr-FR'});
-      if (res.results && res.results.length) return pickResult(res.results[0], 'tv');
+      // rangée dans Animes : à nom égal, l'anime passe avant la série avec de vrais acteurs
+      const l = res.results || [], same = r => [r.name, r.original_name].some(n => SL.norm(n || '') === SL.norm(query));
+      const hit = (job.anime && l.find(r => same(r) && animeFromTmdb(r, 'tv'))) || l[0];
+      if (hit) return pickResult(hit, 'tv');
     }
   }
   return {none: true, at: Date.now()};
@@ -4360,12 +4371,13 @@ let fetchingPosters = false;
 async function fetchMissingPosters(){
   if (fetchingPosters) return;
   if (!tmdbKey() && !askTmdbKey()) return;
+  fixWrongRefs();
   const jobs = [];
   for (const it of catalog.films.concat(catalog.animeMovies, custom.filter(c => c.cat === 'films' || c.cat === 'animeMovies'))){
-    if (!tmdb[it.id]) jobs.push({id: it.id, kind: 'movie', title: dispTitle(it), year: dispYear(it)});
+    if (!tmdb[it.id]) jobs.push({id: it.id, kind: 'movie', title: dispTitle(it), year: dispYear(it), tmdbId: it.custom ? +it.tmdbId || null : null});
   }
-  for (const sh of catalog.shows) if (!tmdb[sh.id]) jobs.push({id: sh.id, kind: 'tv', title: sh.name});
-  for (const c of custom.filter(c => c.cat === 'series' || c.cat === 'animeShows')) if (!tmdb[c.id]) jobs.push({id: c.id, kind: 'tv', title: c.title});
+  for (const sh of catalog.shows) if (!tmdb[sh.id]) jobs.push({id: sh.id, kind: 'tv', title: sh.name, anime: sh.cat === 'animes'});
+  for (const c of custom.filter(c => c.cat === 'series' || c.cat === 'animeShows')) if (!tmdb[c.id]) jobs.push({id: c.id, kind: 'tv', title: c.title, anime: c.cat === 'animeShows', tmdbId: +c.tmdbId || null});
   if (!jobs.length) return;
   fetchingPosters = true;
   let done = 0, found = 0, stop = false;
@@ -4588,6 +4600,9 @@ function openPosterChooser(id, kind, title){
       const pick = current[+r.dataset.i];
       tmdb[id] = Object.assign(pick, {manual: true});
       lsSet(KEYS.tmdb, tmdb);
+      // titre ajouté à la main : le numéro suit ton choix, sur tous tes appareils
+      const own = custom.find(c => c.id === id), kindOk = own && (own.kind || (own.cat === 'series' || own.cat === 'animeShows' ? 'tv' : 'movie')) === pick.type;
+      if (kindOk && +own.tmdbId !== +pick.tmdbId){ own.tmdbId = pick.tmdbId; lsSet(KEYS.custom, custom); fixAnimeCats(); }
       ov.remove();
       invalidateViews();
       refreshAfterChange();
@@ -5765,6 +5780,19 @@ function migrateSeenGhosts(){
 }
 // séries ajoutées à la main rangées dans « Séries » alors que ce sont des animes (animation japonaise, chinoise ou coréenne
 // selon TMDB) : on les range dans « Animes ». Rien d'autre ne change (identifiant, coches) ; la liste d'avant est gardée.
+// titres ajoutés à la main : la fiche TMDB trouvée par le nom sur un autre appareil peut être celle d'un homonyme.
+// Le numéro gardé avec le titre fait foi : la mauvaise fiche est oubliée, la bonne est redemandée. Aucune coche ne change.
+function fixWrongRefs(){
+  let n = 0;
+  for (const c of custom){
+    const t = c && tmdb[c.id];
+    if (!t || t.manual || !+c.tmdbId) continue;   // affiche choisie par toi : on n'y touche pas
+    const kind = c.kind === 'tv' || c.cat === 'series' || c.cat === 'animeShows' ? 'tv' : 'movie';
+    if (+t.tmdbId === +c.tmdbId && (t.type || kind) === kind) continue;
+    delete tmdb[c.id]; n++;
+  }
+  if (n){ lsSet(KEYS.tmdb, tmdb); invalidateViews(); }
+}
 function fixAnimeCats(){
   const moved = [];
   for (const c of custom){
@@ -5799,6 +5827,7 @@ new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) i
 cachesReady.then(() => { loadDiskMap().catch(() => {}); syncVotesSoon(8000); setTimeout(() => saveNotifPlan(), 5000);
   invalidateViews();
   migrateSeenGhosts();
+  fixWrongRefs();
   fixAutoCheckedSeries();
   fixAnimeCats();
   reindex(); invalidateViews();
