@@ -115,8 +115,27 @@ async function changePhrase(oldPhrase, newPhrase){
 /* 6. Verrouiller cet appareil : efface la clé et la session (les données locales restent). */
 async function lock(){ await KV().delKey('data'); saveSession(null); KV().removeItem(PENDING); return status(); }
 
+/* 7. Supprimer le compte : tout ce qui est en ligne (espace perso, données Lost in Frames, trousseau), puis le compte.
+      La phrase est redemandée : personne ne supprime le compte d'un appareil laissé ouvert. */
+async function deleteEverything(phrase){
+  let s = session(); if (!s) throw new Error('Pas de compte sur cet appareil.');
+  s = saveSession(await S().signIn(s.email, await C().accountPassword(C().normPhrase(phrase), s.email)));
+  const tryAll = async (coll) => {
+    let names = [];
+    try{ names = await S().listDocs(s, 'users/' + s.uid + '/' + coll); }
+    catch(e){ if (e.code !== 'PERMISSION_DENIED') throw e; }   // pas invité : rien de Lost in Frames
+    for (const n of names) await S().deleteDoc(s, 'users/' + s.uid + '/' + coll + '/' + n);
+  };
+  await tryAll('lbf');
+  await tryAll('packs');
+  try{ await S().deleteDoc(s, 'users/' + s.uid + '/meta/manifest'); }catch(e){ if (e.code !== 'PERMISSION_DENIED') throw e; }
+  await S().deleteDoc(s, 'users/' + s.uid + '/meta/keyring');
+  await S().deleteAccount(s);
+  await lock();
+}
+
 const dataKey = () => KV().getKey('data');
 
-const API = {MIN_PHRASE, status, prepare, session, freshSession, create, resendVerify, finishSetup, signIn, forgotPhrase, resetPhrase, recoverAndRewrap, changePhrase, lock, dataKey};
+const API = {MIN_PHRASE, status, prepare, session, freshSession, create, resendVerify, finishSetup, signIn, forgotPhrase, resetPhrase, recoverAndRewrap, changePhrase, lock, deleteEverything, dataKey};
 root.LIFAccount = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -119,6 +119,23 @@ async function setDoc(s, path, data, precondition){
   return {updateTime: d.updateTime};
 }
 
+async function deleteDoc(s, path){
+  try{ await call(docsBase() + '/' + path, undefined, s.idToken, 'DELETE'); }
+  catch(e){ if (e.code !== 'NOT_FOUND') throw e; }
+}
+// noms des documents d'une collection (ids seulement, par pages de 300)
+async function listDocs(s, path){
+  const out = []; let page = '';
+  do{
+    const r = await call(docsBase() + '/' + path + '?pageSize=300&mask.fieldPaths=ver' + (page ? '&pageToken=' + encodeURIComponent(page) : ''), undefined, s.idToken, 'GET');
+    for (const d of (r.documents || [])) out.push(d.name.split('/').pop());
+    page = r.nextPageToken || '';
+  }while(page);
+  return out;
+}
+// supprime le compte lui-même (après avoir effacé ses documents : ensuite, plus aucun droit pour le faire)
+const deleteAccount = s => call(authUrl('delete'), {idToken: s.idToken});
+
 // trousseau : la clé de données emballée deux fois (phrase, clé de secours) + sels. Rien de lisible.
 const keyringPath = uid => 'users/' + uid + '/meta/keyring';
 const getKeyring = async s => { const d = await getDoc(s, keyringPath(s.uid)); return d ? d.data : null; };
@@ -190,7 +207,7 @@ async function getRating(s, key){
 }
 
 const API = {name: 'firebase', CONFIG, SyncError, signUp, signIn, refresh, fresh, sendVerifyEmail, applyVerifyCode,
-  sendPasswordReset, confirmPasswordReset, changePassword, getDoc, setDoc, getKeyring, createKeyring, updateKeyring,
+  sendPasswordReset, confirmPasswordReset, changePassword, getDoc, setDoc, deleteDoc, listDocs, deleteAccount, getKeyring, createKeyring, updateKeyring,
   getManifest, getPacks, commitPacks, pushVotes, pushFollows, getRating};
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 root.LIFSync = API;
