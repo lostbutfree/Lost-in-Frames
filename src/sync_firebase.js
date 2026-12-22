@@ -201,6 +201,11 @@ async function getRating(s, key){
   const c = parseInt((f.c || {}).integerValue || '0', 10);
   const avg = f.avg && 'doubleValue' in f.avg ? f.avg.doubleValue : f.avg && 'integerValue' in f.avg ? +f.avg.integerValue : null;
   const out = {count: c, avg: c ? avg : null};
+  if (/^movie-/.test(key)){
+    const rs = await call(docsBase() + '/ratings/' + key + ':runAggregationQuery', {structuredAggregationQuery: {
+      structuredQuery: {from: [{collectionId: 'seen'}]}, aggregations: [{alias: 'c', count: {}}]}}, s.idToken);
+    out.seen = parseInt(((((rs[0] || {}).result || {}).aggregateFields || {}).c || {}).integerValue || '0', 10);
+  }
   if (/^tv-/.test(key)){
     const rf = await call(docsBase() + '/ratings/' + key + ':runAggregationQuery', {structuredAggregationQuery: {
       structuredQuery: {from: [{collectionId: 'follows'}]}, aggregations: [{alias: 'c', count: {}}]}}, s.idToken);
@@ -209,9 +214,81 @@ async function getRating(s, key){
   return out;
 }
 
+// ----- vus (films) : ratings/<movie-123>/seen/<uid> = {s: 1} ; seulement pour compter combien de comptes l'ont vu -----
+async function pushSeen(s, changes){   // changes : [{key, on}]
+  return pushPublic(s, changes.map(c => ({coll: 'seen', key: c.key, data: c.on ? {s: 1} : null})));
+}
+// Tous les documents d'un type (votes, follows, seen, quotes, hearts), toutes œuvres confondues : pour les classements
+// de la communauté. Lecture par pages de 1000, plafonnée (la communauté est petite : quelques invités).
+async function scanGroup(s, coll, max){
+  const out = []; let last = null;
+  max = max || 5000;
+  while (out.length < max){
+    const q = {structuredQuery: {from: [{collectionId: coll, allDescendants: true}], orderBy: [{field: {fieldPath: '__name__'}}], limit: 1000}};
+    if (last) q.structuredQuery.startAt = {values: [{referenceValue: last}], before: false};
+    const r = await call(docsBase() + ':runQuery', q, s.idToken);
+    const docs = (r || []).map(x => x.document).filter(Boolean);
+    for (const d of docs){
+      const parts = d.name.split('/');   // …/ratings/<key>/<coll>/<uid>
+      out.push({key: parts[parts.length - 3], uid: parts[parts.length - 1], data: fromFields(d), time: d.updateTime});
+    }
+    if (docs.length < 1000) break;
+    last = docs[docs.length - 1].name;
+  }
+  return out;
+}
+// classements : combien suivent, combien ont vu, moyenne et nombre d'avis, par œuvre
+async function communityTop(s){
+  const [fol, seen, votes] = await Promise.all([scanGroup(s, 'follows'), scanGroup(s, 'seen'), scanGroup(s, 'votes')]);
+  const count = list => { const m = {}; for (const d of list) m[d.key] = (m[d.key] || 0) + 1; return m; };
+  const rated = {};
+  for (const d of votes){ const r = rated[d.key] || (rated[d.key] = {sum: 0, c: 0}); r.sum += d.data.n || 0; r.c++; }
+  return {follows: count(fol), seen: count(seen), rated};
+}
+// ----- répliques : ratings/<key>/quotes/<uid> = {t: texte, n: titre de l'œuvre, at: date} ; une par personne et par œuvre -----
+// ratings/<key>/hearts/<uid> = {q: <uid de la réplique préférée>} : un seul cœur par personne et par œuvre
+async function getQuotes(s, key){
+  const list = async coll => {
+    const out = []; let page = '';
+    do{
+      const r = await call(docsBase() + '/ratings/' + key + '/' + coll + '?pageSize=300' + (page ? '&pageToken=' + encodeURIComponent(page) : ''), undefined, s.idToken, 'GET');
+      for (const d of (r.documents || [])) out.push({uid: d.name.split('/').pop(), data: fromFields(d)});
+      page = r.nextPageToken || '';
+    }while(page);
+    return out;
+  };
+  const [quotes, hearts] = await Promise.all([list('quotes'), list('hearts')]);
+  const h = {}; let mine = null;
+  for (const x of hearts){ h[x.data.q] = (h[x.data.q] || 0) + 1; if (x.uid === s.uid) mine = x.data.q; }
+  return {quotes: quotes.map(q => ({uid: q.uid, t: q.data.t, at: q.data.at || 0, hearts: h[q.uid] || 0, mine: q.uid === s.uid}))
+    .sort((a, b) => b.hearts - a.hearts || b.at - a.at), myHeart: mine};
+}
+async function setQuote(s, key, text, title){
+  const path = 'ratings/' + key + '/quotes/' + s.uid;
+  if (!text) return deleteDoc(s, path);
+  return setDoc(s, path, {t: text, n: String(title || '').slice(0, 150), at: Date.now()});
+}
+async function setHeart(s, key, quoteUid){
+  const path = 'ratings/' + key + '/hearts/' + s.uid;
+  if (!quoteUid) return deleteDoc(s, path);
+  return setDoc(s, path, {q: quoteUid});
+}
+// toutes les répliques (pour « la réplique du jour » sur l'accueil)
+async function allQuotes(s){
+  return (await scanGroup(s, 'quotes', 3000)).map(d => ({key: d.key, uid: d.uid, t: d.data.t, n: d.data.n, at: d.data.at || 0}));
+}
+// à la suppression du compte : retirer aussi ses notes, suivis, vus, répliques et cœurs
+async function deletePublic(s){
+  for (const coll of ['votes', 'follows', 'seen', 'quotes', 'hearts']){
+    const mine = (await scanGroup(s, coll, 20000)).filter(d => d.uid === s.uid);
+    for (const d of mine) await deleteDoc(s, 'ratings/' + d.key + '/' + coll + '/' + s.uid);
+  }
+}
+
 const API = {name: 'firebase', CONFIG, SyncError, signUp, signIn, refresh, fresh, sendVerifyEmail, applyVerifyCode,
   sendPasswordReset, confirmPasswordReset, changePassword, getDoc, setDoc, deleteDoc, listDocs, deleteAccount, getKeyring, createKeyring, updateKeyring,
-  getManifest, getPacks, commitPacks, pushVotes, pushFollows, getRating};
+  getManifest, getPacks, commitPacks, pushVotes, pushFollows, getRating,
+  pushSeen, scanGroup, communityTop, getQuotes, setQuote, setHeart, allQuotes, deletePublic};
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 root.LIFSync = API;
 })(typeof window !== 'undefined' ? window : globalThis);

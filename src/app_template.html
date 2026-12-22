@@ -209,6 +209,13 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   .stars span{color:#3a4050; transition:color .1s;}
   .stars span.on{color:var(--gold);}
   .community{margin-top:2px;} .community .c-avg{color:var(--gold);}
+  .quotes{margin-top:6px;font-size:14px;} .q-list{display:flex;flex-direction:column;gap:4px;margin-bottom:4px;}
+  .q-item{display:flex;gap:8px;align-items:baseline;} .q-text{font-style:italic;flex:1;} .q-mine .q-text{color:var(--gold);}
+  .q-heart{background:none;border:0;color:var(--muted,#999);cursor:pointer;font-size:13px;padding:0 4px;white-space:nowrap;} .q-heart.on{color:#e0567a;}
+  .q-link{background:none;border:0;color:var(--muted,#999);cursor:pointer;font-size:13px;padding:2px 0;text-decoration:underline;text-underline-offset:3px;margin-right:12px;}
+  .q-form{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px;} .q-input{flex:1;min-width:200px;}
+  .quote-day{text-align:center;padding:10px 12px;} .qd-text{font-style:italic;font-size:17px;margin-bottom:4px;}
+  .comm-chips{display:inline-flex;gap:6px;margin-left:8px;vertical-align:middle;font-size:13px;font-weight:normal;}
   .stars:hover span{color:var(--gold);}
   .stars span:hover ~ span{color:#3a4050;}
   .stars.static{cursor:default; color:var(--gold); font-size:14px;}
@@ -1244,6 +1251,15 @@ function desiredVotes(){
   for (const id of Object.keys(state)){ const n = state[id] && state[id].note; if (!n) continue; const k = ratingKeyOf(id); if (k) out[k] = n; }
   return out;
 }
+// films vus : comptés dans « N l'ont vu » (rien d'autre ne part : ni titre, ni date)
+function desiredSeen(){
+  const out = {};
+  if (!shareNotesOn()) return out;
+  const films = catalog.films.concat(catalog.animeMovies, custom.filter(c => !c.wish && (c.cat === 'films' || c.cat === 'animeMovies')));
+  for (const it of films){ if (!flags(it).vu) continue; const k = ratingKeyOf(it.id); if (k && k.startsWith('movie-')) out[k] = 1; }
+  for (const id of Object.keys(state)) if (id.startsWith('tm-') && state[id].vu) out['movie-' + id.slice(3)] = 1;
+  return out;
+}
 let votesTimer = null, votesBusy = false;
 function syncVotesSoon(ms){ clearTimeout(votesTimer); votesTimer = setTimeout(() => syncVotes(), ms === undefined ? 3000 : ms); }
 async function syncVotes(){
@@ -1251,20 +1267,24 @@ async function syncVotes(){
   const s0 = LIFAccount.session(); if (!s0 || !s0.emailVerified) return;
   votesBusy = true;
   try{
-    let sent = {}, sentF = {};
-    try{ const x = JSON.parse(KV.getItem(VOTES_SENT) || 'null'); if (x && x.uid === s0.uid){ sent = x.v || {}; sentF = x.f || {}; } }catch(e){}
-    const want = desiredVotes(), wantF = desiredFollows(), changes = [], fch = [];
+    let sent = {}, sentF = {}, sentS = {};
+    try{ const x = JSON.parse(KV.getItem(VOTES_SENT) || 'null'); if (x && x.uid === s0.uid){ sent = x.v || {}; sentF = x.f || {}; sentS = x.s || {}; } }catch(e){}
+    const want = desiredVotes(), wantF = desiredFollows(), wantS = desiredSeen(), changes = [], fch = [], sch = [];
+    for (const k of Object.keys(wantS)) if (!sentS[k]) sch.push({key: k, on: true});
+    for (const k of Object.keys(sentS)) if (!wantS[k]) sch.push({key: k, on: false});
     for (const [k, n] of Object.entries(want)) if (sent[k] !== n) changes.push({key: k, n});
     for (const k of Object.keys(sent)) if (!want[k]) changes.push({key: k, n: 0});
     for (const k of Object.keys(wantF)) if (!sentF[k]) fch.push({key: k, on: true});
     for (const k of Object.keys(sentF)) if (!wantF[k]) fch.push({key: k, on: false});
-    if (!changes.length && !fch.length) return;
+    if (!changes.length && !fch.length && !sch.length) return;
     const s = await LIFAccount.freshSession();
     if (changes.length) await LIFSync.pushVotes(s, changes);
-    KV.setItem(VOTES_SENT, JSON.stringify({uid: s.uid, v: want, f: sentF}));
+    KV.setItem(VOTES_SENT, JSON.stringify({uid: s.uid, v: want, f: sentF, s: sentS}));
     if (fch.length) await LIFSync.pushFollows(s, fch);
-    KV.setItem(VOTES_SENT, JSON.stringify({uid: s.uid, v: want, f: wantF}));
-    for (const c of changes.concat(fch)) ratingMem.delete(c.key);
+    KV.setItem(VOTES_SENT, JSON.stringify({uid: s.uid, v: want, f: wantF, s: sentS}));
+    if (sch.length) await LIFSync.pushSeen(s, sch);
+    KV.setItem(VOTES_SENT, JSON.stringify({uid: s.uid, v: want, f: wantF, s: wantS}));
+    for (const c of changes.concat(fch, sch)) ratingMem.delete(c.key);
   }catch(e){ console.warn('notes de la communauté', e); syncVotesSoon(e && e.code === 'PERMISSION_DENIED' ? 30 * 60000 : 120000); }
   finally { votesBusy = false; }
 }
@@ -1279,14 +1299,92 @@ async function fillCommunity(root){
       catch(e){ el.remove(); continue; }
     }
     const fol = r.followers ? `<span class="count">${r.followers} ${r.followers > 1 ? 'personnes suivent' : 'personne suit'} · </span>` : '';
-    el.innerHTML = `<span class="count">Communauté :</span> ${fol}` + (r.count ? `<b class="c-avg">★ ${r.avg.toLocaleString('fr-FR', {maximumFractionDigits: 1})}</b> <span class="count">· ${r.count} avis</span>`
+    const seen = r.seen ? `<span class="count">${r.seen} ${r.seen > 1 ? 'l\u2019ont vu' : 'l\u2019a vu'} · </span>` : '';
+    el.innerHTML = `<span class="count">Communauté :</span> ${fol}${seen}` + (r.count ? `<b class="c-avg">★ ${r.avg.toLocaleString('fr-FR', {maximumFractionDigits: 1})}</b> <span class="count">· ${r.count} avis</span>`
       : '<span class="count">pas encore d\u2019avis</span>');
   }
 }
 function communityHTML(id){
   const k = ratingKeyOf(id);
   if (!k || !window.LIFAccount || !LIFAccount.session() || navigator.onLine === false) return '';
-  return `<div class="community" data-crating="${esc(k)}"><span class="count">Communauté : …</span></div>`;
+  return `<div class="community" data-crating="${esc(k)}"><span class="count">Communauté : …</span></div>
+    <div class="quotes" data-quotes="${esc(k)}" data-qtitle="${esc(quoteTitle(id))}"></div>`;
+}
+function quoteTitle(id){
+  try{
+    const sh = showById.has(id) ? showById.get(id) : (typeof getShow === 'function' ? getShow(id) : null);
+    if (sh && sh.name) return stripYear(sh.name);
+    const it = findItem(id); if (it) return stripYear(dispTitle(it));
+  }catch(e){}
+  return stripYear((tmdb[id] || {}).title || '');
+}
+// ---------- Répliques de la communauté ----------
+// Sur la fiche : les répliques préférées des invités (les plus aimées d'abord), un ♥ par personne et par œuvre,
+// et « Ma réplique » pour déposer la sienne (une seule, 200 caractères). Rien n'est envoyé sans clic.
+const quoteMem = new Map();
+async function fillQuotes(el, force){
+  const k = el.dataset.quotes;
+  let q = quoteMem.get(k);
+  if (force || !q || Date.now() - q.at > 30 * 60000){
+    try{ const s = await LIFAccount.freshSession(); q = Object.assign({at: Date.now()}, await LIFSync.getQuotes(s, k)); quoteMem.set(k, q); }
+    catch(e){ el.innerHTML = ''; return; }
+  }
+  const mine = q.quotes.find(x => x.mine);
+  const open = el.dataset.open === '1';
+  const shown = q.quotes.slice(0, el.dataset.all === '1' ? 50 : 3);
+  el.innerHTML = (shown.length ? `<div class="q-list">${shown.map(x => `<div class="q-item${x.mine ? ' q-mine' : ''}">
+      <span class="q-text">« ${esc(x.t)} »</span>
+      <button class="q-heart${q.myHeart === x.uid ? ' on' : ''}" data-qact="heart" data-q="${esc(x.uid)}" title="${q.myHeart === x.uid ? 'Ta réplique préférée (clique pour retirer)' : 'Ma préférée'}">♥${x.hearts ? ' ' + x.hearts : ''}</button></div>`).join('')}</div>` : '')
+    + (q.quotes.length > shown.length ? `<button class="q-link" data-qact="all">Voir les ${q.quotes.length} répliques</button>` : '')
+    + (open ? `<div class="q-form"><input type="text" maxlength="200" class="q-input" placeholder="La réplique qui t'a marqué (200 caractères)" value="${esc(mine ? mine.t : '')}">
+        <button class="btn small" data-qact="save">OK</button>${mine ? '<button class="btn secondary small" data-qact="del">Retirer</button>' : ''}</div>`
+      : `<button class="q-link" data-qact="open">💬 ${mine ? 'Modifier ma réplique' : shown.length ? 'Ajouter ma réplique' : 'Déposer une réplique culte'}</button>`);
+  if (open){ const i = el.querySelector('.q-input'); if (i) i.focus(); }
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-qact]'); if (!b) return;
+  const el = b.closest('[data-quotes]'); if (!el) return;
+  e.preventDefault(); e.stopPropagation();
+  const k = el.dataset.quotes, act = b.dataset.qact;
+  if (act === 'open'){ el.dataset.open = '1'; return fillQuotes(el); }
+  if (act === 'all'){ el.dataset.all = '1'; return fillQuotes(el); }
+  try{
+    const s = await LIFAccount.freshSession();
+    if (act === 'heart'){ const q = quoteMem.get(k); await LIFSync.setHeart(s, k, q && q.myHeart === b.dataset.q ? null : b.dataset.q); }
+    if (act === 'save'){
+      const t = el.querySelector('.q-input').value.replace(/\s+/g, ' ').trim().slice(0, 200);
+      await LIFSync.setQuote(s, k, t.length >= 2 ? t : '', el.dataset.qtitle || '');
+      el.dataset.open = ''; quoteDay = null;
+      toast(t.length >= 2 ? '💬 Réplique déposée.' : 'Réplique retirée.');
+    }
+    if (act === 'del'){ await LIFSync.setQuote(s, k, '', ''); el.dataset.open = ''; quoteDay = null; toast('Réplique retirée.'); }
+    await fillQuotes(el, true);
+  }catch(err){ toast(err && err.code === 'PERMISSION_DENIED' ? 'Les répliques arrivent bientôt sur ton compte.' : 'Pas de connexion pour l\u2019instant.'); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('q-input')){ const b = e.target.parentNode.querySelector('[data-qact="save"]'); if (b){ e.preventDefault(); b.click(); } }
+});
+// la réplique du jour (accueil) : tirée parmi toutes les répliques, la même toute la journée
+let quoteDay = null;
+async function loadQuoteDay(){
+  if (!window.LIFAccount || !LIFAccount.session() || navigator.onLine === false) return;
+  try{
+    const c = JSON.parse(KV.getItem('lif_quote_day') || 'null');
+    if (c && c.day === TODAY && quoteDay){ return; }
+    if (c && c.day === TODAY){ quoteDay = c; return; }
+    const s = await LIFAccount.freshSession();
+    const all = (await LIFSync.allQuotes(s)).filter(q => q.t && q.n).sort((a, b) => (a.key + a.uid).localeCompare(b.key + b.uid));
+    if (!all.length) return;
+    const day = Math.floor(Date.parse(TODAY + 'T12:00:00') / 86400000);
+    const q = all[(day * 7919) % all.length];
+    quoteDay = {day: TODAY, t: q.t, n: q.n, key: q.key};
+    KV.setItem('lif_quote_day', JSON.stringify(quoteDay));
+    if (currentTab === 'accueil') render();
+  }catch(e){ console.warn('réplique du jour', e); }
+}
+function quoteDayHTML(){
+  if (!quoteDay || quoteDay.day !== TODAY){ setTimeout(() => loadQuoteDay(), 1500); return ''; }
+  return `<section class="home-sec quote-day"><div class="qd-text">« ${esc(quoteDay.t)} »</div><div class="count">${esc(quoteDay.n)} · la réplique du jour de la communauté</div></section>`;
 }
 function starsHTML(id){
   const n = noteOf(id);
@@ -1865,7 +1963,7 @@ function welcomeHTML(){
     <p class="w-note">Tout reste sur cet appareil. Gratuit, sans pub. La synchro entre appareils (Compte Lost but Free, chiffré) est ouverte sur invitation pour l'instant.</p></section>`;
 }
 function renderHome(){
-  let html = welcomeHTML() + renderWeek();
+  let html = welcomeHTML() + quoteDayHTML() + renderWeek();
   // 1. reprendre
   const next = nextUp(null);
   if (next.length) html += rowHTML('Reprendre', next.length > 12 ? '12 / ' + next.length : next.length, next.slice(0, 12).map(resumeCard).join(''), null).replace('class="row"', 'class="row row-wide"');
@@ -5146,11 +5244,73 @@ function renderDiscover(){
   html += discSection('cinema', '🎬 Bientôt au cinéma (Belgique)', discStable('cinema', upM.map(r => ({r, o: {date: r.d, upcoming: true, taste: r.g.some(g => taste.has(g))}})), kn).items.map(x => discCard(x.r, x.o)));
   const upT = ((discover.upTv || {}).list || []).filter(r => !isKnown(kn, r)).sort((a, b) => (a.d || '').localeCompare(b.d || ''));
   html += discSection('newtv', '📺 Nouvelles séries à venir', discStable('newtv', upT.map(r => ({r, o: {date: r.d, upcoming: true, taste: r.g.some(g => taste.has(g))}})), kn).items.map(x => discCard(x.r, x.o)));
+  html += renderCommunityTop(kn);
   const tr = ((discover.trending || {}).list || []).filter(r => !isKnown(kn, r));
   html += discSection('trend', '🔥 Tendances de la semaine', discStable('trend', tr.map(r => ({r, o: {upcoming: !!(r.d && r.d > TODAY), taste: r.g.some(g => taste.has(g))}})), kn).items.map(x => discCard(x.r, x.o)));
   html += renderWall(kn);
   return html;
 }
+// ---------- La communauté (Découvrir) ----------
+// Les classements des invités : séries les plus suivies, titres les mieux notés, films les plus vus.
+// Tout est compté sans nom : on sait combien, jamais qui. Recalculé toutes les 6 h au plus.
+let commView = 'follows', commBusy = false;
+async function loadCommunityTop(force){
+  if (commBusy || !window.LIFAccount || !LIFAccount.session() || navigator.onLine === false) return;
+  const c = discover.comm;
+  if (!force && c && Date.now() - c.at < 6 * 3600000) return;
+  commBusy = true;
+  try{
+    const s = await LIFAccount.freshSession();
+    const t = await LIFSync.communityTop(s);
+    const top = (m, n) => Object.entries(m).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n).map(([key, v]) => ({key, v}));
+    const rated = Object.entries(t.rated).filter(([, r]) => r.c >= 2).map(([key, r]) => ({key, avg: r.sum / r.c, c: r.c}))
+      .sort((a, b) => b.avg - a.avg || b.c - a.c).slice(0, 30);
+    discover.comm = {at: Date.now(), follows: top(t.follows, 30), seen: top(t.seen, 30), rated};
+    // titres et affiches : d'abord ce que l'appli connaît déjà, sinon TMDB (gardé 30 jours)
+    const meta = discover.commMeta = discover.commMeta || {};
+    const keys = new Set([].concat(discover.comm.follows, discover.comm.seen, rated).map(x => x.key));
+    for (const key of keys){
+      if (meta[key] && Date.now() - meta[key].at < 30 * DAY) continue;
+      const [kind, id] = key.split('-');
+      const r = discIndex.get(key);
+      if (r){ meta[key] = Object.assign({at: Date.now()}, r); continue; }
+      // déjà dans la médiathèque : son titre et son affiche, sans appeler TMDB
+      const e = Object.entries(tmdb).find(([, t]) => t && +t.tmdbId === +id && (t.type === 'tv') === (kind === 'tv'));
+      const name = e && (quoteTitle(e[0]) || e[1].title);
+      if (name){ const mine = e[1]; meta[key] = {at: Date.now(), id: +id, k: kind, t: name, y: mine.year || null, d: null, p: mine.poster || null, o: (mine.overview || '').slice(0, 600), g: [], l: '', pop: 0}; continue; }
+      if (!tmdbKey()) continue;
+      try{
+        const x = await tmdbGet('/' + kind + '/' + id, {language: 'fr-FR'});
+        meta[key] = Object.assign({at: Date.now()}, slim(Object.assign({}, x, {genre_ids: (x.genres || []).map(g => g.id)}), kind));
+      }catch(e){ if (e.auth) break; }
+    }
+    lsSet(KEYS.discover, discover);
+    if (currentTab === 'decouvrir') render();
+  }catch(e){ console.warn('communauté', e); }
+  finally { commBusy = false; }
+}
+function renderCommunityTop(kn){
+  if (!window.LIFAccount || !LIFAccount.session()) return '';
+  setTimeout(() => loadCommunityTop(false), 0);
+  const c = discover.comm, meta = discover.commMeta || {};
+  if (!c) return '';
+  const status = r => kn.own[r.k].has(r.id) ? 'Sur ton disque' : kn.seen[r.k].has(r.id) ? '👁 Vu' : kn.wish[r.k].has(r.id) ? '❤ Dans ta liste' : '';
+  const card = (key, why) => { const r = meta[key]; if (!r) return ''; const st = status(r); return discCard(r, st ? {why, status: st} : {why}); };
+  const views = {
+    follows: c.follows.map(x => card(x.key, x.v + (x.v > 1 ? ' suivent' : ' suit'))),
+    rated: c.rated.map(x => card(x.key, '★ ' + x.avg.toLocaleString('fr-FR', {maximumFractionDigits: 1}) + ' · ' + x.c + ' avis')),
+    seen: c.seen.map(x => card(x.key, x.v + (x.v > 1 ? ' l\u2019ont vu' : ' l\u2019a vu')))
+  };
+  if (!views.follows.some(Boolean) && !views.rated.some(Boolean) && !views.seen.some(Boolean)) return '';
+  const chips = [['follows', 'Les plus suivis'], ['rated', 'Les mieux notés'], ['seen', 'Les plus vus']]
+    .map(([v, l]) => `<span class="chip ${commView === v ? 'active' : ''}" data-cview="${v}">${l}</span>`).join('');
+  return discSection('comm-' + commView, `👥 La communauté <span class="comm-chips">${chips}</span>`, views[commView].filter(Boolean),
+    'Ce que regardent les autres membres. Seuls des nombres sont partagés, jamais qui a vu quoi.') || `<div class="group"><h2>👥 La communauté <span class="comm-chips">${chips}</span></h2><div class="hint">Pas encore assez d'avis ici.</div></div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-cview]'); if (!b) return;
+  commView = b.dataset.cview; render();
+});
 function discMarkSeen(r){
   const anime = slimIsAnime(r);
   const cat = r.k === 'tv' ? (anime ? 'animeShows' : 'series') : (anime ? 'animeMovies' : 'films');
@@ -5636,7 +5796,7 @@ function fixAutoCheckedSeries(){
   if (changed){ lsSet(KEYS.state, state); lsSet(KEYS.custom, custom); invalidateViews(); }
 }
 // fiches (ajoutées directement dans la page) : on y remplit la moyenne de la communauté
-new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.querySelector && n.querySelector('[data-crating]')) fillCommunity(n); })
+new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.querySelector){ if (n.querySelector('[data-crating]')) fillCommunity(n); for (const q of n.querySelectorAll('[data-quotes]:not([data-qdone])')){ q.dataset.qdone = '1'; fillQuotes(q); } } })
   .observe(document.body, {childList: true});
 cachesReady.then(() => { loadDiskMap().catch(() => {}); syncVotesSoon(8000); setTimeout(() => saveNotifPlan(), 5000);
   invalidateViews();
