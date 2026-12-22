@@ -3,7 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Lost in Frames</title>
+<title>Lost in Frames · tes films, séries et animes</title>
+<meta name="description" content="Appli gratuite pour suivre tes films, séries et animes : ce que tu as vu, l'épisode où tu en es, les prochaines sorties. Tout reste sur ton appareil, sans pub.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="canonical" href="https://lostinframes.github.io/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lost in Frames">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Lost in Frames · tes films, séries et animes">
+<meta property="og:description" content="Ce que tu as vu, où tu en es, les prochaines sorties. Gratuit, sans pub, tes données restent chez toi.">
+<meta property="og:url" content="https://lostinframes.github.io/">
+<meta property="og:image" content="https://lostinframes.github.io/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Lost in Frames","url":"https://lostinframes.github.io/","applicationCategory":"EntertainmentApplication","operatingSystem":"Web","inLanguage":"fr","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"publisher":{"@type":"Organization","name":"Lost but Free","url":"https://lostbutfree.github.io/"}}</script>
 <meta name="theme-color" content="#12100e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
@@ -326,6 +340,10 @@
   .card[data-kind=show] .card-body .progress{margin-top:4px;}
   /* lignes et accueil */
   .home-sec{margin:6px 0 30px;}
+  .welcome{background:var(--card); border:1px solid var(--gold-dim); border-radius:var(--radius); padding:16px 18px; line-height:1.5;}
+  .welcome h2{margin:0 0 6px; font-size:17px; color:var(--gold);}
+  .welcome p{margin:6px 0; font-size:14px;}
+  .welcome .w-note{color:var(--muted); font-size:13px;}
   .disc-card .date-badge .cd{display:block; color:#fff; font-weight:700; font-size:10px; opacity:.9;}
   .week-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:6px; max-width:640px;}
   .wday{display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 2px 7px; border-radius:12px; border:1px solid var(--border); background:var(--bg2); color:var(--text); cursor:pointer; font:inherit; min-width:0;}
@@ -1467,6 +1485,23 @@ async function setDoc(s, path, data, precondition){
   return {updateTime: d.updateTime};
 }
 
+async function deleteDoc(s, path){
+  try{ await call(docsBase() + '/' + path, undefined, s.idToken, 'DELETE'); }
+  catch(e){ if (e.code !== 'NOT_FOUND') throw e; }
+}
+// noms des documents d'une collection (ids seulement, par pages de 300)
+async function listDocs(s, path){
+  const out = []; let page = '';
+  do{
+    const r = await call(docsBase() + '/' + path + '?pageSize=300&mask.fieldPaths=ver' + (page ? '&pageToken=' + encodeURIComponent(page) : ''), undefined, s.idToken, 'GET');
+    for (const d of (r.documents || [])) out.push(d.name.split('/').pop());
+    page = r.nextPageToken || '';
+  }while(page);
+  return out;
+}
+// supprime le compte lui-même (après avoir effacé ses documents : ensuite, plus aucun droit pour le faire)
+const deleteAccount = s => call(authUrl('delete'), {idToken: s.idToken});
+
 // trousseau : la clé de données emballée deux fois (phrase, clé de secours) + sels. Rien de lisible.
 const keyringPath = uid => 'users/' + uid + '/meta/keyring';
 const getKeyring = async s => { const d = await getDoc(s, keyringPath(s.uid)); return d ? d.data : null; };
@@ -1538,7 +1573,7 @@ async function getRating(s, key){
 }
 
 const API = {name: 'firebase', CONFIG, SyncError, signUp, signIn, refresh, fresh, sendVerifyEmail, applyVerifyCode,
-  sendPasswordReset, confirmPasswordReset, changePassword, getDoc, setDoc, getKeyring, createKeyring, updateKeyring,
+  sendPasswordReset, confirmPasswordReset, changePassword, getDoc, setDoc, deleteDoc, listDocs, deleteAccount, getKeyring, createKeyring, updateKeyring,
   getManifest, getPacks, commitPacks, pushVotes, pushFollows, getRating};
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 root.LIFSync = API;
@@ -1814,9 +1849,28 @@ async function changePhrase(oldPhrase, newPhrase){
 /* 6. Verrouiller cet appareil : efface la clé et la session (les données locales restent). */
 async function lock(){ await KV().delKey('data'); saveSession(null); KV().removeItem(PENDING); return status(); }
 
+/* 7. Supprimer le compte : tout ce qui est en ligne (espace perso, données Lost in Frames, trousseau), puis le compte.
+      La phrase est redemandée : personne ne supprime le compte d'un appareil laissé ouvert. */
+async function deleteEverything(phrase){
+  let s = session(); if (!s) throw new Error('Pas de compte sur cet appareil.');
+  s = saveSession(await S().signIn(s.email, await C().accountPassword(C().normPhrase(phrase), s.email)));
+  const tryAll = async (coll) => {
+    let names = [];
+    try{ names = await S().listDocs(s, 'users/' + s.uid + '/' + coll); }
+    catch(e){ if (e.code !== 'PERMISSION_DENIED') throw e; }   // pas invité : rien de Lost in Frames
+    for (const n of names) await S().deleteDoc(s, 'users/' + s.uid + '/' + coll + '/' + n);
+  };
+  await tryAll('lbf');
+  await tryAll('packs');
+  try{ await S().deleteDoc(s, 'users/' + s.uid + '/meta/manifest'); }catch(e){ if (e.code !== 'PERMISSION_DENIED') throw e; }
+  await S().deleteDoc(s, 'users/' + s.uid + '/meta/keyring');
+  await S().deleteAccount(s);
+  await lock();
+}
+
 const dataKey = () => KV().getKey('data');
 
-const API = {MIN_PHRASE, status, prepare, session, freshSession, create, resendVerify, finishSetup, signIn, forgotPhrase, resetPhrase, recoverAndRewrap, changePhrase, lock, dataKey};
+const API = {MIN_PHRASE, status, prepare, session, freshSession, create, resendVerify, finishSetup, signIn, forgotPhrase, resetPhrase, recoverAndRewrap, changePhrase, lock, deleteEverything, dataKey};
 root.LIFAccount = API;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
@@ -2931,8 +2985,20 @@ function renderWeek(){
       : `<div class="count">Rien ne sort ${weekSel === TODAY ? 'aujourd\u2019hui' : esc(label)}.</div>`}</div>
     <div class="week-legend"><span><i class="wdot film"></i>Films</span><span><i class="wdot series"></i>Séries</span><span><i class="wdot anime"></i>Animes</span></div></section>`;
 }
+// Première visite (rien sur l'appareil) : une carte qui dit ce qu'est l'app. Elle disparaît dès le premier titre.
+function welcomeHTML(){
+  const vide = !catalog.films.length && !catalog.animeMovies.length && !catalog.shows.length && !Object.keys(state).length;
+  if (!vide) return '';
+  const comment = CAN_PLAY
+    ? '« Mettre à jour » lit les noms des fichiers de ton dossier de films, sans jamais les ouvrir ni les modifier. Tu peux aussi ajouter un titre vu ailleurs avec «&nbsp;＋&nbsp;Ajouter&nbsp;».'
+    : 'Ajoute un film ou une série vue ailleurs avec «&nbsp;＋&nbsp;Ajouter&nbsp;» (onglet Films ou Séries), ou pioche dans les idées à découvrir.';
+  return `<section class="home-sec welcome"><h2>Bienvenue dans Lost in Frames</h2>
+    <p>Un carnet pour tes films, séries et animes : ce que tu as vu, l'épisode où tu en es, les prochaines sorties.</p>
+    <p>${comment}</p>
+    <p class="w-note">Tout reste sur cet appareil. Gratuit, sans pub. La synchro entre appareils (Compte Lost but Free, chiffré) est ouverte sur invitation pour l'instant.</p></section>`;
+}
 function renderHome(){
-  let html = renderWeek();
+  let html = welcomeHTML() + renderWeek();
   // 1. reprendre
   const next = nextUp(null);
   if (next.length) html += rowHTML('Reprendre', next.length > 12 ? '12 / ' + next.length : next.length, next.slice(0, 12).map(resumeCard).join(''), null).replace('class="row"', 'class="row row-wide"');
