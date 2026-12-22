@@ -6425,9 +6425,14 @@ function saveView(){
   if (!viewRestored) return;
   try{ localStorage.setItem(VIEW_KEY, JSON.stringify({tab: currentTab, filter: currentFilter, y: Math.round(window.scrollY), show: openShowId || null, film: detailId || null, at: Date.now()})); }catch(e){}
 }
+// seulement après une actualisation (ou « Recharger ») : une ouverture de l'app repart de l'accueil
+function isReload(){
+  try{ const n = performance.getEntriesByType('navigation')[0]; if (n) return n.type === 'reload'; }catch(e){}
+  try{ return performance.navigation.type === 1; }catch(e){ return false; }
+}
 function restoreView(){
   let v = null;
-  try{ v = JSON.parse(localStorage.getItem(VIEW_KEY) || 'null'); }catch(e){}
+  if (isReload()) try{ v = JSON.parse(localStorage.getItem(VIEW_KEY) || 'null'); }catch(e){}
   const okTab = v && v.tab && (TABS.some(t => t.id === v.tab) || v.tab === 'accueil');
   if (okTab){
     currentTab = v.tab;
@@ -6445,6 +6450,19 @@ let saveViewTimer = null;
 window.addEventListener('scroll', () => { clearTimeout(saveViewTimer); saveViewTimer = setTimeout(saveView, 400); }, {passive: true});
 window.addEventListener('pagehide', saveView);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveView(); });
+// app laissée en arrière-plan plus de 30 min puis rouverte : retour à l'accueil, comme une nouvelle ouverture
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden'){ hiddenAt = Date.now(); return; }
+  if (!hiddenAt || Date.now() - hiddenAt < 30 * 60000 || !viewRestored) return;
+  hiddenAt = 0;
+  document.querySelectorAll('.overlay').forEach(o => o.remove());
+  openShowId = null; detailId = null;
+  if (searchTerm){ searchTerm = ''; document.getElementById('search').value = ''; document.body.classList.remove('searching'); }
+  currentTab = 'accueil'; currentFilter = 'tous';
+  document.querySelectorAll('.chip[data-filter]').forEach(c => c.classList.toggle('active', c.dataset.filter === 'tous'));
+  render(); window.scrollTo(0, 0); saveView();
+});
 // retour sur l'app : range ce qui serait arrivé entre-temps (ne fait rien si tout est déjà connu)
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && tmdbKey() && navigator.onLine !== false) setTimeout(() => checkAnimes(), 2000); if (document.visibilityState === 'hidden') syncVotesSoon(0); });
 function goTab(id){
