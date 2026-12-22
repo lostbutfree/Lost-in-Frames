@@ -1453,6 +1453,13 @@ async function getDoc(s, path){
 }
 // mustExist : false = création seulement ; une date = modification seulement si personne n'a écrit entre-temps
 async function setDoc(s, path, data, precondition){
+  // « seulement si personne n'a écrit entre-temps » passe par :commit (le paramètre d'URL updateTime n'est pas
+  // respecté partout : l'émulateur le lit comme « version 0 » et refuse toujours).
+  if (precondition && precondition.updateTime){
+    const r = await call(docsBase() + ':commit', {writes: [{update: Object.assign({name: docName(path)}, toFields(data)),
+      currentDocument: {updateTime: precondition.updateTime}}]}, s.idToken);
+    return {updateTime: ((r.writeResults || [])[0] || {}).updateTime || r.commitTime};
+  }
   let q = '';
   if (precondition && precondition.mustNotExist) q = '?currentDocument.exists=false';
   else if (precondition && precondition.updateTime) q = '?currentDocument.updateTime=' + encodeURIComponent(precondition.updateTime);
