@@ -38,5 +38,14 @@ const photo = 'data:image/jpeg;base64,' + 'A'.repeat(1000);
   await S.deletePrise(a, 'p5abc'); assert.strictEqual((await S.listPrises()).length, 2);
   await S.deletePrises(a);
   l = await S.listPrises(); assert.deepStrictEqual(l.map(x => x.esp), ['Perche commune']);
-  console.log('prises partagées : tous les tests passent');
+  // livre d'or : badge membre
+  const h1 = 'a'.repeat(64), h2 = 'b'.repeat(64);
+  await S.setMembreLivre(a, h1); await S.setMembreLivre(b, h2);
+  assert.deepStrictEqual((await S.listMembresLivre()).sort(), [h1, h2]);
+  await assert.rejects(S.setMembreLivre(b, h1), e => e.code === 'ALREADY_EXISTS' || denied(e));
+  await assert.rejects(S.setMembreLivre(n, 'c'.repeat(64)), denied);
+  await assert.rejects(S.setMembreLivre(a, 'pas-une-empreinte'), denied);
+  await S.deleteMine(a, 'livre_membres');
+  assert.deepStrictEqual(await S.listMembresLivre(), [h2]);
+  console.log('prises partagées et badge du livre d\u2019or : tous les tests passent');
 })().catch(e => { console.error(e); process.exit(1); });

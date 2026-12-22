@@ -99,6 +99,14 @@ service cloud.firestore {
         && (!('photo' in request.resource.data) || (request.resource.data.photo is string && request.resource.data.photo.size() <= 200000
             && request.resource.data.photo.matches('data:image/jpeg;base64,.*')));
     }
+    // livre d'or : empreinte (sha-256 du pseudo et du mot) d'un mot signé avec un compte, pour le badge « membre »
+    match /livre_membres/{h} {
+      allow read: if true;
+      allow delete: if verified() && resource.data.uid == request.auth.uid;
+      allow create: if verified() && h.matches('[a-f0-9]{64}')
+        && request.resource.data.keys().hasOnly(['uid', 'at'])
+        && request.resource.data.uid == request.auth.uid && request.resource.data.at is int;
+    }
     match /invites/{email} {
       allow read, write: if false;   // géré par le propriétaire dans la console Firebase
     }

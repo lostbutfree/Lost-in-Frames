@@ -296,17 +296,32 @@ async function listPrises(max){
 const setPrise = (s, id, data) => setDoc(s, 'prises/' + s.uid + '-' + id, Object.assign({}, data, {uid: s.uid}));
 const deletePrise = (s, id) => deleteDoc(s, 'prises/' + s.uid + '-' + id);
 // à la suppression du compte : toutes ses prises partagées
-async function deletePrises(s){
-  const r = await call(docsBase() + ':runQuery', {structuredQuery: {from: [{collectionId: 'prises'}],
+const deletePrises = s => deleteMine(s, 'prises');
+
+// ----- livre d'or : badge « membre » -----
+// Un mot signé avec un compte laisse une empreinte : livre_membres/<sha256(pseudo|texte)> = {uid, at}.
+// Le mot lui-même reste dans le classeur (modéré par Tito) ; l'empreinte dit seulement « écrit par un membre ».
+async function listMembresLivre(){
+  const out = []; let page = '';
+  do{
+    const r = await call(docsBase() + '/livre_membres?pageSize=300&mask.fieldPaths=at&key=' + CONFIG.apiKey + (page ? '&pageToken=' + encodeURIComponent(page) : ''), undefined, null, 'GET');
+    for (const d of (r.documents || [])) out.push(d.name.split('/').pop());
+    page = r.nextPageToken || '';
+  }while(page);
+  return out;
+}
+const setMembreLivre = (s, h) => setDoc(s, 'livre_membres/' + h, {uid: s.uid, at: Date.now()}, {mustNotExist: true});
+async function deleteMine(s, coll){
+  const r = await call(docsBase() + ':runQuery', {structuredQuery: {from: [{collectionId: coll}],
     where: {fieldFilter: {field: {fieldPath: 'uid'}, op: 'EQUAL', value: {stringValue: s.uid}}}}}, s.idToken);
-  for (const d of (r || []).map(x => x.document).filter(Boolean)) await deleteDoc(s, 'prises/' + d.name.split('/').pop());
+  for (const d of (r || []).map(x => x.document).filter(Boolean)) await deleteDoc(s, coll + '/' + d.name.split('/').pop());
 }
 
 const API = {name: 'firebase', CONFIG, SyncError, signUp, signIn, refresh, fresh, sendVerifyEmail, applyVerifyCode,
   sendPasswordReset, confirmPasswordReset, changePassword, getDoc, setDoc, deleteDoc, listDocs, deleteAccount, getKeyring, createKeyring, updateKeyring,
   getManifest, getPacks, commitPacks, pushVotes, pushFollows, getRating,
   pushSeen, scanGroup, communityTop, getQuotes, setQuote, setHeart, allQuotes, deletePublic,
-  listPrises, setPrise, deletePrise, deletePrises};
+  listPrises, setPrise, deletePrise, deletePrises, listMembresLivre, setMembreLivre, deleteMine};
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 root.LIFSync = API;
 })(typeof window !== 'undefined' ? window : globalThis);
