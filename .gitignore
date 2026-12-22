@@ -1,0 +1,5 @@
+dist/
+*PRIVE*
+*.json.bak
+mediatheque-sauvegarde-*.json
+*-debug.log
