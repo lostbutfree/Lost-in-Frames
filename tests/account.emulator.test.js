@@ -29,7 +29,12 @@ const adminGet = path => fetch(`${FS}/v1/projects/${PID}/databases/(default)/doc
   {
     const s = await A.freshSession();
     // … son espace Lost but Free est à elle…
-    await S.setDoc(s, 'users/' + s.uid + '/lbf/test', {ok: 1});
+    const w1 = await S.setDoc(s, 'users/' + s.uid + '/lbf/test', {ok: 1}, {mustNotExist: true});
+    // écriture « seulement si personne n'a écrit entre-temps » (mes spots) : passe avec la bonne date, refusée sinon
+    const w2 = await S.setDoc(s, 'users/' + s.uid + '/lbf/test', {ok: 2}, {updateTime: w1.updateTime});
+    assert(w2.updateTime && w2.updateTime !== w1.updateTime);
+    await assert.rejects(S.setDoc(s, 'users/' + s.uid + '/lbf/test', {ok: 3}, {updateTime: w1.updateTime}), e => e.code === 'FAILED_PRECONDITION');
+    assert.strictEqual((await S.getDoc(s, 'users/' + s.uid + '/lbf/test')).data.ok, 2);
     // … mais Lost in Frames reste fermée tant qu'elle n'est pas invitée
     await assert.rejects(S.setDoc(s, 'users/' + s.uid + '/packs/state-00', {ver: 1}), e => e.code === 'PERMISSION_DENIED');
     await assert.rejects(S.getManifest(s), e => e.code === 'PERMISSION_DENIED');
