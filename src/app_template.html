@@ -474,7 +474,6 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   .uptodate .cover .mono-name{opacity:.5;}
   .follow.uptodate{opacity:.8;}
   .follow-when{position:absolute; inset:0; z-index:2; display:flex; align-items:center; justify-content:center; text-align:center; color:#fff; font-weight:800; font-size:19px; line-height:1.15; text-shadow:0 1px 6px #000;}
-  .follow-sec{margin-bottom:26px;} .follow-sec h2{font-size:18px; margin:4px 0 12px;}
   .cover .uptodate-badge{position:absolute; left:6px; right:6px; top:50%; transform:translateY(-50%); z-index:2; text-align:center; color:#fff; text-shadow:0 1px 4px #000; display:flex; flex-direction:column; gap:3px; pointer-events:none;}
   .cover .uptodate-badge b{font-size:15px;}
   .cover .uptodate-badge small{font-size:11.5px; color:var(--gold); font-weight:700;}
@@ -687,7 +686,6 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
       <div class="seg">
         <div class="chip active" data-filter="tous">Tout</div>
         <div class="chip" data-filter="avoir">À voir</div>
-        <div class="chip" data-filter="encours">En cours</div>
         <div class="chip" data-filter="vu">Vus</div>
         <div class="chip" data-filter="disque" title="Seulement ce qui est sur le disque et se lance avec VLC">Sur le disque</div>
         <div class="chip" data-filter="manquant" title="Vu, mais pas sur le disque">Vu, pas sur le disque</div>
@@ -1654,7 +1652,6 @@ let currentTab = 'accueil', currentFilter = 'tous', currentGenre = '', searchTer
 function matchFilm(f){
   if (currentFilter === 'vu') return f.vu;
   if (currentFilter === 'avoir') return !f.vu;
-  if (currentFilter === 'encours') return false;
   if (currentFilter === 'manquant') return f.vu && !f.possede;
   if (currentFilter === 'disque') return !!f.disque;
   return true;
@@ -1662,7 +1659,6 @@ function matchFilm(f){
 function matchShow(p){
   if (currentFilter === 'vu') return p.total > 0 && p.seen === p.total;
   if (currentFilter === 'avoir') return p.total > 0 && p.seen === 0; // pas encore commencée (entamée = « En cours »)
-  if (currentFilter === 'encours') return p.seen > 0 && p.seen < p.total;
   if (currentFilter === 'manquant') return false;
   return true;
 }
@@ -2017,7 +2013,7 @@ function renderHome(){
   const nWish = wishes().length;
   html += `<section class="home-sec"><div class="tiles">
     <button class="tile" data-go="films" data-filter="avoir"><span class="tile-n">${nAvoir}</span><span>films à voir sur le disque</span></button>
-    <button class="tile" data-go="series" data-filter="encours"><span class="tile-n">${nCours}</span><span>séries en cours</span></button>
+    <button class="tile" data-go="series"><span class="tile-n">${nCours}</span><span>séries en cours</span></button>
     <button class="tile" data-go="manquants"><span class="tile-n">${nWish}</span><span>titres dans ma liste</span></button>
     <button class="tile" data-go="decouvrir"><span class="tile-n">✨</span><span>idées à découvrir</span></button>
   </div></section>`;
@@ -2067,17 +2063,6 @@ function soonLabel(air){
   const d = Math.round((Date.parse(air + 'T12:00:00') - Date.parse(TODAY + 'T12:00:00')) / 86400000);
   return d <= 0 ? 'aujourd\u2019hui' : d === 1 ? 'demain' : d < 14 ? 'dans ' + d + ' j' : fmtDate(air);
 }
-function renderFollowList(cat){
-  const list = nextUp(cat, true).filter(n => matchSearch(n.sh.name, n.sh.franchise));
-  if (!list.length) return '<div class="empty">Aucune série en cours. Coche un épisode dans une fiche et elle arrivera ici.</div>';
-  // comme une appli de suivi : ce qui est à voir, les nouvelles saisons, puis ce qui attend sa sortie (image éteinte)
-  const fresh = list.filter(n => !n.waiting && n.it.num === 1 && n.it.season > 1);
-  const cours = list.filter(n => !n.waiting && !fresh.includes(n));
-  const soon = list.filter(n => n.waiting && !n.unknown).sort((a, b) => (a.it.air || '').localeCompare(b.it.air || ''));
-  const unk = list.filter(n => n.unknown);
-  const sec = (title, l) => l.length ? `<div class="follow-sec"><h2>${title} <span class="count">${l.length}</span></h2><div class="follow-list">${l.map(followRow).join('')}</div></div>` : '';
-  return sec('▶ À regarder', cours) + sec('✨ Une nouvelle saison t\u2019attend', fresh) + sec('🕒 Prochainement', soon.concat(unk));
-}
 // « 6 j. / Dim. » posé sur l'image d'un épisode pas encore sorti, « ? » si rien n'est annoncé
 function whenLabel(n){
   if (n.unknown || !n.it.air) return '?';
@@ -2090,7 +2075,6 @@ function whenLabel(n){
 }
 function renderShowsTab(){
   document.getElementById('genreFilter').style.display = 'none';
-  if (currentFilter === 'encours' && !searchTerm) return renderFollowList(animeOnly ? 'animes' : animeExclude ? 'series' : null);
   const keep = sh => matchShow(showProgress(sh)) && matchSearch(sh.name, sh.franchise);
   let html = '';
   if (currentFilter === 'tous' && !searchTerm){
@@ -2146,16 +2130,15 @@ function render(){
   document.body.dataset.page = searchTerm ? 'recherche' : currentTab;
   document.getElementById('pageTitle').textContent = searchTerm ? 'Recherche' : PAGE_TITLES[currentTab] || '';
   renderTabs();
-  const enCours = document.querySelector('.chip[data-filter=encours]');
-  enCours.style.display = currentTab === 'films' || searchTerm ? 'none' : '';
-  if (currentTab === 'films' && currentFilter === 'encours'){
+  // l'ancien filtre « En cours » (retiré) peut revenir d'une vue gardée : retour à « Tous »
+  if (currentFilter === 'encours'){
     currentFilter = 'tous';
     document.querySelectorAll('.chip[data-filter]').forEach(c => c.classList.toggle('active', c.dataset.filter === 'tous'));
   }
   const toolbarless = !searchTerm && (currentTab === 'stats' || currentTab === 'manquants' || currentTab === 'decouvrir' || currentTab === 'accueil');
   document.querySelector('.toolbar').style.display = toolbarless ? 'none' : '';
   const uni = currentTab === 'univers';
-  document.querySelectorAll('.toolbar .chip, #addBtn').forEach(el => { el.style.display = uni || (currentTab === 'films' && el.matches('.chip[data-filter=encours]')) ? 'none' : ''; });
+  document.querySelectorAll('.toolbar .chip, #addBtn').forEach(el => { el.style.display = uni ? 'none' : ''; });
   document.querySelector('.toolbar .seg').style.display = uni ? 'none' : '';
   document.getElementById('sortMode').style.display = currentTab === 'films' ? '' : 'none';
   document.getElementById('sortMode').value = sortMode;
