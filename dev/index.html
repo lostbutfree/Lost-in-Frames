@@ -406,6 +406,7 @@
   a.play{background:var(--gold); width:26px; height:26px;}
   .hint{background:#14181f; border:1px solid var(--border); border-style:solid; color:var(--muted); border-radius:10px;}
   .set-h{color:var(--text); font-size:15px; margin:24px 0 8px; padding-top:14px; border-top:1px solid var(--border);}
+  .related > .set-h{border-top:none; padding-top:0; margin-top:14px;}
   .tag{border-color:var(--border2); border-radius:5px;}
   .stat-box, .rec, .miss-row{background:var(--card); border-color:var(--border); border-radius:12px;}
   .stat-big{color:var(--text);}
@@ -1981,7 +1982,9 @@ let tmdbMovie = lsGet(KEYS.tmdbMovie, {}); // id film TMDB -> durée, saga, genr
 let tmdbColl = lsGet(KEYS.tmdbColl, {});   // id saga TMDB -> films de la saga
 let discover = lsGet(KEYS.discover, {});   // onglet Découvrir : recommandations, sorties, tendances
 try{ KV.removeItem('mediatheque_tmdb_eps_v1'); }catch(e){}
-const TODAY = new Date().toISOString().slice(0, 10);
+// date du jour EN HEURE LOCALE (toISOString donnait la date UTC : la veille entre minuit et 1-2 h en Belgique)
+function localDay(t){ t = t || new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
+let TODAY = localDay();
 let catalog = lsGet(KEYS.catalog, null);
 // date à laquelle chaque fichier est apparu sur le disque (au scan) ; « nouveau » pendant 30 jours ou jusqu'à « Vu »
 const ADDED_KEY = 'mediatheque_added_v1', NEW_DAYS = 30;
@@ -2394,7 +2397,8 @@ async function posterURL(path){
         if (r.ok){ blob = await r.blob(); idbPut('posters', path, blob).catch(() => {}); }
       }catch(e){ return navigator.onLine ? IMG_BASE + path : null; }
     }
-    return blob ? URL.createObjectURL(blob) : null;
+    if (!blob){ if (navigator.onLine === false) setTimeout(() => posterURLs.delete(path), 0); return null; }   // retentera plus tard (hors ligne au premier essai)
+    return URL.createObjectURL(blob);
   })();
   posterURLs.set(path, p);
   return p;
@@ -2670,7 +2674,7 @@ function movieCard(it, icon){
   // série suivie hors disque : même repère que les autres séries (à voir / à jour)
   const vs = isVirtualShow(it.id) && getShow(it.id), vst = vs && tvDataFor(vs) ? showState(vs) : {k: 'none'};
   return `<div class="card${notOwned && vst.k === 'none' ? ' not-owned' : ''}${vst.k === 'uptodate' ? ' uptodate' : ''}" data-id="${esc(it.id)}" data-kind="movie" data-icon="${esc(icon || '')}">
-    <div data-act="detail" class="cover-click" title="Voir la fiche">${coverHTML(it.id, title, it.franchise || title, icon, year, (vst.k !== 'none' ? stateBadge(vst) : f.vu ? '<span class="vu-dot" title="Vu">✓</span>' : '') + (isVirtualShow(it.id) || (it.ghost && it.upcoming) ? '' : `<span class="vu-quick${f.vu ? ' on' : ''}" data-act="vu" role="button" aria-label="${f.vu ? 'Vu' : 'Marquer vu'}">✓</span>`) + (notOwned ? `<span class="ghost-badge">${f.vu && !isVirtualShow(it.id) ? '👁 vu · pas sur le disque' : 'pas sur le disque'}</span>` : isNewFilm(it) ? '<span class="new-badge">🆕 nouveau</span>' : ''))}
+    <div data-act="detail" class="cover-click" title="Voir la fiche">${coverHTML(it.id, title, it.franchise || title, icon, year, (vst.k !== 'none' ? stateBadge(vst) : f.vu ? '<span class="vu-dot" title="Vu">✓</span>' : '') + (isVirtualShow(it.id) || (it.ghost && it.upcoming) ? '' : `<span class="vu-quick${f.vu ? ' on' : ''}" data-act="vu" role="button" aria-label="${f.vu ? 'Vu' : 'Marquer vu'}">✓</span>`) + (notOwned ? (it.wish ? '<span class="ghost-badge">pas sur le disque</span>' : '') : isNewFilm(it) ? '<span class="new-badge">🆕 nouveau</span>' : ''))}
     <div class="mini-actions">
       ${playLink(it.path, 'play-mini')}
       <span data-act="edit" title="Modifier le titre ou l'année">✎</span>
@@ -2840,14 +2844,14 @@ function resumeCard(n){
       <div class="resume-name" data-act="open-show" data-id="${esc(n.sh.id)}">${esc(n.sh.name)}</div>
       <div class="resume-ep"><b>${esc(itemLabel(n.it))}</b> · ${esc(n.it.title || '')}</div>
       <div class="progress"><div style="width:${pct}%"></div></div>
-      <div class="resume-acts">${path ? bigPlay(path, 'Lire') : `<span class="tag warn">${n.sh.virtual ? 'hors disque' : 'pas sur le disque'}</span>`}<button class="btn ghost small" data-act="next-seen" data-ep="${esc(n.it.id)}" title="Marquer cet épisode comme vu">✓ Vu</button></div>
+      <div class="resume-acts">${path ? bigPlay(path, 'Lire') : `<span class="tag warn">pas sur le disque</span>`}<button class="btn ghost small" data-act="next-seen" data-ep="${esc(n.it.id)}" title="Marquer cet épisode comme vu">✓ Vu</button></div>
     </div></div>`;
 }
 // ---------- Accueil : la semaine des sorties (L M M J V S D, une bulle par sortie) ----------
 let weekSel = null;
 function weekDays(){
   const t = new Date(TODAY + 'T12:00:00'), dow = (t.getDay() + 6) % 7;   // lundi = 0
-  return Array.from({length: 7}, (_, i) => { const d = new Date(t); d.setDate(t.getDate() - dow + i); return d.toISOString().slice(0, 10); });
+  return Array.from({length: 7}, (_, i) => { const d = new Date(t); d.setDate(t.getDate() - dow + i); return localDay(d); });
 }
 function weekReleases(days, episodesOnly){
   const first = days[0], last = days[days.length - 1], by = {};
@@ -2882,7 +2886,7 @@ function notifOn(){ return KV.getItem(NOTIF_KEY) === '1' && typeof Notification 
 function notifSupported(){ return 'serviceWorker' in navigator && typeof Notification !== 'undefined' && 'periodicSync' in ServiceWorkerRegistration.prototype; }
 async function saveNotifPlan(){
   if (!notifOn()) return;
-  const days = Array.from({length: 14}, (_, i) => { const d = new Date(TODAY + 'T12:00:00'); d.setDate(d.getDate() + i); return d.toISOString().slice(0, 10); });
+  const days = Array.from({length: 14}, (_, i) => { const d = new Date(TODAY + 'T12:00:00'); d.setDate(d.getDate() + i); return localDay(d); });
   const by = weekReleases(days, true), plan = {};
   for (const [d, l] of Object.entries(by)) plan[d] = l.map(x => ({t: x.t, sub: x.sub, k: x.k}));
   await idbPut('cache', 'lif_notif_plan', {at: Date.now(), plan}).catch(() => {});
@@ -3112,7 +3116,8 @@ function render(){
   const toolbarless = !searchTerm && (currentTab === 'stats' || currentTab === 'manquants' || currentTab === 'decouvrir' || currentTab === 'accueil');
   document.querySelector('.toolbar').style.display = toolbarless ? 'none' : '';
   const uni = currentTab === 'univers';
-  document.querySelectorAll('.toolbar .chip, #addBtn').forEach(el => { if (!el.matches('.chip[data-filter=encours]') || currentTab !== 'films') el.style.display = uni ? 'none' : ''; });
+  document.querySelectorAll('.toolbar .chip, #addBtn').forEach(el => { el.style.display = uni || (currentTab === 'films' && el.matches('.chip[data-filter=encours]')) ? 'none' : ''; });
+  document.querySelector('.toolbar .seg').style.display = uni ? 'none' : '';
   document.getElementById('sortMode').style.display = currentTab === 'films' ? '' : 'none';
   document.getElementById('sortMode').value = sortMode;
   document.getElementById('sortOrder').value = sortOrder;
@@ -6450,6 +6455,13 @@ let saveViewTimer = null;
 window.addEventListener('scroll', () => { clearTimeout(saveViewTimer); saveViewTimer = setTimeout(saveView, 400); }, {passive: true});
 window.addEventListener('pagehide', saveView);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveView(); });
+// l'app reste en mémoire sur le téléphone : au changement de jour, calendrier, décomptes et « à regarder » se recalent
+function checkNewDay(){
+  const d = localDay(); if (d === TODAY) return false;
+  TODAY = d; weekSel = null; saveNotifPlan(); render(); return true;
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkNewDay(); });
+setInterval(() => { if (document.visibilityState === 'visible') checkNewDay(); }, 60000);
 // app laissée en arrière-plan plus de 30 min puis rouverte : retour à l'accueil, comme une nouvelle ouverture
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
