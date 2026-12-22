@@ -1581,8 +1581,9 @@ function mergedView(sh, data){
         title: te.name || (local && local.title) || ('Épisode ' + te.e),
         alt: local && local.title && te.name && SL.norm(local.title) !== SL.norm(te.name) ? local.title : null,
         air: te.air || null, rt: te.rt || tv.rt || null, ov: te.ov || '', ovEn: !!te.en, still: te.still || null,
-        // annoncé sans date de diffusion = pas encore sorti (sauf s'il est déjà sur le disque)
-        upcoming: !local && (!te.air || te.air > TODAY), bonus: false
+        // pas encore sorti : date de diffusion dans le futur (même si un fichier porte ce numéro),
+        // ou annoncé sans date et absent du disque
+        upcoming: te.air ? te.air > TODAY : !local, bonus: false
       };
     });
     if (se.n === 0 && !items.some(i => i.owned)) continue;
@@ -2291,11 +2292,11 @@ function renderShowPanel(){
           const at = state[it.id] && state[it.id].at;
           const cls = ['ep', seen ? 'seen' : '', !it.owned && !sh.virtual ? 'missing' : '', it.upcoming ? 'upcoming' : ''].join(' ');
           return `<label class="${cls}" title="${esc(it.alt ? 'Fichier : ' + it.alt : (it.local || sh.virtual ? '' : 'Cet épisode n\'est pas sur ton disque'))}">
-            <input type="checkbox" data-ep="${esc(it.id)}" ${seen ? 'checked' : ''} ${it.upcoming ? 'disabled' : ''}>
+            <input type="checkbox" data-ep="${esc(it.id)}" ${seen ? 'checked' : ''} ${it.upcoming && !seen ? 'disabled' : ''}>
             <span class="epnum">${esc(itemLabel(it))}</span>
             ${it.local && it.local.path ? playLink(it.local.path, 'play') : '<span class="play-space"></span>'}
             <span class="eptitle">${esc(it.title)}${it.ov ? `<span class="epov ${seen ? '' : 'spoil'}">${it.ovEn ? '<span class="tag">EN</span> ' : ''}${esc(it.ov)}</span>` : ''}</span>
-            ${it.upcoming ? `<span class="tag">à venir${it.air ? ' · ' + esc(fmtDate(it.air)) + (countdown(it.air) ? ' · ' + esc(countdown(it.air)) : '') : ' · date inconnue'}</span>` : ''}
+            ${it.upcoming && it.air ? `<span class="tag">📅 ${esc(fmtDate(it.air))}${countdown(it.air) ? ' · ' + esc(countdown(it.air)) : ''}</span>` : ''}
             ${!it.owned && !it.upcoming && !sh.virtual ? '<span class="tag warn">pas sur le disque</span>' : ''}
             ${it.bonus && it.local && it.local.bonus ? '<span class="tag">bonus</span>' : ''}
             ${seen && at ? `<span class="tag">vu le ${esc(fmtDate(at))}</span>` : ''}
@@ -3779,12 +3780,12 @@ function nextUp(cat, waiting){
   }
   return out.sort((a, b) => b.rank - a.rank || b.lastAt - a.lastAt);
 }
+// toute la liste, dans l'ordre de nextUp : ce que tu viens de voir ou ce qui vient de sortir en haut
 function renderNextUp(cat){
-  const list = nextUp(cat, true).filter(n => !n.unknown);
+  const list = nextUp(cat, true);
   if (!list.length) return '';
-  const go = currentTab === 'animes' ? 'animes' : 'series';
-  return `<div class="group"><div class="sec-head"><h2>À regarder ensuite <span class="count">${list.length} en cours</span></h2>${list.length > 5 ? `<button class="link-btn" data-go="${go}" data-filter="encours">Tout voir →</button>` : ''}</div>
-    <div class="follow-list">${list.slice(0, 5).map(followRow).join('')}</div></div>`;
+  return `<div class="group"><div class="sec-head"><h2>À regarder ensuite <span class="count">${list.length} en cours</span></h2></div>
+    <div class="follow-list">${list.map(followRow).join('')}</div></div>`;
 }
 
 // ---------- Fiche détaillée d'un film ----------
@@ -4453,8 +4454,9 @@ async function syncDetails(){
   for (const sh of catalog.shows){ const t = tmdb[sh.id]; if (t && t.tmdbId && t.type !== 'movie') tvIds.add(t.tmdbId); }
   for (const it of catalog.films.concat(catalog.animeMovies)){ const t = tmdb[it.id]; if (t && t.tmdbId && t.type === 'movie') movieIds.add(t.tmdbId); }
   for (const c of custom){ if (c.wish) continue; const t = tmdb[c.id]; if (!t || !t.tmdbId) continue; if (t.type === 'tv') tvIds.add(t.tmdbId); else movieIds.add(t.tmdbId); }
-  // séries : rafraîchies chaque semaine pour voir les nouvelles saisons
-  for (const id of tvIds) if (!tmdbTv[id] || tmdbTv[id].v !== 4 || Date.now() - tmdbTv[id].at > 7 * DAY) jobs.push(['tv', id]);
+  // séries : chaque semaine pour voir les nouvelles saisons ; chaque jour si la série est encore diffusée (dates des épisodes à venir)
+  const tvAge = t => t && !/ended|canceled/i.test(t.status || '') ? DAY : 7 * DAY;
+  for (const id of tvIds) if (!tmdbTv[id] || tmdbTv[id].v !== 4 || Date.now() - tmdbTv[id].at > tvAge(tmdbTv[id])) jobs.push(['tv', id]);
   for (const id of movieIds) if (!tmdbMovie[id] || !tmdbMovie[id].full || (!tmdbMovie[id].overview && tmdbMovie[id].v !== 2)) jobs.push(['movie', id]);
   let done = 0, stop = false;
   const total = () => done + jobs.length;
