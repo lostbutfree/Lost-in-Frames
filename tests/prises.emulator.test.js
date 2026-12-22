@@ -33,6 +33,12 @@ const photo = 'data:image/jpeg;base64,' + 'A'.repeat(1000);
   await assert.rejects(S.setPrise(a, 'p4abc', {esp: 'Carpe', date: '2026-12-21', at: 6, photo: 'data:text/html;base64,AAAA'}), denied);
   await assert.rejects(S.setPrise(a, 'p4abc', {esp: 'Carpe', date: '2026-12-21', at: 6, ta: 900}), denied);
   await assert.rejects(S.deletePrise(Object.assign({}, b, {uid: a.uid}), 'p1abc'), denied);
+  // compteur : une création = +1, une modification ne compte pas ; sans compteur, création refusée ; plafond à 300
+  assert.strictEqual((await S.getDoc(a, 'quotas/' + a.uid)).data.prises, 1);
+  await assert.rejects(S.setDoc(a, 'prises/' + a.uid + '-psanscompte', {uid: a.uid, esp: 'Carpe', date: '2026-12-21', at: 6}), denied);
+  await S.setDoc(b, 'quotas/' + b.uid, {prises: 300});
+  await assert.rejects(S.setPrise(b, 'p9abc', {esp: 'Carpe', date: '2026-12-21', at: 6}), denied);
+  await S.setPrise(b, 'p2abc', {esp: 'Perche commune', ta: 25, date: '2026-12-21', at: 2});   // modifier reste possible
   // retirer, puis tout retirer à la suppression du compte
   await S.setPrise(a, 'p5abc', {esp: 'Gardon', date: '2026-12-22', at: 7});
   await S.deletePrise(a, 'p5abc'); assert.strictEqual((await S.listPrises()).length, 2);

@@ -37,8 +37,16 @@ const adminGet = path => fetch(`${FS}/v1/projects/${PID}/databases/(default)/doc
     await assert.rejects(S.setDoc(s, P + 'profil', pk(3), {updateTime: w1.updateTime}), e => e.code === 'FAILED_PRECONDITION');
     assert.strictEqual((await S.getDoc(s, P + 'profil')).data.ver, 2);
     // limites de l'espace perso : seulement les documents prévus, des paquets, et pas trop gros
-    await S.setDoc(s, P + 'piece-pabc123xyz', pk(1));
+    // une nouvelle photo passe par le compteur (setCounted) ; sans lui, refusée
+    await assert.rejects(S.setDoc(s, P + 'piece-pnocount1', pk(1)), e => e.code === 'PERMISSION_DENIED');
+    await S.setCounted(s, P + 'piece-pabc123xyz', pk(1), 'pieces');
+    await S.setCounted(s, P + 'piece-pabc123xyz', pk(2), 'pieces');   // nouvel essai : simple mise à jour, pas recomptée
     await S.setDoc(s, P + 'piece-pabc123xyz', {vide: true});
+    assert.strictEqual((await S.getDoc(s, 'quotas/' + s.uid)).data.pieces, 1);
+    // plafond atteint : plus de nouvelle photo
+    await S.setDoc(s, 'quotas/' + s.uid, {pieces: 300});
+    await assert.rejects(S.setCounted(s, P + 'piece-ptropxyz1', pk(1), 'pieces'), e => e.code === 'PERMISSION_DENIED');
+    await assert.rejects(S.setDoc(s, 'quotas/' + s.uid, {pieces: 0}), e => e.code === 'PERMISSION_DENIED');   // le compteur ne redescend pas
     await assert.rejects(S.setDoc(s, P + 'n-importe-quoi', pk(1)), e => e.code === 'PERMISSION_DENIED');
     await assert.rejects(S.setDoc(s, P + 'spots', {ver: 1, iv: 'x', ct: 'y', pub: 'texte en clair'}), e => e.code === 'PERMISSION_DENIED');
     await assert.rejects(S.setDoc(s, P + 'carnet', {ver: 1, iv: 'x', ct: 'x'.repeat(600001)}), e => e.code === 'PERMISSION_DENIED');

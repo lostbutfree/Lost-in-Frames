@@ -122,6 +122,23 @@ async function setDoc(s, path, data, precondition){
   return {updateTime: d.updateTime};
 }
 
+// Écriture « comptée » : à la création, le compteur du compte (quotas/<uid>) monte de 1 dans la même écriture.
+// Les règles plafonnent ce compteur, pour que personne ne puisse remplir la base gratuite. Si le document existe
+// déjà (nouvel essai, modification), c'est une simple mise à jour, sans compter.
+async function setCounted(s, path, data, field){
+  try{
+    const r = await call(docsBase() + ':commit', {writes: [
+      {update: Object.assign({name: docName(path)}, toFields(data)), currentDocument: {exists: false}},
+      {transform: {document: docName('quotas/' + s.uid), fieldTransforms: [{fieldPath: field, increment: {integerValue: '1'}}]}}]}, s.idToken);
+    return {updateTime: ((r.writeResults || [])[0] || {}).updateTime || r.commitTime};
+  }catch(e){
+    // déjà là (ou compteur au plafond pour un document existant) : simple mise à jour ;
+    // un document nouveau sans compteur reste refusé par les règles.
+    if (!['ALREADY_EXISTS', 'FAILED_PRECONDITION', 'PERMISSION_DENIED'].includes(e.code)) throw e;
+    return setDoc(s, path, data);
+  }
+}
+
 async function deleteDoc(s, path){
   try{ await call(docsBase() + '/' + path, undefined, s.idToken, 'DELETE'); }
   catch(e){ if (e.code !== 'NOT_FOUND') throw e; }
@@ -293,7 +310,7 @@ async function listPrises(max){
     orderBy: [{field: {fieldPath: 'at'}, direction: 'DESCENDING'}], limit: max || 60}});
   return (r || []).map(x => x.document).filter(Boolean).map(d => Object.assign({id: d.name.split('/').pop()}, fromFields(d)));
 }
-const setPrise = (s, id, data) => setDoc(s, 'prises/' + s.uid + '-' + id, Object.assign({}, data, {uid: s.uid}));
+const setPrise = (s, id, data) => setCounted(s, 'prises/' + s.uid + '-' + id, Object.assign({}, data, {uid: s.uid}), 'prises');
 const deletePrise = (s, id) => deleteDoc(s, 'prises/' + s.uid + '-' + id);
 // à la suppression du compte : toutes ses prises partagées
 const deletePrises = s => deleteMine(s, 'prises');
@@ -318,7 +335,7 @@ async function deleteMine(s, coll){
 }
 
 const API = {name: 'firebase', CONFIG, SyncError, signUp, signIn, refresh, fresh, sendVerifyEmail, applyVerifyCode,
-  sendPasswordReset, confirmPasswordReset, changePassword, getDoc, setDoc, deleteDoc, listDocs, deleteAccount, getKeyring, createKeyring, updateKeyring,
+  sendPasswordReset, confirmPasswordReset, changePassword, getDoc, setDoc, setCounted, deleteDoc, listDocs, deleteAccount, getKeyring, createKeyring, updateKeyring,
   getManifest, getPacks, commitPacks, pushVotes, pushFollows, getRating,
   pushSeen, scanGroup, communityTop, getQuotes, setQuote, setHeart, allQuotes, deletePublic,
   listPrises, setPrise, deletePrise, deletePrises, listMembresLivre, setMembreLivre, deleteMine};
