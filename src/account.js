@@ -130,6 +130,8 @@ async function deleteEverything(phrase){
   };
   // notes, suivis, vus, répliques, cœurs (invités de Lost in Frames seulement)
   try{ await S().deletePublic(s); }catch(e){ if (e.code !== 'PERMISSION_DENIED') throw e; }
+  await S().deletePrises(s);   // prises de pêche partagées (Météo-pêche)
+  await S().deleteMine(s, 'livre_membres');   // badges « membre » du livre d'or (le mot reste au classeur)
   await tryAll('lbf');
   await tryAll('packs');
   try{ await S().deleteDoc(s, 'users/' + s.uid + '/meta/manifest'); }catch(e){ if (e.code !== 'PERMISSION_DENIED') throw e; }
