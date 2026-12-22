@@ -5,8 +5,21 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email_verified == true
         && exists(/databases/$(db)/documents/invites/$(request.auth.token.email));
     }
+    // compte Lost but Free : ouvert à tout le monde (adresse vérifiée), chacun chez soi
+    function verified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    // Lost in Frames : réservée aux invités
     match /users/{uid}/{doc=**} {
       allow read, write: if invited() && request.auth.uid == uid;
+    }
+    // le trousseau (clé de données emballée par la phrase) : nécessaire à tout compte pour ouvrir son espace
+    match /users/{uid}/meta/keyring {
+      allow read, write: if verified() && request.auth.uid == uid;
+    }
+    // espace perso Lost but Free (spots, carnet de pêche…) : paquets chiffrés, propriétaire seulement
+    match /users/{uid}/lbf/{doc=**} {
+      allow read, write: if verified() && request.auth.uid == uid;
     }
     // notes de la communauté : chacun écrit seulement sa propre note (un entier de 1 à 5), tout invité lit la moyenne
     match /ratings/{key}/votes/{uid} {
