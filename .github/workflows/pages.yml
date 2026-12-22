@@ -1,6 +1,9 @@
-# Construit l'app (build.py) et la publie sur la branche gh-pages :
-#   main -> racine du site (prod)  : https://lostinframes.github.io/
-#   dev  -> sous-dossier /dev/      : https://lostinframes.github.io/dev/ (site de test)
+# Construit l'app (build.py) et la publie sur la branche gh-pages du dépôt où il tourne.
+# Deux dépôts, comme pour Lost but Free :
+#   lostinframes/lostinframes-dev      main -> https://lostinframes.github.io/lostinframes-dev/  (SITE DE TEST, base Firebase de test)
+#   lostinframes/lostinframes.github.io main -> https://lostinframes.github.io/                  (PROD, base Firebase de prod)
+# (ancien site de test : branche dev du dépôt de prod -> /dev/, gardé jusqu'à la mise en prod)
+# build.py choisit tout seul test ou prod d'après le nom du dépôt.
 name: Publier sur GitHub Pages
 on:
   push:

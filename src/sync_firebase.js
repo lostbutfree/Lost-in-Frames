@@ -7,7 +7,8 @@
  */
 (function(root){
 "use strict";
-const CONFIG = {apiKey: 'AIzaSyB4-t2piHYyJA267NwIBHfAlIMwAjr-Kvo', projectId: 'lost-in-frames'};
+// base de prod ; le site de test fournit la sienne (LIF_FIREBASE, injectée par build.py, ou par la page du hub de test)
+const CONFIG = (typeof LIF_FIREBASE !== 'undefined' && LIF_FIREBASE) || {apiKey: 'AIzaSyB4-t2piHYyJA267NwIBHfAlIMwAjr-Kvo', projectId: 'lost-in-frames'};
 // tests uniquement : root.LIF_FIREBASE_EMULATOR = {auth: 'http://127.0.0.1:9099', firestore: 'http://127.0.0.1:8080'}
 const emu = () => root.LIF_FIREBASE_EMULATOR || null;
 const authUrl = m => (emu() ? emu().auth + '/' : 'https://') + 'identitytoolkit.googleapis.com/v1/accounts:' + m + '?key=' + CONFIG.apiKey;

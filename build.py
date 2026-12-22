@@ -12,13 +12,29 @@ tmdb = os.environ.get('TMDB_KEY', '').strip()
 if tmdb and not re.fullmatch(r'[A-Za-z0-9._-]{16,400}', tmdb):
     raise SystemExit('TMDB_KEY : format inattendu')
 out = out.replace('__TMDB_COMMON__', tmdb)
-# le site de test (/dev/, branche dev, ou build local) ne doit pas apparaître dans Google
-prod = os.environ.get('GITHUB_REF_NAME') == 'main'
-out = out.replace('__ROBOTS__', '' if prod else '<meta name="robots" content="noindex, nofollow">\n')
+# PROD = seulement le dépôt de prod (lostinframes/lostinframes.github.io).
+# Tout le reste (dépôt lostinframes-dev, build local) est le site de TEST : base Firebase de test,
+# stockage du navigateur séparé (noms en « -test »), nom « (test) », et invisible pour Google.
+prod_repo = os.environ.get('GITHUB_REPOSITORY', '').lower() == 'lostinframes/lostinframes.github.io'
+test = not prod_repo or os.environ.get('LIF_ENV') == 'test'
+FIREBASE_TEST = '{apiKey: \'AIzaSyDbhi6UafDzjlzo38NEmaBD5WRjtBSOgjQ\', projectId: \'lost-in-frames-test\'}'  # clé web publique (pas un secret)
+out = (out.replace('__LIF_ENV__', 'test' if test else 'prod')
+          .replace('__LIF_FIREBASE__', FIREBASE_TEST if test else 'null')
+          .replace('__TITRE__', 'Lost in Frames (test)' if test else 'Lost in Frames · tes films, séries et animes'))
+# l'ancien /dev/ du dépôt de prod (branche dev) et le site de test ne doivent pas apparaître dans Google
+indexable = prod_repo and not test and os.environ.get('GITHUB_REF_NAME') == 'main'
+out = out.replace('__ROBOTS__', '' if indexable else '<meta name="robots" content="noindex, nofollow">\n')
 dist = root / 'dist'
 if dist.exists():
     shutil.rmtree(dist)
 shutil.copytree(root / 'web', dist)
+if test:
+    # l'app de test s'installe à côté de la vraie, avec un nom qui la distingue ; pas de robots.txt ni de plan du site
+    m = dist / 'manifest.webmanifest'
+    m.write_text(m.read_text(encoding='utf-8').replace('"name": "Lost in Frames"', '"name": "Lost in Frames (test)"')
+                 .replace('"short_name": "Lost in Frames"', '"short_name": "LIF test"'), encoding='utf-8')
+    for f in ('robots.txt', 'sitemap.xml'):
+        (dist / f).unlink(missing_ok=True)
 (dist / 'index.html').write_text(out, encoding='utf-8')
 # la version du service worker change dès qu'un fichier de l'app change
 h = hashlib.sha256()
@@ -26,5 +42,6 @@ for f in sorted(p for p in dist.rglob('*') if p.is_file() and p.name != 'sw.js')
     h.update(f.relative_to(dist).as_posix().encode()); h.update(f.read_bytes())
 version = h.hexdigest()[:12]
 sw = dist / 'sw.js'
-sw.write_text(sw.read_text(encoding='utf-8').replace('__VERSION__', version), encoding='utf-8')
+sw.write_text(sw.read_text(encoding='utf-8').replace('__VERSION__', version)
+              .replace('__IDB_MEDIA__', 'mediatheque-test' if test else 'mediatheque'), encoding='utf-8')
 print('dist/index.html :', len(out), 'octets · version', version)
