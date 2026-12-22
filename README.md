@@ -35,8 +35,17 @@ Le plan complet est dans le document « Lost in Frames · plan de développement
 - Police Fraunces (`web/polices/`, licence SIL Open Font License), reprise du site Lost but Free.
 - Ne jamais committer : données, sauvegardes, `known_years_PRIVE.json`, captures avec de vrais titres.
 
-## Branches et adresses
-- `dev` : site de test, publié automatiquement sur https://lostinframes.github.io/dev/
-- `main` : prod, publiée sur https://lostinframes.github.io/ — **seul le propriétaire du dépôt fusionne vers `main`**.
+## Deux dépôts : test et prod
+- **Test** : dépôt `lostinframes/lostinframes-dev`, branche `main`, publié sur https://lostinframes.github.io/lostinframes-dev/.
+  On y travaille ensemble : chaque changement arrive par une pull request, que seul le propriétaire fusionne.
+- **Prod** : dépôt `lostinframes/lostinframes.github.io`, branche `main`, publiée sur https://lostinframes.github.io/.
+  Rien n'y arrive sans avoir été testé sur le site de test, toujours par une pull request que seul le propriétaire fusionne.
+- `build.py` choisit seul d'après le nom du dépôt (`GITHUB_REPOSITORY`). Hors dépôt de prod (dont un build local), c'est le **test** :
+  base Firebase de test (`lost-in-frames-test`), stockage du navigateur séparé (`lostinframes-test`, `mediatheque-test`,
+  `lif_view-test`), nom « Lost in Frames (test) » pour l'app installée, et invisible pour Google.
+  Le test et la prod sont à la même adresse de base (même navigateur, même origine) : ces noms séparés évitent tout mélange.
+- Le service worker de la prod ignore `/lostinframes-dev/` et `/dev/`.
+- Ancien site de test : branche `dev` du dépôt de prod (https://lostinframes.github.io/dev/), branché sur la base de prod.
+  Gardé tel quel jusqu'à la mise en prod, puis retiré.
 - Le workflow `.github/workflows/pages.yml` lance `build.py` et copie `dist/` dans la branche `gh-pages`.
   Réglage à faire une fois : Settings → Pages → Source « Deploy from a branch », branche `gh-pages`, dossier `/ (root)`.
