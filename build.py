@@ -12,6 +12,9 @@ tmdb = os.environ.get('TMDB_KEY', '').strip()
 if tmdb and not re.fullmatch(r'[A-Za-z0-9._-]{16,400}', tmdb):
     raise SystemExit('TMDB_KEY : format inattendu')
 out = out.replace('__TMDB_COMMON__', tmdb)
+# le site de test (/dev/, branche dev, ou build local) ne doit pas apparaître dans Google
+prod = os.environ.get('GITHUB_REF_NAME') == 'main'
+out = out.replace('__ROBOTS__', '' if prod else '<meta name="robots" content="noindex, nofollow">\n')
 dist = root / 'dist'
 if dist.exists():
     shutil.rmtree(dist)
