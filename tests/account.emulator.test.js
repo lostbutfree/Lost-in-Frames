@@ -24,10 +24,18 @@ const adminGet = path => fetch(`${FS}/v1/projects/${PID}/databases/(default)/doc
   let st = await A.status(); assert(st.hasAccount && st.unlocked && st.pendingKeyring && !st.verified);
   await assert.rejects(A.finishSetup(), /pas encore vérifiée/);
   await verifyLink(email);
-  // e-mail vérifié mais PAS invitée : le serveur refuse
-  await assert.rejects(A.finishSetup(), e => e.code === 'PERMISSION_DENIED');
-  await invite(email);
+  // e-mail vérifié, PAS invitée : le compte Lost but Free s'ouvre (trousseau en ligne)…
   st = await A.finishSetup(); assert(st.verified && !st.pendingKeyring);
+  {
+    const s = await A.freshSession();
+    // … son espace Lost but Free est à elle…
+    await S.setDoc(s, 'users/' + s.uid + '/lbf/test', {ok: 1});
+    // … mais Lost in Frames reste fermée tant qu'elle n'est pas invitée
+    await assert.rejects(S.setDoc(s, 'users/' + s.uid + '/packs/state-00', {ver: 1}), e => e.code === 'PERMISSION_DENIED');
+    await assert.rejects(S.getManifest(s), e => e.code === 'PERMISSION_DENIED');
+  }
+  await invite(email);
+  await S.getManifest(await A.freshSession());
   // ce que le service stocke : rien de lisible
   const raw = JSON.stringify(await adminGet(`users/${A.session().uid}/meta/keyring`));
   assert(!raw.includes(phrase) && !raw.includes(recoveryCode), 'trousseau illisible en ligne');
