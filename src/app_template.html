@@ -653,7 +653,7 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   body[data-size=l] .grid{grid-template-columns:repeat(auto-fill,minmax(196px,1fr)); gap:28px 20px;}
   body[data-size=l] .card-title{font-size:14px;}
   body[data-size=s] .mini-actions{bottom:40px;} body[data-size=s] .mini-actions span:not(:first-child){display:none;}
-  #content{animation:none;}
+  #content{animation:none;} #content.instantane{pointer-events:none;}
 
 </style>
 </head>
@@ -724,6 +724,27 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
       <button class="btn secondary" id="cancelNewBtn">Annuler</button>
     </div>
         <div id="content"></div>
+<script>
+/* Dernier accueil affiché, remis tout de suite à l'ouverture pendant que l'app lit ses données (rien n'est cliquable
+   dedans : la vraie page le remplace dès qu'elle est prête). Écrit par saveInstant() ; reste sur l'appareil. */
+(function(){
+  try{
+    const nom = k => '__LIF_ENV__' === 'test' ? k + '-test' : k;
+    const nav = performance.getEntriesByType('navigation')[0];
+    if (nav && nav.type === 'reload'){ const v = JSON.parse(localStorage.getItem(nom('lif_view')) || 'null'); if (v && v.tab && v.tab !== 'accueil') return; }
+    const i = JSON.parse(localStorage.getItem(nom('lif_accueil')) || 'null');
+    if (!i || !i.html) return;
+    document.body.dataset.page = 'accueil';
+    if (i.theme) document.documentElement.dataset.theme = i.theme;
+    if (i.size) document.body.dataset.size = i.size;
+    document.getElementById('pageTitle').textContent = 'Accueil';
+    document.querySelector('.toolbar').style.display = 'none';
+    document.getElementById('tabs').innerHTML = i.tabs;
+    const c = document.getElementById('content');
+    c.innerHTML = i.html; c.classList.add('instantane');
+  }catch(e){}
+})();
+</script>
   </div>
 </main>
 <footer>
@@ -1206,8 +1227,8 @@ function fmtMo(b){ return b == null ? '?' : (b / 1048576).toLocaleString('fr-FR'
 async function loadCaches(){
   try{
     const vals = {};
-    for (const k of BIG_KEYS){
-      let v = await idbGet('cache', k);
+    for (const [k, got] of [...BIG_KEYS].map(k => [k, idbGet('cache', k)])){   // lectures lancées ensemble
+      let v = await got;
       if (v === undefined){
         v = lsGet(k, {});
         await idbPut('cache', k, v);
@@ -1534,9 +1555,9 @@ function mergedView(sh, data){
   for (const se of seasons){
     for (const te of se.eps){
       const k = se.n + '-' + te.e;
-      byKey.set(k, {s: se.n, te});
-      if (se.n > 0) abs.push(k);
       const nn = te.name ? SL.norm(te.name) : '';
+      byKey.set(k, {s: se.n, te, nn});
+      if (se.n > 0) abs.push(k);
       if (nn && !/^episode \d+$/.test(nn)) nameIdx.set(nn, nameIdx.has(nn) ? null : k);
     }
   }
@@ -1558,12 +1579,12 @@ function mergedView(sh, data){
         if (hit && !mapped.has(hit)) k = hit;
         if (!k && ep.title.length >= 4){
           const pool = season ? season.eps.map(te => season.n + '-' + te.e) : abs;
-          let best = null, bs = 0;
+          let best = null, bs = 0; const nt = SL.norm(ep.title);
           for (const key of pool){
             if (mapped.has(key)) continue;
-            const nm = byKey.get(key).te.name;
-            if (!nm) continue;
-            const sc = SL.similarity(ep.title, nm);
+            const o = byKey.get(key);
+            if (!o.te.name) continue;
+            const sc = SL.similarAtLeast(nt, o.nn, 0.8);
             if (sc > bs){ bs = sc; best = key; }
           }
           if (bs >= 0.8) k = best;
@@ -2143,6 +2164,18 @@ function renderStats(){
     `<span class="sb-line">👁 Vus : <b>${fmt(fSeen)}</b> films · <b>${fmt(eSeen)}</b> épisodes${virtualShows.length ? ` · <b>${fmt(virtualShows.length)}</b> série${virtualShows.length > 1 ? 's' : ''} suivie${virtualShows.length > 1 ? 's' : ''} hors disque` : ''}</span>`;
 }
 
+// garde le dernier accueil affiché, pour le remontrer aussitôt à la prochaine ouverture
+let instantTimer = null;
+function saveInstant(html){
+  clearTimeout(instantTimer);
+  instantTimer = setTimeout(() => {
+    const k = lifNom('lif_accueil');
+    try{
+      if (html.length > 800000) return localStorage.removeItem(k);
+      localStorage.setItem(k, JSON.stringify({html, tabs: document.getElementById('tabs').innerHTML, theme: document.documentElement.dataset.theme, size: document.body.dataset.size}));
+    }catch(e){ try{ localStorage.removeItem(k); }catch(e2){} }
+  }, 600);
+}
 function render(){
   const scrollY = window.scrollY;
   animeOnly = !searchTerm && currentTab === 'animes';
@@ -2166,8 +2199,9 @@ function render(){
   document.getElementById('sortOrder').style.display = ['films', 'series', 'animes'].includes(currentTab) && !searchTerm ? '' : 'none';
   if (toolbarless) document.getElementById('addForm').classList.remove('open');
   const content = document.getElementById('content');
+  content.classList.remove('instantane');
   if (searchTerm) content.innerHTML = renderSearch();
-  else if (currentTab === 'accueil') content.innerHTML = renderHome();
+  else if (currentTab === 'accueil'){ const h = renderHome(); content.innerHTML = h; if (bigInIdb) saveInstant(h); }
   else if (currentTab === 'animes') content.innerHTML = renderAnimesTab();
   else if (currentTab === 'films') content.innerHTML = renderFilms();
   else if (currentTab === 'manquants') content.innerHTML = renderMissing();
@@ -4385,7 +4419,7 @@ async function autoMatch(job){
   return {none: true, at: Date.now()};
 }
 let fetchingPosters = false;
-async function fetchMissingPosters(){
+async function fetchMissingPosters(only){
   if (fetchingPosters) return;
   if (!tmdbKey() && !askTmdbKey()) return;
   fixWrongRefs();
@@ -4395,8 +4429,8 @@ async function fetchMissingPosters(){
   }
   for (const sh of catalog.shows) if (!tmdb[sh.id]) jobs.push({id: sh.id, kind: 'tv', title: sh.name, anime: sh.cat === 'animes'});
   for (const c of custom.filter(c => c.cat === 'series' || c.cat === 'animeShows')) if (!tmdb[c.id]) jobs.push({id: c.id, kind: 'tv', title: c.title, anime: c.cat === 'animeShows', tmdbId: +c.tmdbId || null});
+  if (only) jobs.splice(0, jobs.length, ...jobs.filter(j => j.kind === only));
   if (!jobs.length) return;
-  jobs.sort((a, b) => (a.kind === 'tv' ? 0 : 1) - (b.kind === 'tv' ? 0 : 1));   // les séries d'abord : « À regarder » en dépend
   fetchingPosters = true;
   let done = 0, found = 0, stop = false;
   setStatus(`Affiches : 0 / ${jobs.length}…`);
@@ -4504,7 +4538,7 @@ async function fetchColl(cId){
   const d = await tmdbGet(`/collection/${cId}`, {language: 'fr-FR'});
   tmdbColl[cId] = {at: Date.now(), name: d.name || '', parts: (d.parts || []).map(p => ({id: p.id, title: p.title, date: p.release_date || null, poster: p.poster_path || null}))};
 }
-async function syncDetails(){
+async function syncDetails(only){
   if (syncing || !tmdbKey()) return;
   syncing = true;
   const saver = partialSaver([KEYS.tmdbTv, KEYS.tmdbMovie, KEYS.tmdbColl, ANIME_KEY], () => [tmdbTv, tmdbMovie, tmdbColl, animeMeta]);
@@ -4516,6 +4550,7 @@ async function syncDetails(){
   // séries : chaque semaine pour voir les nouvelles saisons ; chaque jour si la série est encore diffusée (dates des épisodes à venir)
   const tvAge = t => t && !/ended|canceled/i.test(t.status || '') ? DAY : 7 * DAY;
   for (const id of tvIds) if (!tmdbTv[id] || tmdbTv[id].v !== 4 || Date.now() - tmdbTv[id].at > tvAge(tmdbTv[id])) jobs.push(['tv', id]);
+  if (only === 'tv') movieIds.clear();
   for (const id of movieIds) if (!tmdbMovie[id] || !tmdbMovie[id].full || (!tmdbMovie[id].overview && tmdbMovie[id].v !== 2)) jobs.push(['movie', id]);
   let done = 0, stop = false;
   const total = () => done + jobs.length;
@@ -4542,7 +4577,7 @@ async function syncDetails(){
   if (jobs.length && !stop) await inParallel(run);
   // durées des films de saga pas encore possédés (pour les stats s'ils sont cochés « déjà vu »)
   for (const id of Object.keys(state)){
-    if (id.startsWith('tm-') && state[id].vu && !tmdbMovie[id.slice(3)]) jobs.push(['movie', id.slice(3)]);
+    if (only !== 'tv' && id.startsWith('tm-') && state[id].vu && !tmdbMovie[id.slice(3)]) jobs.push(['movie', id.slice(3)]);
   }
   if (jobs.length && !stop) await inParallel(run);
   saver.stop();
@@ -4564,7 +4599,11 @@ let tmdbRefreshing = null, tmdbRefreshAgain = false;
 function refreshTmdb(){
   if (tmdbRefreshing){ tmdbRefreshAgain = true; return tmdbRefreshing; }
   tmdbRefreshing = (async () => {
-    do{ tmdbRefreshAgain = false; await fetchMissingPosters(); await syncDetails(); }while(tmdbRefreshAgain);
+    do{
+      tmdbRefreshAgain = false;
+      await fetchMissingPosters('tv'); await syncDetails('tv');   // les séries d'abord : calendrier et « À regarder » tout de suite
+      await fetchMissingPosters(); await syncDetails();
+    }while(tmdbRefreshAgain);
   })().finally(() => { tmdbRefreshing = null; });
   return tmdbRefreshing;
 }

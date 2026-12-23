@@ -394,6 +394,27 @@ function similarity(a, b){
   if (shorter.length >= 4 && (' ' + longer + ' ').includes(' ' + shorter + ' ')) score = Math.max(score, 0.85);
   return score;
 }
+// même score que similarity(), sur des textes déjà passés par norm(), mais 0 dès qu'il est sûr que le score serait
+// sous « min » : évite presque tous les calculs quand on compare un fichier à des centaines de titres d'épisodes
+function similarAtLeast(na, nb, min){
+  if (na === nb) return 1;
+  const max = Math.max(na.length, nb.length), shorter = na.length < nb.length ? na : nb, longer = na.length < nb.length ? nb : na;
+  const inside = shorter.length >= 4 && (' ' + longer + ' ').includes(' ' + shorter + ' ') ? 0.85 : 0;
+  const limit = max * (1 - Math.max(min, inside)) + 1e-9;
+  if (longer.length - shorter.length > limit) return inside >= min ? inside : 0;
+  let prev = Array.from({length: nb.length + 1}, (_, j) => j);
+  for (let i = 1; i <= na.length; i++){
+    const cur = [i]; let low = i;
+    for (let j = 1; j <= nb.length; j++){
+      const v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (na[i - 1] === nb[j - 1] ? 0 : 1));
+      cur[j] = v; if (v < low) low = v;
+    }
+    if (low > limit) return inside >= min ? inside : 0;
+    prev = cur;
+  }
+  const score = Math.max(inside, 1 - prev[nb.length] / max);
+  return score >= min ? score : 0;
+}
 
 // ---------- Rapprochement ancien / nouveau catalogue ----------
 function flattenItems(cat){
@@ -496,7 +517,7 @@ function reconcile(oldCat, newCat, isPrecious){
 const EXPORTS = {
   VIDEO_EXT, stripAccents, norm, slugify, makeUidFactory, cleanTitle, extractYear,
   parseEpisode, seasonNumberFromLabel, buildFilmsCatalog, buildShows, assembleCatalog,
-  dedupeByTitle, similarity, reconcile, flattenItems,
+  dedupeByTitle, similarity, similarAtLeast, reconcile, flattenItems,
   get KNOWN_YEARS(){ return knownYearsTable(); }
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = EXPORTS;
