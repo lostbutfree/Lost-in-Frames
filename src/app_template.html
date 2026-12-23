@@ -1720,8 +1720,15 @@ const PAGE_TITLES = {accueil: 'Accueil', films: 'Films', series: 'Séries', anim
 function navCounts(){
   const films = catalog.films.concat(catalog.animeMovies);
   const nAnimeShows = catalog.shows.filter(sh => sh.cat === 'animes').length;
-  return {films: films.filter(it => !isAnimeItem(it)).length, series: catalog.shows.length - nAnimeShows,
-    animes: nAnimeShows + films.filter(isAnimeItem).length, manquants: wishes().length || ''};
+  const disque = {films: films.filter(it => !isAnimeItem(it)).length, series: catalog.shows.length - nAnimeShows, animes: nAnimeShows + films.filter(isAnimeItem).length};
+  // ce que contient vraiment chaque rubrique : le disque et ce que tu as ajouté hors disque (mêmes règles que les pages)
+  const n = Object.assign({}, disque);
+  for (const c of custom){
+    if (c.wish) continue;
+    if (isVirtualShow(c.id)) n[(getShow(c.id) || {}).cat === 'animes' ? 'animes' : 'series']++;
+    else if (c.cat === 'films' || c.cat === 'animeMovies') n[isAnimeItem(c) ? 'animes' : 'films']++;
+  }
+  return Object.assign(n, {disque, manquants: wishes().length || ''});
 }
 function renderTabs(){
   const el = document.getElementById('tabs');
@@ -2138,7 +2145,7 @@ function renderShowsTab(){
     customs.sort(showOrder());
     const lic = {};
     shows.filter(s => s.franchise).forEach(s => (lic[s.franchise] = lic[s.franchise] || []).push(s));
-    html += `<div class="group"><h2>${label} <span class="count">${shows.length && customs.length ? `${shows.length} sur le disque · ${customs.length} hors disque` : shows.length + customs.length}</span></h2>`;
+    html += `<div class="group"><h2>${label} <span class="count">${shows.length + customs.length}${shows.length && customs.length ? ` · dont ${shows.length} sur le disque` : ''}</span></h2>`;
     if (solo.length || customs.length) html += `<div class="grid">${solo.map(showCard).join('')}${customs.map(c => movieCard(c, ICONS[customCat])).join('')}</div>`;
     Object.keys(lic).sort((a, b) => a.localeCompare(b, 'fr')).forEach(name => {
       html += `<div class="franchise-label">${esc(name)}</div><div class="grid">${lic[name].sort(showOrder()).map(showCard).join('')}</div>`;
@@ -2159,11 +2166,11 @@ function renderStats(){
   for (const sh of catalog.shows) for (const g of showView(sh).groups) if (g.counts) eOwned += groupStats(g).owned;
   for (const sh of catalog.shows.concat(virtualShows)) if (tvDataFor(sh) || !sh.virtual) eSeen += showProgress(sh).seen;
   const fmt = n => n.toLocaleString('fr-FR');
-  // mêmes rubriques et mêmes nombres que la colonne de gauche (un film d'animation japonais compte dans Animes, pas dans Films)
-  const n = navCounts();
+  // première ligne : mêmes rubriques et mêmes nombres que la colonne de gauche (un film anime compte dans Animes)
+  const n = navCounts(), d = n.disque, line = x => `<b>${fmt(x.films)}</b> films · <b>${fmt(x.series)}</b> séries · <b>${fmt(x.animes)}</b> animes`;
   document.getElementById('statsBar').innerHTML =
-    `<span class="sb-line">📀 Sur le disque : <b>${fmt(n.films)}</b> films · <b>${fmt(n.series)}</b> séries · <b>${fmt(n.animes)}</b> animes (films compris) · <b>${fmt(eOwned)}</b> épisodes</span>` +
-    `<span class="sb-line">👁 Vus : <b>${fmt(fSeen)}</b> films (animes compris) · <b>${fmt(eSeen)}</b> épisodes${virtualShows.length ? ` · <b>${fmt(virtualShows.length)}</b> série${virtualShows.length > 1 ? 's' : ''} suivie${virtualShows.length > 1 ? 's' : ''} hors disque` : ''}</span>`;
+    `<span class="sb-line">En tout : ${line(n)} · 👁 vus : <b>${fmt(fSeen)}</b> films, <b>${fmt(eSeen)}</b> épisodes</span>` +
+    `<span class="sb-line">📀 Dont sur le disque : ${line(d)} · <b>${fmt(eOwned)}</b> épisodes</span>`;
 }
 
 // garde le dernier accueil affiché, pour le remontrer aussitôt à la prochaine ouverture
