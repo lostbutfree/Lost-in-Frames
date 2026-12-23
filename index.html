@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0mFKvaxq/hcJenmKCjwIN3A3br+ZfU7YFl9gBC0mvmw=' 'sha256-7mV5P9bvLERe93B2gVsLL2zJghP1hA5Z7aWTJRlKyzw=' 'sha256-Tp2Yi1kFTVdIshH3Lc9mNSvdMaSRR0PJCVj110CCkBU=' 'sha256-cRfqFC+5dpch5TfiDDC/0+fJU6xSZg4UIRLDbqVpRgE=' 'sha256-r16/e11TGWUz9YD4BOniZ6HfSSOzn3Ah/+GlhUkt8qc=' 'sha256-rJ3w0qOZsj7peodMEXUe9SQpUbaXBUatjb8ZVFHwgs8=' 'sha256-tUbbE3f+izefLUwPabmYtu8sBWCNY2ZnYBjpSWT/LWs=' 'sha256-wXIEqbOuh3xnAcABRTYPQ7CS73DJHfkxmUh9lE9C/is=' 'sha256-xwNW7uz634q1alju16oN/3CT/GRK5QQ3xdVNgFX3LhQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.tmdb.org; font-src 'self'; connect-src 'self' https://api.themoviedb.org https://image.tmdb.org https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0mFKvaxq/hcJenmKCjwIN3A3br+ZfU7YFl9gBC0mvmw=' 'sha256-7mV5P9bvLERe93B2gVsLL2zJghP1hA5Z7aWTJRlKyzw=' 'sha256-OaNDTxtTZxVNQ/kxa8uJ3RjerFx1vPLZVS3uhAnXaC4=' 'sha256-Tp2Yi1kFTVdIshH3Lc9mNSvdMaSRR0PJCVj110CCkBU=' 'sha256-cRfqFC+5dpch5TfiDDC/0+fJU6xSZg4UIRLDbqVpRgE=' 'sha256-r16/e11TGWUz9YD4BOniZ6HfSSOzn3Ah/+GlhUkt8qc=' 'sha256-rJ3w0qOZsj7peodMEXUe9SQpUbaXBUatjb8ZVFHwgs8=' 'sha256-wXIEqbOuh3xnAcABRTYPQ7CS73DJHfkxmUh9lE9C/is=' 'sha256-xwNW7uz634q1alju16oN/3CT/GRK5QQ3xdVNgFX3LhQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.tmdb.org; font-src 'self'; connect-src 'self' https://api.themoviedb.org https://image.tmdb.org https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lost in Frames · tes films, séries et animes</title>
 <meta name="description" content="Appli gratuite pour suivre tes films, séries et animes : ce que tu as vu, l'épisode où tu en es, les prochaines sorties. Tout reste sur ton appareil, sans pub.">
@@ -3440,7 +3440,7 @@ function renderShowsTab(){
     customs.sort(showOrder());
     const lic = {};
     shows.filter(s => s.franchise).forEach(s => (lic[s.franchise] = lic[s.franchise] || []).push(s));
-    html += `<div class="group"><h2>${label} <span class="count">${shows.length + customs.length}</span></h2>`;
+    html += `<div class="group"><h2>${label} <span class="count">${shows.length && customs.length ? `${shows.length} sur le disque · ${customs.length} hors disque` : shows.length + customs.length}</span></h2>`;
     if (solo.length || customs.length) html += `<div class="grid">${solo.map(showCard).join('')}${customs.map(c => movieCard(c, ICONS[customCat])).join('')}</div>`;
     Object.keys(lic).sort((a, b) => a.localeCompare(b, 'fr')).forEach(name => {
       html += `<div class="franchise-label">${esc(name)}</div><div class="grid">${lic[name].sort(showOrder()).map(showCard).join('')}</div>`;
@@ -3461,9 +3461,11 @@ function renderStats(){
   for (const sh of catalog.shows) for (const g of showView(sh).groups) if (g.counts) eOwned += groupStats(g).owned;
   for (const sh of catalog.shows.concat(virtualShows)) if (tvDataFor(sh) || !sh.virtual) eSeen += showProgress(sh).seen;
   const fmt = n => n.toLocaleString('fr-FR');
+  // mêmes rubriques et mêmes nombres que la colonne de gauche (un film d'animation japonais compte dans Animes, pas dans Films)
+  const n = navCounts();
   document.getElementById('statsBar').innerHTML =
-    `<span class="sb-line">📀 Sur le disque : <b>${fmt(films.length)}</b> films · <b>${fmt(catalog.shows.length)}</b> séries/animes · <b>${fmt(eOwned)}</b> épisodes</span>` +
-    `<span class="sb-line">👁 Vus : <b>${fmt(fSeen)}</b> films · <b>${fmt(eSeen)}</b> épisodes${virtualShows.length ? ` · <b>${fmt(virtualShows.length)}</b> série${virtualShows.length > 1 ? 's' : ''} suivie${virtualShows.length > 1 ? 's' : ''} hors disque` : ''}</span>`;
+    `<span class="sb-line">📀 Sur le disque : <b>${fmt(n.films)}</b> films · <b>${fmt(n.series)}</b> séries · <b>${fmt(n.animes)}</b> animes (films compris) · <b>${fmt(eOwned)}</b> épisodes</span>` +
+    `<span class="sb-line">👁 Vus : <b>${fmt(fSeen)}</b> films (animes compris) · <b>${fmt(eSeen)}</b> épisodes${virtualShows.length ? ` · <b>${fmt(virtualShows.length)}</b> série${virtualShows.length > 1 ? 's' : ''} suivie${virtualShows.length > 1 ? 's' : ''} hors disque` : ''}</span>`;
 }
 
 // garde le dernier accueil affiché, pour le remontrer aussitôt à la prochaine ouverture
