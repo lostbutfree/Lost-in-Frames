@@ -1352,7 +1352,7 @@ function quoteTitle(id){
   return stripYear((tmdb[id] || {}).title || '');
 }
 // ---------- Répliques de la communauté ----------
-// Sur la fiche : les répliques préférées des invités (les plus aimées d'abord), un ♥ par personne et par œuvre,
+// Sur la fiche : les répliques préférées de la communauté (les plus aimées d'abord), un ♥ par personne et par œuvre,
 // et « Ma réplique » pour déposer la sienne (une seule, 200 caractères). Rien n'est envoyé sans clic.
 const quoteMem = new Map();
 async function fillQuotes(el, force){
@@ -2005,7 +2005,7 @@ function welcomeHTML(){
   return `<section class="home-sec welcome"><h2>Bienvenue dans Lost in Frames</h2>
     <p>Un carnet pour tes films, séries et animes : ce que tu as vu, l'épisode où tu en es, les prochaines sorties.</p>
     <p>${comment}</p>
-    <p class="w-note">Tout reste sur cet appareil. Gratuit, sans pub. La synchro entre appareils (Compte Lost but Free, chiffré) est ouverte sur invitation pour l'instant.</p></section>`;
+    <p class="w-note">Tout reste sur cet appareil. Gratuit, sans pub. La synchro entre appareils (Compte Lost but Free, chiffré) est gratuite et ouverte à tous.</p></section>`;
 }
 function renderHome(){
   let html = welcomeHTML() + quoteDayHTML() + renderWeek();
@@ -3098,6 +3098,30 @@ async function keepText(){
   return (since ? 'Données gardées sur cet appareil depuis le ' + new Date(since).toLocaleString('fr-FR', {dateStyle: 'long', timeStyle: 'short'}) + '. ' : '')
     + (kept ? 'Le navigateur s\u2019engage à ne pas les effacer pour faire de la place.' : 'Le navigateur peut les effacer s\u2019il manque de place ou s\u2019il est réglé pour tout oublier : il faudrait alors se reconnecter.');
 }
+// ---------- Une seule connexion avec le site Lost but Free ----------
+const LBF_ORIGIN = 'https://lostbutfree.github.io', LBF_URL = LBF_ORIGIN + (LIF_ENV === 'test' ? '/lostbutfree-claude/' : '/');
+const isLbf = (e, w) => e.origin === LBF_ORIGIN && e.source === w && e.data && e.data.lbf === 'compte' && e.data.env === LIF_ENV;
+async function adoptAccount(a){
+  const owner = KV.getItem('lif_sync_uid');
+  if (owner && a.session && owner !== a.session.uid) throw new Error('Cet appareil contient les données d\u2019un autre compte : connecte-toi avec celui-là.');
+  await LIFAccount.adopt(a);
+  toast('Connecté avec ton compte Lost but Free.');
+  runSync();
+}
+// app ouverte depuis le site : si un seul des deux est connecté, l'autre le devient, sans rien demander
+async function shareWithOpener(){
+  const w = window.opener; if (!w || !window.LIFAccount) return;
+  const mine = await LIFAccount.share(), hasSession = !!LIFAccount.session();
+  const done = () => { removeEventListener('message', got); clearTimeout(end); window.opener = null; };
+  const got = e => {
+    if (!isLbf(e, w)) return;
+    done();
+    if (e.data.session && !hasSession && !LIFAccount.hasLeft()) adoptAccount(e.data).catch(err => console.warn('connexion partagée', err));
+  };
+  const end = setTimeout(done, 8000);
+  addEventListener('message', got);
+  w.postMessage({lbf: 'compte-demande', env: LIF_ENV, offre: mine}, LBF_ORIGIN);
+}
 function openAccount(start){
   const A = window.LIFAccount;
   const ov = document.createElement('div');
@@ -3129,7 +3153,9 @@ function openAccount(start){
         <div style="font-size:13px;line-height:1.6;">Un compte sert à retrouver ta médiathèque sur tes autres appareils.
         Tout est chiffré sur l\u2019appareil avec ta <b>phrase secrète</b> avant de partir en ligne : personne d\u2019autre ne peut le lire, pas même le service qui l\u2019héberge.
         Sans compte, l\u2019app marche aussi, seulement sur cet appareil.<br>C\u2019est le même compte que sur le site Lost but Free (Mon espace) : une seule adresse, une seule phrase.</div>
-        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn small a-new">Créer mon compte</button><button class="btn ghost small a-have">J\u2019ai déjà un compte</button></div>`,
+        ${err()}
+        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn small a-lbf">Continuer avec Lost but Free</button><button class="btn ghost small a-new">Créer mon compte</button></div>
+        <div class="count" style="margin-top:10px;">Déjà connecté sur le site ? Rien à taper. <button class="link a-have">Me connecter ici avec ma phrase</button></div>`,
       create: `<h2>Créer mon compte</h2>
         ${field('a-email', 'Adresse e-mail', 'email', ctx.email, 'autocomplete="email"')}
         ${field('a-p1', 'Phrase secrète', 'password', '', 'autocomplete="new-password"')}${phraseHelp}
@@ -3216,6 +3242,20 @@ function openAccount(start){
       if (view === 'code' && !confirm('Fermer sans créer le compte ? La clé de secours affichée ne servira plus.')) return;
       ov.remove(); return;
     }
+    if (on('a-lbf')){
+      // la page Mon espace du site s'ouvre : déjà connectée, elle répond tout de suite ; sinon on s'y connecte une fois
+      const w = window.open(LBF_URL + 'espace/?pour=lif', 'lbf-compte', 'popup,width=480,height=720');
+      if (!w) return showErr('La fenêtre du site a été bloquée par le navigateur. Tu peux te connecter ici avec ta phrase.');
+      if (ctx.stopLbf) ctx.stopLbf();
+      const got = m => {
+        if (!isLbf(m, w) || !m.data.session) return;
+        ctx.stopLbf(); w.close();
+        run('.a-lbf', async () => { await adoptAccount(m.data); go('home'); });
+      };
+      ctx.stopLbf = () => removeEventListener('message', got);
+      addEventListener('message', got);
+      return;
+    }
     if (on('a-new')) return go('create');
     if (on('a-have') || on('a-tosignin')) return go('signin');
     if (on('a-back')) return go(view === 'code' ? 'create' : 'home');
@@ -3243,8 +3283,7 @@ function openAccount(start){
       go('home');
     });
     if (on('a-verified')) return run('.a-verified', async () => {
-      try{ await A.finishSetup(); }
-      catch(e){ if (e.code === 'PERMISSION_DENIED') e.message = 'Adresse vérifiée, mais Lost in Frames est pour l\u2019instant sur invitation et celle-ci n\u2019est pas (encore) invitée.'; throw e; }
+      await A.finishSetup();
       toast('Compte prêt.'); go('home');
     });
     if (on('a-resend')) return run('.a-resend', async () => { await A.resendVerify(); toast('E-mail renvoyé.'); });
@@ -5371,7 +5410,7 @@ function renderDiscover(){
   return html;
 }
 // ---------- La communauté (Découvrir) ----------
-// Les classements des invités : séries les plus suivies, titres les mieux notés, films les plus vus.
+// Les classements de la communauté : séries les plus suivies, titres les mieux notés, films les plus vus.
 // Tout est compté sans nom : on sait combien, jamais qui. Recalculé toutes les 6 h au plus.
 let commView = 'follows', commBusy = false;
 async function loadCommunityTop(force){
@@ -5946,6 +5985,7 @@ cachesReady.then(() => { loadDiskMap().catch(() => {}); syncVotesSoon(8000); set
 });
 setTimeout(maybeRemindBackup, 4000);
 handleEmailLink();
+shareWithOpener().catch(e => console.warn('connexion partagée', e));
 };
 </script>
 <script>

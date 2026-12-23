@@ -1,10 +1,6 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
-    function invited() {
-      return request.auth != null && request.auth.token.email_verified == true
-        && exists(/databases/$(db)/documents/invites/$(request.auth.token.email));
-    }
     // compte Lost but Free : ouvert à tout le monde (adresse vérifiée), chacun chez soi
     function verified() {
       return request.auth != null && request.auth.token.email_verified == true;
@@ -25,9 +21,20 @@ service cloud.firestore {
         && (resource == null || (request.resource.data.get('prises', 0) >= resource.data.get('prises', 0)
                                  && request.resource.data.get('pieces', 0) >= resource.data.get('pieces', 0)));
     }
-    // Lost in Frames : réservée aux invités (tout sauf l'espace perso lbf/, qui a ses propres limites)
-    match /users/{uid}/{coll}/{doc=**} {
-      allow read, write: if invited() && request.auth.uid == uid && coll != 'lbf';
+    // Lost in Frames : ouverte à tout le monde. Seuls les paquets chiffrés prévus par l'app, avec une taille plafonnée
+    // (la même que MAX_CT dans sync_firebase.js) ; un nouveau nom de paquet dans syncCollections doit être ajouté ici.
+    match /users/{uid}/packs/{doc} {
+      allow read, delete: if verified() && request.auth.uid == uid;
+      allow create, update: if verified() && request.auth.uid == uid
+        && doc.matches('state-(0[0-9]|1[0-5])|custom|overrides|added|knownyears|prefs|catalog-(films|anime|shows[0-3])')
+        && request.resource.data.keys().hasOnly(['ver', 'iv', 'ct'])
+        && request.resource.data.ver is int
+        && request.resource.data.iv is string && request.resource.data.iv.size() <= 40
+        && request.resource.data.ct is string && request.resource.data.ct.size() <= 900000;
+    }
+    match /users/{uid}/meta/manifest {
+      allow read, delete: if verified() && request.auth.uid == uid;
+      allow create, update: if verified() && request.auth.uid == uid && request.resource.data.size() <= 60;
     }
     // le trousseau (clé de données emballée par la phrase) : nécessaire à tout compte pour ouvrir son espace
     match /users/{uid}/meta/keyring {
@@ -51,33 +58,35 @@ service cloud.firestore {
                 && request.resource.data.iv is string && request.resource.data.iv.size() <= 40
                 && request.resource.data.ver is int));
     }
-    // notes de la communauté : chacun écrit seulement sa propre note (un entier de 1 à 5), tout invité lit la moyenne
+    // une œuvre = movie-<numéro TMDB> ou tv-<numéro TMDB>, rien d'autre
+    function oeuvre(key) { return key.matches('(movie|tv)-[0-9]{1,9}'); }
+    // notes de la communauté : chacun écrit seulement sa propre note (un entier de 1 à 5), tout compte lit la moyenne
     match /ratings/{key}/votes/{uid} {
-      allow read: if invited();
-      allow delete: if invited() && request.auth.uid == uid;
-      allow create, update: if invited() && request.auth.uid == uid
+      allow read: if verified();
+      allow delete: if verified() && request.auth.uid == uid;
+      allow create, update: if verified() && request.auth.uid == uid && oeuvre(key)
         && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n is int
         && request.resource.data.n >= 1 && request.resource.data.n <= 5;
     }
     // séries suivies : seulement pour compter combien de comptes suivent une série
     match /ratings/{key}/follows/{uid} {
-      allow read: if invited();
-      allow delete: if invited() && request.auth.uid == uid;
-      allow create, update: if invited() && request.auth.uid == uid
+      allow read: if verified();
+      allow delete: if verified() && request.auth.uid == uid;
+      allow create, update: if verified() && request.auth.uid == uid && oeuvre(key)
         && request.resource.data.keys().hasOnly(['f']) && request.resource.data.f == 1;
     }
     // films vus : seulement pour compter combien de comptes l'ont vu
     match /ratings/{key}/seen/{uid} {
-      allow read: if invited();
-      allow delete: if invited() && request.auth.uid == uid;
-      allow create, update: if invited() && request.auth.uid == uid
+      allow read: if verified();
+      allow delete: if verified() && request.auth.uid == uid;
+      allow create, update: if verified() && request.auth.uid == uid && oeuvre(key)
         && request.resource.data.keys().hasOnly(['s']) && request.resource.data.s == 1;
     }
-    // répliques : une par personne et par œuvre, courte, lisible par les invités
+    // répliques : une par personne et par œuvre, courte, lisible avec un compte
     match /ratings/{key}/quotes/{uid} {
-      allow read: if invited();
-      allow delete: if invited() && request.auth.uid == uid;
-      allow create, update: if invited() && request.auth.uid == uid
+      allow read: if verified();
+      allow delete: if verified() && request.auth.uid == uid;
+      allow create, update: if verified() && request.auth.uid == uid && oeuvre(key)
         && request.resource.data.keys().hasOnly(['t', 'n', 'at'])
         && request.resource.data.t is string && request.resource.data.t.size() >= 2 && request.resource.data.t.size() <= 200
         && request.resource.data.n is string && request.resource.data.n.size() <= 150
@@ -85,17 +94,17 @@ service cloud.firestore {
     }
     // cœur : la réplique préférée de chacun, une par œuvre
     match /ratings/{key}/hearts/{uid} {
-      allow read: if invited();
-      allow delete: if invited() && request.auth.uid == uid;
-      allow create, update: if invited() && request.auth.uid == uid
+      allow read: if verified();
+      allow delete: if verified() && request.auth.uid == uid;
+      allow create, update: if verified() && request.auth.uid == uid && oeuvre(key)
         && request.resource.data.keys().hasOnly(['q']) && request.resource.data.q is string && request.resource.data.q.size() <= 128;
     }
     // classements de la communauté : lecture de toutes les œuvres d'un coup (requêtes « collection group »)
-    match /{path=**}/votes/{uid} { allow read: if invited(); }
-    match /{path=**}/follows/{uid} { allow read: if invited(); }
-    match /{path=**}/seen/{uid} { allow read: if invited(); }
-    match /{path=**}/quotes/{uid} { allow read: if invited(); }
-    match /{path=**}/hearts/{uid} { allow read: if invited(); }
+    match /{path=**}/votes/{uid} { allow read: if verified(); }
+    match /{path=**}/follows/{uid} { allow read: if verified(); }
+    match /{path=**}/seen/{uid} { allow read: if verified(); }
+    match /{path=**}/quotes/{uid} { allow read: if verified(); }
+    match /{path=**}/hearts/{uid} { allow read: if verified(); }
     // prises de pêche partagées (Météo-pêche) : lisibles par tous, même sans compte ; chacun n'écrit que les siennes.
     // L'id commence par l'uid de l'auteur. Pas de position précise : au plus le milieu d'un plan d'eau (choix de l'auteur).
     match /prises/{id} {
@@ -123,9 +132,6 @@ service cloud.firestore {
       allow create: if verified() && h.matches('[a-f0-9]{64}')
         && request.resource.data.keys().hasOnly(['uid', 'at'])
         && request.resource.data.uid == request.auth.uid && request.resource.data.at is int;
-    }
-    match /invites/{email} {
-      allow read, write: if false;   // géré par le propriétaire dans la console Firebase
     }
   }
 }

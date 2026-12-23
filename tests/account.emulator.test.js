@@ -12,7 +12,6 @@ const A = globalThis.LIFAccount, S = globalThis.LIFSync, C = globalThis.LIFCrypt
 const json = r => r.json();
 const oob = async (email, type) => (await fetch(`${AUTH}/emulator/v1/projects/${PID}/oobCodes`).then(json)).oobCodes.filter(c => c.email === email && c.requestType === type).pop();
 const verifyLink = async email => { const c = await oob(email, 'VERIFY_EMAIL'); await fetch(c.oobLink); };
-const invite = email => fetch(`${FS}/v1/projects/${PID}/databases/(default)/documents/invites/${encodeURIComponent(email)}`, {method: 'PATCH', headers: {Authorization: 'Bearer owner', 'Content-Type': 'application/json'}, body: JSON.stringify({fields: {nom: {stringValue: 'test'}}})});
 const adminGet = path => fetch(`${FS}/v1/projects/${PID}/databases/(default)/documents/${path}`, {headers: {Authorization: 'Bearer owner'}}).then(json);
 (async () => {
   const email = 'alice@example.test', phrase = 'phrase de test pour alice';
@@ -24,7 +23,7 @@ const adminGet = path => fetch(`${FS}/v1/projects/${PID}/databases/(default)/doc
   let st = await A.status(); assert(st.hasAccount && st.unlocked && st.pendingKeyring && !st.verified);
   await assert.rejects(A.finishSetup(), /pas encore vérifiée/);
   await verifyLink(email);
-  // e-mail vérifié, PAS invitée : le compte Lost but Free s'ouvre (trousseau en ligne)…
+  // e-mail vérifié, aucune invitation à demander : le compte Lost but Free s'ouvre (trousseau en ligne)…
   st = await A.finishSetup(); assert(st.verified && !st.pendingKeyring);
   {
     const s = await A.freshSession();
@@ -52,11 +51,16 @@ const adminGet = path => fetch(`${FS}/v1/projects/${PID}/databases/(default)/doc
     await assert.rejects(S.setDoc(s, P + 'carnet', {ver: 1, iv: 'x', ct: 'x'.repeat(600001)}), e => e.code === 'PERMISSION_DENIED');
     await assert.rejects(S.setDoc(s, P + 'spots/sous/dossier', pk(1)), e => e.code === 'PERMISSION_DENIED');
     await assert.rejects(S.setDoc(s, 'users/' + s.uid + '/meta/keyring', {v: 1, cadeau: 'x'.repeat(1000)}), e => e.code === 'PERMISSION_DENIED');
-    // … mais Lost in Frames reste fermée tant qu'elle n'est pas invitée
-    await assert.rejects(S.setDoc(s, 'users/' + s.uid + '/packs/state-00', {ver: 1}), e => e.code === 'PERMISSION_DENIED');
-    await assert.rejects(S.getManifest(s), e => e.code === 'PERMISSION_DENIED');
+    // Lost in Frames, ouverte à tous : seulement les paquets prévus par l'app, pas trop gros, sans rien en clair
+    const K = 'users/' + s.uid + '/packs/';
+    await S.commitPacks(s, [{name: 'state-15', ver: 1, sealed: {iv: 'x', ct: 'y'}}, {name: 'catalog-shows3', ver: 1, sealed: {iv: 'x', ct: 'y'}}], {packs: {'state-15': 1, 'catalog-shows3': 1}, updateTime: null});
+    assert.strictEqual((await S.getManifest(s)).packs['state-15'], 1);
+    for (const n of ['state-16', 'n-importe-quoi', 'catalog-shows4']) await assert.rejects(S.setDoc(s, K + n, pk(1)), e => e.code === 'PERMISSION_DENIED');
+    await assert.rejects(S.setDoc(s, K + 'custom', {ver: 1, iv: 'x', ct: 'y', clair: 'z'}), e => e.code === 'PERMISSION_DENIED');
+    await assert.rejects(S.setDoc(s, K + 'custom', {ver: 1, iv: 'x', ct: 'x'.repeat(900001)}), e => e.code === 'PERMISSION_DENIED');
+    await assert.rejects(S.setDoc(s, 'users/' + s.uid + '/ailleurs/doc', pk(1)), e => e.code === 'PERMISSION_DENIED');
+    await assert.rejects(S.setDoc(s, 'users/' + s.uid + '/meta/autre', pk(1)), e => e.code === 'PERMISSION_DENIED');
   }
-  await invite(email);
   await S.getManifest(await A.freshSession());
   // ce que le service stocke : rien de lisible
   const raw = JSON.stringify(await adminGet(`users/${A.session().uid}/meta/keyring`));
@@ -64,18 +68,29 @@ const adminGet = path => fetch(`${FS}/v1/projects/${PID}/databases/(default)/doc
   // un paquet chiffré écrit en ligne puis relu
   const s1 = A.session(), k1 = await A.dataKey();
   const sealed = await C.sealPack(k1, s1.uid, 'test', 1, {titre: 'Titre très secret'});
-  await S.setDoc(s1, `users/${s1.uid}/packs/test`, Object.assign({v: 1}, sealed));
-  assert(!JSON.stringify(await adminGet(`users/${s1.uid}/packs/test`)).includes('secret'), 'paquet illisible dans la console');
+  await S.setDoc(s1, `users/${s1.uid}/packs/custom`, Object.assign({ver: 1}, sealed));
+  assert(!JSON.stringify(await adminGet(`users/${s1.uid}/packs/custom`)).includes('secret'), 'paquet illisible dans la console');
   // --- appareil 2 : connexion avec la phrase ---
   const kvA = globalThis.KV; globalThis.KV = makeKV();
   await assert.rejects(A.signIn(email, 'mauvaise phrase de test'), /incorrecte/);
   st = await A.signIn(email, phrase); assert(st.unlocked);
-  const d = await S.getDoc(A.session(), `users/${A.session().uid}/packs/test`);
+  const d = await S.getDoc(A.session(), `users/${A.session().uid}/packs/custom`);
   assert.strictEqual((await C.openPack(await A.dataKey(), A.session().uid, 'test', 1, d.data)).titre, 'Titre très secret');
-  // --- un autre utilisateur invité ne lit pas le tiroir d'Alice ---
+  // --- connexion partagée : l'autre site reçoit la session et la clé, jamais la phrase ---
+  const don = await A.share(), kvB = globalThis.KV; globalThis.KV = makeKV();
+  assert.strictEqual(A.hasLeft(), false);
+  await assert.rejects(A.adopt({session: don.session, key: 'pas une clé'}), /illisible/);
+  await assert.rejects(A.adopt({session: Object.assign({}, don.session, {uid: 'autre'}), key: don.key}), /refusée/);
+  assert(!(await A.status()).hasAccount);
+  st = await A.adopt(don); assert(st.unlocked && st.verified);
+  assert.strictEqual((await C.openPack(await A.dataKey(), A.session().uid, 'test', 1, d.data)).titre, 'Titre très secret');
+  await A.lock(); assert(A.hasLeft() && !(await A.share()));   // déconnexion voulue : on s'en souvient
+  await A.signIn(email, phrase); assert(!A.hasLeft());
+  globalThis.KV = kvB;
+  // --- un autre utilisateur ne lit pas le tiroir d'Alice ---
   globalThis.KV = makeKV();
-  await A.create('bob@example.test', 'phrase de test pour bob'); await verifyLink('bob@example.test'); await invite('bob@example.test'); await A.finishSetup();
-  await assert.rejects(S.getDoc(A.session(), `users/${s1.uid}/packs/test`), e => e.code === 'PERMISSION_DENIED');
+  await A.create('bob@example.test', 'phrase de test pour bob'); await verifyLink('bob@example.test'); await A.finishSetup();
+  await assert.rejects(S.getDoc(A.session(), `users/${s1.uid}/packs/custom`), e => e.code === 'PERMISSION_DENIED');
   await assert.rejects(S.setDoc(A.session(), `users/${s1.uid}/packs/pirate`, {x: 'y'}), e => e.code === 'PERMISSION_DENIED');
   // --- appareil 3 : phrase oubliée → e-mail → clé de secours → nouvelle phrase ---
   globalThis.KV = makeKV();
@@ -97,7 +112,7 @@ const adminGet = path => fetch(`${FS}/v1/projects/${PID}/databases/(default)/doc
   await assert.rejects(A.deleteEverything('mauvaise phrase pour alice'), /incorrecte/);
   st = await A.deleteEverything('troisième phrase pour alice'); 
   assert(!A.session());
-  for (const p of [`users/${uidA}/lbf/spots`, `users/${uidA}/packs/test`, `users/${uidA}/meta/keyring`]) assert((await adminGet(p)).error, p + ' encore là');
+  for (const p of [`users/${uidA}/lbf/spots`, `users/${uidA}/packs/custom`, `users/${uidA}/meta/keyring`]) assert((await adminGet(p)).error, p + ' encore là');
   await assert.rejects(A.signIn(email, 'troisième phrase pour alice'), /incorrecte/);
   void kvA;
   console.log('compte (émulateurs) : tous les tests passent');
