@@ -6,13 +6,12 @@ globalThis.LIF_FIREBASE_EMULATOR = {auth: AUTH, firestore: FS};
 require('../src/sync_firebase.js');
 const S = globalThis.LIFSync; S.CONFIG.projectId = PID;
 const json = r => r.json();
-const invite = email => fetch(`${FS}/v1/projects/${PID}/databases/(default)/documents/invites/${encodeURIComponent(email)}`, {method: 'PATCH', headers: {Authorization: 'Bearer owner', 'Content-Type': 'application/json'}, body: JSON.stringify({fields: {nom: {stringValue: 'test'}}})});
-async function user(email, invited){
+async function user(email, verified){
   let s = await S.signUp(email, 'mot-de-passe-de-test');
+  if (!verified) return s;
   await S.sendVerifyEmail(s);
   const c = (await fetch(`${AUTH}/emulator/v1/projects/${PID}/oobCodes`).then(json)).oobCodes.filter(x => x.email === email).pop();
   await fetch(c.oobLink);
-  if (invited) await invite(email);
   return S.refresh(s);
 }
 (async () => {
@@ -25,7 +24,7 @@ async function user(email, invited){
   // changer puis retirer sa note
   await S.pushVotes(a, [{key: 'movie-603', n: 2}]); r = await S.getRating(a, 'movie-603'); assert.strictEqual(r.avg, 3);
   await S.pushVotes(a, [{key: 'movie-603', n: 0}]); r = await S.getRating(a, 'movie-603'); assert.strictEqual(r.count, 1);
-  // refus : note hors 1..5, note d'un autre, compte non invité
+  // refus : note hors 1..5, note d'un autre, adresse non vérifiée
   await assert.rejects(S.pushVotes(a, [{key: 'movie-603', n: 9}]), e => e.code === 'PERMISSION_DENIED');
   await assert.rejects(S.pushVotes(Object.assign({}, a, {uid: b.uid}), [{key: 'movie-603', n: 1}]), e => e.code === 'PERMISSION_DENIED');
   await assert.rejects(S.pushVotes(x, [{key: 'movie-603', n: 5}]), e => e.code === 'PERMISSION_DENIED');

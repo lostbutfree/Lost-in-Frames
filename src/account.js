@@ -6,11 +6,11 @@
 (function(root){
 "use strict";
 const C = () => root.LIFCrypto, S = () => root.LIFSync, KV = () => root.KV;
-const SESSION = 'lif_session', PENDING = 'lif_keyring_pending';
+const SESSION = 'lif_session', PENDING = 'lif_keyring_pending', LEFT = 'lif_sorti';   // LEFT : déconnexion voulue, donc pas de reconnexion automatique
 const MIN_PHRASE = 12;
 
 function session(){ try{ return JSON.parse(KV().getItem(SESSION) || 'null'); }catch(e){ return null; } }
-function saveSession(s){ if (s) KV().setItem(SESSION, JSON.stringify(s)); else KV().removeItem(SESSION); return s; }
+function saveSession(s){ if (s){ KV().setItem(SESSION, JSON.stringify(s)); KV().removeItem(LEFT); } else KV().removeItem(SESSION); return s; }
 async function freshSession(){
   const s = session(); if (!s) throw new Error('Pas de compte sur cet appareil.');
   const f = await S().fresh(s); if (f !== s) saveSession(f); return f;
@@ -120,7 +120,7 @@ async function changePhrase(oldPhrase, newPhrase){
 }
 
 /* 6. Verrouiller cet appareil : efface la clé et la session (les données locales restent). */
-async function lock(){ await KV().delKey('data'); saveSession(null); KV().removeItem(PENDING); return status(); }
+async function lock(){ await KV().delKey('data'); saveSession(null); KV().removeItem(PENDING); KV().setItem(LEFT, '1'); return status(); }
 
 /* 7. Supprimer le compte : tout ce qui est en ligne (espace perso, données Lost in Frames, trousseau), puis le compte.
       La phrase est redemandée : personne ne supprime le compte d'un appareil laissé ouvert. */
@@ -130,10 +130,10 @@ async function deleteEverything(phrase){
   const tryAll = async (coll) => {
     let names = [];
     try{ names = await S().listDocs(s, 'users/' + s.uid + '/' + coll); }
-    catch(e){ if (e.code !== 'PERMISSION_DENIED') throw e; }   // pas invité : rien de Lost in Frames
+    catch(e){ if (e.code !== 'PERMISSION_DENIED') throw e; }   // collection inconnue des règles : rien à effacer
     for (const n of names) await S().deleteDoc(s, 'users/' + s.uid + '/' + coll + '/' + n);
   };
-  // notes, suivis, vus, répliques, cœurs (invités de Lost in Frames seulement)
+  // notes, suivis, vus, répliques, cœurs
   try{ await S().deletePublic(s); }catch(e){ if (e.code !== 'PERMISSION_DENIED') throw e; }
   await S().deletePrises(s);   // prises de pêche partagées (Météo-pêche)
   await S().deleteMine(s, 'livre_membres');   // badges « membre » du livre d'or (le mot reste au classeur)
@@ -147,6 +147,26 @@ async function deleteEverything(phrase){
 
 const dataKey = () => KV().getKey('data');
 
-const API = {MIN_PHRASE, status, prepare, session, freshSession, create, resendVerify, finishSetup, signIn, forgotPhrase, resetPhrase, recoverAndRewrap, changePhrase, lock, deleteEverything, dataKey};
+/* 8. Une seule connexion pour le site Lost but Free et Lost in Frames : la session et la clé passent de l'un à l'autre
+      par postMessage, d'une fenêtre à l'autre du même navigateur (jamais dans une adresse, jamais par un serveur).
+      La clé reste une CryptoKey non extractible. La phrase secrète ne voyage pas. */
+const hasLeft = () => !!KV().getItem(LEFT);
+async function share(){
+  const st = await status();
+  return st.hasAccount && st.verified && st.unlocked && !st.pendingKeyring ? {session: session(), key: await dataKey()} : null;
+}
+async function adopt(a){
+  const s = a && a.session, k = a && a.key;
+  if (!s || !s.uid || !s.refreshToken || !(k instanceof CryptoKey) || k.algorithm.name !== 'AES-GCM') throw new Error('Connexion reçue illisible.');
+  const f = await S().refresh({uid: s.uid, email: s.email, refreshToken: s.refreshToken});
+  if (f.uid !== s.uid || !f.emailVerified) throw new Error('Connexion reçue refusée.');
+  await S().getManifest(f);   // la base accepte bien cette connexion, avant de garder quoi que ce soit
+  if (session()) throw new Error('Un compte est déjà ouvert ici.');
+  await KV().putKey('data', k);
+  saveSession(f); keepStorage();
+  return status();
+}
+
+const API = {MIN_PHRASE, status, prepare, session, freshSession, create, resendVerify, finishSetup, signIn, forgotPhrase, resetPhrase, recoverAndRewrap, changePhrase, lock, deleteEverything, dataKey, hasLeft, share, adopt};
 root.LIFAccount = API;
 })(typeof window !== 'undefined' ? window : globalThis);

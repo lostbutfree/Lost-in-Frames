@@ -31,7 +31,7 @@ const MSG = {
   TOKEN_EXPIRED: 'Session expirée (phrase changée sur un autre appareil ?) : reconnecte-toi.',
   INVALID_REFRESH_TOKEN: 'Session expirée : reconnecte-toi.',
   USER_NOT_FOUND: 'Ce compte n\u2019existe plus.',
-    PERMISSION_DENIED: 'Accès refusé : ton adresse n\u2019est peut-être pas (encore) invitée, ou pas vérifiée.'
+    PERMISSION_DENIED: 'Accès refusé : ton adresse n\u2019est peut-être pas encore vérifiée.'
 };
 class SyncError extends Error{ constructor(code, msg){ super(msg || MSG[code] || code); this.code = code; } }
 async function call(url, body, token, method){
@@ -236,7 +236,7 @@ async function pushSeen(s, changes){   // changes : [{key, on}]
   return pushPublic(s, changes.map(c => ({coll: 'seen', key: c.key, data: c.on ? {s: 1} : null})));
 }
 // Tous les documents d'un type (votes, follows, seen, quotes, hearts), toutes œuvres confondues : pour les classements
-// de la communauté. Lecture par pages de 1000, plafonnée (la communauté est petite : quelques invités).
+// de la communauté. Lecture par pages de 1000, plafonnée (la communauté est petite).
 async function scanGroup(s, coll, max){
   const out = []; let last = null;
   max = max || 5000;
