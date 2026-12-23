@@ -848,6 +848,8 @@ document.addEventListener('error', e => { const t = e.target; if (t && t.hasAttr
     failing = true;
     storageAlert("Le stockage de cet appareil est indisponible : ce que tu fais maintenant ne sera pas gardé après fermeture. Vérifie que tu n'es pas en navigation privée.");
   });
+  // depuis quand cet appareil garde ses données (affiché dans Compte) : une date qui repart à zéro = navigateur qui efface tout
+  window.KV_READY = window.KV_READY.then(() => { if (!failing && !KV.getItem('lif_since')) KV.setItem('lif_since', KV.getItem('lif_kv_migrated') || new Date().toISOString()); });
   // demander au navigateur de ne pas effacer les données en cas de manque de place
   if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {});
 })();
@@ -1027,6 +1029,7 @@ function applyAnimeCats(){
 let animeChecking = false;
 async function checkAnimes(){
   if (animeChecking || !tmdbKey() || navigator.onLine === false) return;
+  if (fetchingPosters || syncing) return;   // les fiches en cours de chargement donnent déjà la réponse ; syncDetails rappelle à la fin
   animeChecking = true;
   try{
     const refs = new Map();
@@ -1068,7 +1071,7 @@ async function checkAnimes(){
         setStatus(`Repérage des animes : ${done}/${refs.size}`);
       }
     };
-    await Promise.all([run(), run(), run()]);
+    await inParallel(run);
     final = true; flushNow();
     setStatus(moved ? `Animes repérés : ${moved} titre${moved > 1 ? 's' : ''} rangé${moved > 1 ? 's' : ''} dans Animes` : 'Animes à jour');
   } finally { animeChecking = false; }
@@ -1193,7 +1196,7 @@ async function travelDownload(onProgress){
         if (onProgress && done % 10 === 0) onProgress(done);
       }
     };
-    await Promise.all([run(), run(), run(), run()]);
+    await inParallel(run);
     if (onProgress) onProgress(done, true, failed);
   } finally { travelRunning = false; }
 }
@@ -3045,6 +3048,13 @@ function accountLine(st){
   if (st.pendingKeyring) return 'Compte <b>' + esc(st.email) + '</b> : e-mail à vérifier.';
   return st.unlocked ? 'Connecté : <b>' + esc(st.email) + '</b>' : 'Compte <b>' + esc(st.email) + '</b> : appareil verrouillé.';
 }
+// aide à comprendre une déconnexion : l'app ne déconnecte jamais d'elle-même, mais un navigateur peut effacer ce qu'elle garde
+async function keepText(){
+  const since = KV.getItem('lif_since'); let kept = false;
+  try{ kept = await navigator.storage.persisted(); }catch(e){}
+  return (since ? 'Données gardées sur cet appareil depuis le ' + new Date(since).toLocaleString('fr-FR', {dateStyle: 'long', timeStyle: 'short'}) + '. ' : '')
+    + (kept ? 'Le navigateur s\u2019engage à ne pas les effacer pour faire de la place.' : 'Le navigateur peut les effacer s\u2019il manque de place ou s\u2019il est réglé pour tout oublier : il faudrait alors se reconnecter.');
+}
 function openAccount(start){
   const A = window.LIFAccount;
   const ov = document.createElement('div');
@@ -3125,6 +3135,7 @@ function openAccount(start){
       ok: `<h2>🔐 Compte Lost but Free</h2>
         <div style="font-size:13px;line-height:1.6;">Connecté : <b>${esc(st.email)}</b>. Tes données sont chiffrées sur cet appareil avant de partir en ligne.
         <div class="count acc-sync" style="margin-top:4px;">${esc(syncText())}${syncInfo.state === 'error' ? ' : ' + esc(syncInfo.msg) : ''} · <button class="link a-syncnow">synchroniser maintenant</button></div>${syncInfo.code === 'OTHER_ACCOUNT' ? `<div class="hint" style="margin-top:8px;">Cet appareil était lié à un autre compte. Si tu as créé ce compte parce que l\u2019ancien est perdu (phrase et clé de secours oubliées), tu peux y mettre les données de cet appareil. <button class="btn small a-adopt" style="margin-top:6px;">Mettre les données de cet appareil dans ce compte</button></div>` : ''}${/TOKEN_EXPIRED|INVALID_REFRESH_TOKEN|USER_NOT_FOUND|USER_DISABLED|INVALID_ID_TOKEN/.test(syncInfo.code) ? '<div class="hint" style="margin-top:8px;">Ta session n\u2019est plus valable (phrase changée sur un autre appareil ?). Verrouille cet appareil puis reconnecte-toi.</div>' : ''}</div>
+        <div class="count a-keep" style="margin-top:8px;"></div>
         <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn ghost small a-tochange">Changer de phrase secrète</button><button class="btn ghost small a-lock">Verrouiller cet appareil</button></div>`,
       change: `<h2>Changer de phrase secrète</h2>
         ${field('a-p0', 'Phrase actuelle', 'password', '', 'autocomplete="current-password"')}
@@ -3134,6 +3145,7 @@ function openAccount(start){
         <div style="margin-top:14px;display:flex;gap:8px;"><button class="btn small a-dochange">Changer</button><button class="btn ghost small a-home">Retour</button></div>`
     };
     box.innerHTML = H[v];
+    if (v === 'ok') keepText().then(t => { const k = box.querySelector('.a-keep'); if (k) k.textContent = t; });
     if (v === 'ok' && syncInfo.state === 'off') runSync().then(() => { if (view === 'ok' && box.isConnected && syncInfo.state !== 'off') go('ok'); });
     const first = box.querySelector('input'); if (first && !first.value) first.focus();
   }
@@ -3304,7 +3316,7 @@ function runSync(){
     setSyncInfo('busy');
     try{
       const r = await eng.sync();
-      if (r.applied){ reindex(); invalidateViews(); render(); if (openShowId) renderShowPanel(); setTimeout(() => checkAnimes(), 1500); syncVotesSoon(); setTimeout(() => saveNotifPlan(), 4000); if (!refreshAfterSyncDone && tmdbKey() && navigator.onLine !== false && !syncing){ refreshAfterSyncDone = true; setTimeout(() => refreshTmdb(), 800); } }
+      if (r.applied){ reindex(); invalidateViews(); render(); if (openShowId) renderShowPanel(); setTimeout(() => checkAnimes(), 1500); syncVotesSoon(); setTimeout(() => saveNotifPlan(), 4000); if (!refreshAfterSyncDone && tmdbKey() && navigator.onLine !== false){ refreshAfterSyncDone = true; setTimeout(() => refreshTmdb(), 800); } }
       if (!KV.getItem('lif_sync_uid')) KV.setItem('lif_sync_uid', syncUid);
       setSyncInfo('ok');
     }catch(e){
@@ -4320,7 +4332,12 @@ async function tmdbGet(path, params){
   for (const [k, v] of Object.entries(params || {})) if (v !== null && v !== undefined && v !== '') url.searchParams.set(k, v);
   const headers = {accept: 'application/json'};
   if (/^eyJ/.test(key)) headers.Authorization = 'Bearer ' + key; else url.searchParams.set('api_key', key);
-  const r = await fetch(url.toString(), {headers});
+  let r = await fetch(url.toString(), {headers});
+  // trop de demandes d'un coup : on patiente un peu, puis on réessaie (3 fois au plus)
+  for (let n = 1; r.status === 429 && n <= 3; n++){
+    await new Promise(ok => setTimeout(ok, 1000 * (+r.headers.get('retry-after') || n)));
+    r = await fetch(url.toString(), {headers});
+  }
   if (r.status === 401) { const err = new Error('Clé TMDB refusée'); err.auth = true; throw err; }
   if (!r.ok){ const err = new Error('TMDB ' + r.status); err.status = r.status; throw err; }
   return r.json();
@@ -4379,6 +4396,7 @@ async function fetchMissingPosters(){
   for (const sh of catalog.shows) if (!tmdb[sh.id]) jobs.push({id: sh.id, kind: 'tv', title: sh.name, anime: sh.cat === 'animes'});
   for (const c of custom.filter(c => c.cat === 'series' || c.cat === 'animeShows')) if (!tmdb[c.id]) jobs.push({id: c.id, kind: 'tv', title: c.title, anime: c.cat === 'animeShows', tmdbId: +c.tmdbId || null});
   if (!jobs.length) return;
+  jobs.sort((a, b) => (a.kind === 'tv' ? 0 : 1) - (b.kind === 'tv' ? 0 : 1));   // les séries d'abord : « À regarder » en dépend
   fetchingPosters = true;
   let done = 0, found = 0, stop = false;
   setStatus(`Affiches : 0 / ${jobs.length}…`);
@@ -4398,7 +4416,7 @@ async function fetchMissingPosters(){
       if (done % 40 === 0) render();
     }
   };
-  await Promise.all([worker(), worker(), worker(), worker()]);
+  await inParallel(worker);
   lsSet(KEYS.tmdb, tmdb);
   fetchingPosters = false;
   render();
@@ -4406,36 +4424,68 @@ async function fetchMissingPosters(){
 }
 let syncing = false;
 const DAY = 86400000;
+// nombre de demandes TMDB en parallèle (TMDB en accepte environ 40 par seconde)
+const TMDB_PARALLEL = 12;
+const inParallel = fn => Promise.all(Array.from({length: TMDB_PARALLEL}, fn));
+// Pendant un long chargement, ce qui est déjà reçu est gardé toutes les 5 s (et quand l'app passe en arrière-plan) :
+// si l'app se ferme en route, elle reprend où elle en était au lieu de tout redemander.
+function partialSaver(keys, values){
+  const save = () => { const v = values(); keys.forEach((k, i) => { if (bigInIdb && BIG_KEYS.has(k)) idbPut('cache', k, v[i]).catch(() => {}); else lsSet(k, v[i]); }); };
+  let last = Date.now();
+  const onHide = () => { if (document.visibilityState === 'hidden') save(); };
+  document.addEventListener('visibilitychange', onHide);
+  return {tick(){ if (Date.now() - last > 5000){ last = Date.now(); save(); } }, stop(){ document.removeEventListener('visibilitychange', onHide); }};
+}
+const seasonList = nums => nums.map(n => 'season/' + n).join(',');
+// saisons d'une série, jusqu'à 20 par demande (le maximum de TMDB) : {numéro: saison}
+async function fetchSeasons(tvId, nums, language){
+  const out = {};
+  for (let i = 0; i < nums.length; i += 20){
+    const part = nums.slice(i, i + 20), d = await tmdbGet(`/tv/${tvId}`, {language, append_to_response: seasonList(part)});
+    for (const n of part) if (d['season/' + n]) out[n] = d['season/' + n];
+  }
+  return out;
+}
 async function fetchTv(tvId){
-  const info = await tmdbGet(`/tv/${tvId}`, {language: 'fr-FR'});
+  // fiche, mots-clés et saisons 0 à 18 en une seule demande ; les saisons qui n'existent pas sont ignorées par TMDB
+  const first = Array.from({length: 19}, (_, i) => i);
+  const info = await tmdbGet(`/tv/${tvId}`, {language: 'fr-FR', append_to_response: 'keywords,' + seasonList(first)});
+  const list = info.seasons || [], got = {};
+  for (const se of list) if (info['season/' + se.season_number]) got[se.season_number] = info['season/' + se.season_number];
+  const rest = list.map(se => se.season_number).filter(n => !got[n]);
+  if (rest.length) Object.assign(got, await fetchSeasons(tvId, rest, 'fr-FR'));
+  const old = new Map(((tmdbTv[tvId] || {}).seasons || []).map(se => [se.n, new Map((se.eps || []).map(e => [e.e, e]))]));
+  const seasons = list.map(se => {
+    const d = got[se.season_number] || {}, had = old.get(se.season_number) || new Map();
+    const eps = (d.episodes || []).map(e => {
+      const x = {e: e.episode_number, name: e.name || '', air: e.air_date || null, rt: e.runtime || null, ov: e.overview || '', still: e.still_path || null};
+      const o = had.get(x.e); if (!x.ov && o && o.en && o.ov){ x.ov = o.ov; x.en = true; }   // résumé anglais déjà connu
+      return x;
+    });
+    return {n: se.season_number, name: se.name || '', air: se.air_date || null, eps};
+  });
+  // résumés manquants en français : on complète avec la version anglaise
   let ov = info.overview || '', ovEn = false;
-  if (!ov){
-    try{ const en = await tmdbGet(`/tv/${tvId}`, {language: 'en-US'}); if (en.overview){ ov = en.overview; ovEn = true; } }catch(err){ if (err.auth) throw err; }
-  }
-  const seasons = [];
-  for (const se of info.seasons || []){
-    let eps = [];
-    try{
-      const d = await tmdbGet(`/tv/${tvId}/season/${se.season_number}`, {language: 'fr-FR'});
-      eps = (d.episodes || []).map(e => ({e: e.episode_number, name: e.name || '', air: e.air_date || null, rt: e.runtime || null, ov: e.overview || '', still: e.still_path || null}));
-      // résumés manquants en français : on complète avec la version anglaise
-      if (eps.some(e => !e.ov && (!e.air || e.air <= TODAY))){
-        try{
-          const en = await tmdbGet(`/tv/${tvId}/season/${se.season_number}`, {language: 'en-US'});
-          const byNum = new Map((en.episodes || []).map(e => [e.episode_number, e.overview || '']));
-          for (const e of eps) if (!e.ov && byNum.get(e.e)){ e.ov = byNum.get(e.e); e.en = true; }
-        }catch(err){ if (err.auth) throw err; }
+  const holes = seasons.filter(se => se.eps.some(e => !e.ov && (!e.air || e.air <= TODAY)));
+  try{
+    if (!ov){ const en = await tmdbGet(`/tv/${tvId}`, {language: 'en-US'}); if (en.overview){ ov = en.overview; ovEn = true; } }
+    if (holes.length){
+      const en = await fetchSeasons(tvId, holes.map(se => se.n), 'en-US');
+      for (const se of holes){
+        const byNum = new Map((((en[se.n] || {}).episodes) || []).map(e => [e.episode_number, e.overview || '']));
+        for (const e of se.eps) if (!e.ov && byNum.get(e.e)){ e.ov = byNum.get(e.e); e.en = true; }
       }
-    }catch(err){ if (err.auth) throw err; }
-    seasons.push({n: se.season_number, name: se.name || '', air: se.air_date || null, eps});
-  }
+    }
+  }catch(err){ if (err.auth) throw err; }
+  animeMeta['tv:' + tvId] = {a: animeFromTmdb(info, 'tv'), at: Date.now()};   // rangement des animes : pas besoin de redemander
   const rts = info.episode_run_time || [];
   tmdbTv[tvId] = {at: Date.now(), v: 4, status: info.status || '', rt: rts.length ? rts[0] : null, seasons,
     anime: (info.genres || []).some(g => g.id === 16) && ['ja', 'zh', 'ko'].includes(info.original_language || ''),
     creators: (info.created_by || []).map(c => c.name), ov, ovEn};
 }
 async function fetchMovie(mId){
-  const d = await tmdbGet(`/movie/${mId}`, {language: 'fr-FR', append_to_response: 'credits'});
+  const d = await tmdbGet(`/movie/${mId}`, {language: 'fr-FR', append_to_response: 'credits,keywords'});
+  animeMeta['movie:' + mId] = {a: animeFromTmdb(d, 'movie'), at: Date.now()};
   const cr = d.credits || {};
   tmdbMovie[mId] = {at: Date.now(), rt: d.runtime || null,
     coll: d.belongs_to_collection ? {id: d.belongs_to_collection.id, name: d.belongs_to_collection.name} : null,
@@ -4457,6 +4507,7 @@ async function fetchColl(cId){
 async function syncDetails(){
   if (syncing || !tmdbKey()) return;
   syncing = true;
+  const saver = partialSaver([KEYS.tmdbTv, KEYS.tmdbMovie, KEYS.tmdbColl, ANIME_KEY], () => [tmdbTv, tmdbMovie, tmdbColl, animeMeta]);
   const jobs = [];
   const tvIds = new Set(), movieIds = new Set();
   for (const sh of catalog.shows){ const t = tmdb[sh.id]; if (t && t.tmdbId && t.type !== 'movie') tvIds.add(t.tmdbId); }
@@ -4479,22 +4530,23 @@ async function syncDetails(){
         if (err.auth){ stop = true; toast('TMDB refuse la clé. Clique sur « Affiches & infos » pour la ressaisir.', 7000); KV.removeItem(KEYS.tmdbKey); }
         else if (!navigator.onLine) stop = true;
       }
-      done++;
+      done++; saver.tick();
       if (done % 10 === 0) setStatus(`Infos TMDB : ${done} / ${total()}…`);
     }
   };
-  if (jobs.length){ setStatus(`Infos TMDB : 0 / ${jobs.length}…`); await Promise.all([run(), run(), run(), run()]); }
+  if (jobs.length){ setStatus(`Infos TMDB : 0 / ${jobs.length}…`); await inParallel(run); }
   // sagas : celles des films possédés, rafraîchies chaque mois
   const collIds = new Set();
   for (const id of movieIds){ const md = tmdbMovie[id]; if (md && md.coll) collIds.add(md.coll.id); }
   for (const id of collIds) if (!tmdbColl[id] || Date.now() - tmdbColl[id].at > 30 * DAY) jobs.push(['coll', id]);
-  if (jobs.length && !stop){ await Promise.all([run(), run(), run()]); }
+  if (jobs.length && !stop) await inParallel(run);
   // durées des films de saga pas encore possédés (pour les stats s'ils sont cochés « déjà vu »)
   for (const id of Object.keys(state)){
     if (id.startsWith('tm-') && state[id].vu && !tmdbMovie[id.slice(3)]) jobs.push(['movie', id.slice(3)]);
   }
-  if (jobs.length && !stop) await Promise.all([run(), run()]);
-  lsSet(KEYS.tmdbTv, tmdbTv); lsSet(KEYS.tmdbMovie, tmdbMovie); lsSet(KEYS.tmdbColl, tmdbColl);
+  if (jobs.length && !stop) await inParallel(run);
+  saver.stop();
+  lsSet(KEYS.tmdbTv, tmdbTv); lsSet(KEYS.tmdbMovie, tmdbMovie); lsSet(KEYS.tmdbColl, tmdbColl); if (done) lsSet(ANIME_KEY, animeMeta);
   syncing = false;
   invalidateViews();
   fixAutoCheckedSeries();
@@ -4507,9 +4559,14 @@ async function syncDetails(){
   render();
   if (openShowId) renderShowPanel();
 }
-async function refreshTmdb(){
-  await fetchMissingPosters();
-  await syncDetails();
+// une seule mise à jour à la fois ; demandée pendant qu'une autre tourne (données arrivées par la synchro), elle repart après
+let tmdbRefreshing = null, tmdbRefreshAgain = false;
+function refreshTmdb(){
+  if (tmdbRefreshing){ tmdbRefreshAgain = true; return tmdbRefreshing; }
+  tmdbRefreshing = (async () => {
+    do{ tmdbRefreshAgain = false; await fetchMissingPosters(); await syncDetails(); }while(tmdbRefreshAgain);
+  })().finally(() => { tmdbRefreshing = null; });
+  return tmdbRefreshing;
 }
 // un film de saga coché « déjà vu » puis ajouté au disque garde sa coche
 function migrateGhosts(){
@@ -5032,17 +5089,19 @@ async function refreshDiscover(){
   }
   if (!jobs.length) return;
   discovering = true;
+  const saver = partialSaver([KEYS.discover], () => [discover]);
   const total = jobs.length; let done = 0, stop = false;
   if (firstTime) setStatus(`Découvrir : 0 / ${total}…`);
   const worker = async () => {
     while (jobs.length && !stop){
       const job = jobs.shift();
       try{ await job(); }catch(err){ if (err.auth){ stop = true; toast('TMDB refuse la clé.', 6000); } else if (!navigator.onLine) stop = true; }
-      done++;
+      done++; saver.tick();
       if (firstTime && done % 15 === 0) setStatus(`Découvrir : ${done} / ${total}…`);
     }
   };
-  await Promise.all([worker(), worker(), worker(), worker()]);
+  await inParallel(worker);
+  saver.stop();
   discovering = false;
   lsSet(KEYS.discover, discover);
   if (firstTime) setStatus('Découvrir à jour.');
@@ -5835,7 +5894,7 @@ cachesReady.then(() => { loadDiskMap().catch(() => {}); syncVotesSoon(8000); set
   restoreView();
   runSync();   // synchro au démarrage (rien si pas de compte sur cet appareil)
   // au démarrage : met à jour en douceur ce qui manque ou date de plus d'une semaine (nouvelles saisons…)
-  if (tmdbKey() && navigator.onLine !== false) setTimeout(() => checkAnimes().finally(() => Promise.resolve(refreshTmdb()).finally(() => { if (travelOn()) travelDownload(); })), 1200);
+  if (tmdbKey() && navigator.onLine !== false) setTimeout(() => refreshTmdb().finally(() => { if (travelOn()) travelDownload(); }), 1200);
 });
 setTimeout(maybeRemindBackup, 4000);
 handleEmailLink();
