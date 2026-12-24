@@ -212,6 +212,7 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   .quotes{margin-top:6px;font-size:14px;} .q-list{display:flex;flex-direction:column;gap:4px;margin-bottom:4px;}
   .q-item{display:flex;gap:8px;align-items:baseline;} .q-text{font-style:italic;flex:1;} .q-mine .q-text{color:var(--gold);}
   .q-heart{background:none;border:0;color:var(--muted,#999);cursor:pointer;font-size:13px;padding:0 4px;white-space:nowrap;} .q-heart.on{color:#e0567a;}
+  .q-flag{background:none;border:0;color:var(--muted,#999);cursor:pointer;font-size:13px;padding:6px 4px 6px 8px;white-space:nowrap;opacity:.75;} .q-flag[data-sure]{color:#e0567a;opacity:1;}
   .q-link{background:none;border:0;color:var(--muted,#999);cursor:pointer;font-size:13px;padding:2px 0;text-decoration:underline;text-underline-offset:3px;margin-right:12px;}
   .q-form{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px;} .q-input{flex:1;min-width:200px;}
   .quote-day{text-align:center;padding:10px 12px;} .qd-text{font-style:italic;font-size:17px;margin-bottom:4px;}
@@ -1367,7 +1368,7 @@ async function fillQuotes(el, force){
   const shown = q.quotes.slice(0, el.dataset.all === '1' ? 50 : 3);
   el.innerHTML = (shown.length ? `<div class="q-list">${shown.map(x => `<div class="q-item${x.mine ? ' q-mine' : ''}">
       <span class="q-text">« ${esc(x.t)} »</span>
-      <button class="q-heart${q.myHeart === x.uid ? ' on' : ''}" data-qact="heart" data-q="${esc(x.uid)}" title="${q.myHeart === x.uid ? 'Ta réplique préférée (clique pour retirer)' : 'Ma préférée'}">♥${x.hearts ? ' ' + x.hearts : ''}</button></div>`).join('')}</div>` : '')
+      <button class="q-heart${q.myHeart === x.uid ? ' on' : ''}" data-qact="heart" data-q="${esc(x.uid)}" title="${q.myHeart === x.uid ? 'Ta réplique préférée (clique pour retirer)' : 'Ma préférée'}">♥${x.hearts ? ' ' + x.hearts : ''}</button>${x.mine ? '' : `<button class="q-flag" data-qact="flag" data-q="${esc(x.uid)}" title="Signaler cette réplique" aria-label="Signaler cette réplique">⚑</button>`}</div>`).join('')}</div>` : '')
     + (q.quotes.length > shown.length ? `<button class="q-link" data-qact="all">Voir les ${q.quotes.length} répliques</button>` : '')
     + (open ? `<div class="q-form"><input type="text" maxlength="200" class="q-input" placeholder="La réplique qui t'a marqué (200 caractères)" value="${esc(mine ? mine.t : '')}">
         <button class="btn small" data-qact="save">OK</button>${mine ? '<button class="btn secondary small" data-qact="del">Retirer</button>' : ''}</div>`
@@ -1384,6 +1385,14 @@ document.addEventListener('click', async e => {
   try{
     const s = await LIFAccount.freshSession();
     if (act === 'heart'){ const q = quoteMem.get(k); await LIFSync.setHeart(s, k, q && q.myHeart === b.dataset.q ? null : b.dataset.q); }
+    if (act === 'flag'){
+      // deux touches : la première demande, la seconde envoie
+      if (!b.dataset.sure){ b.dataset.sure = '1'; b.textContent = 'Signaler ?'; setTimeout(() => { if (b.isConnected){ delete b.dataset.sure; b.textContent = '⚑'; } }, 4000); return; }
+      const q = quoteMem.get(k), x = q && q.quotes.find(z => z.uid === b.dataset.q);
+      if (x) await LIFSync.reportQuote(s, k, x.uid, x.at);
+      quoteDay = null; KV.removeItem('lif_quote_day');   // elle ne revient pas non plus en réplique du jour
+      toast('Merci, c\u2019est signalé. Tu ne verras plus cette réplique.');
+    }
     if (act === 'save'){
       const t = el.querySelector('.q-input').value.replace(/\s+/g, ' ').trim().slice(0, 200);
       await LIFSync.setQuote(s, k, t.length >= 2 ? t : '', el.dataset.qtitle || '');

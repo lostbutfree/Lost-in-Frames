@@ -274,10 +274,11 @@ async function getQuotes(s, key){
     }while(page);
     return out;
   };
-  const [quotes, hearts] = await Promise.all([list('quotes'), list('hearts')]);
+  const [quotes, hearts, reports] = await Promise.all([list('quotes'), list('hearts'), list('reports').catch(() => [])]);
+  const hide = hiddenQuotes(s, reports.map(r => ({key, uid: r.uid, data: r.data})));
   const h = {}; let mine = null;
   for (const x of hearts){ h[x.data.q] = (h[x.data.q] || 0) + 1; if (x.uid === s.uid) mine = x.data.q; }
-  return {quotes: quotes.map(q => ({uid: q.uid, t: q.data.t, at: q.data.at || 0, hearts: h[q.uid] || 0, mine: q.uid === s.uid}))
+  return {quotes: quotes.filter(q => !hide(key, q.uid, q.data.at || 0)).map(q => ({uid: q.uid, t: q.data.t, at: q.data.at || 0, hearts: h[q.uid] || 0, mine: q.uid === s.uid}))
     .sort((a, b) => b.hearts - a.hearts || b.at - a.at), myHeart: mine};
 }
 async function setQuote(s, key, text, title){
@@ -290,16 +291,34 @@ async function setHeart(s, key, quoteUid){
   if (!quoteUid) return deleteDoc(s, path);
   return setDoc(s, path, {q: quoteUid});
 }
-// toutes les répliques (pour « la réplique du jour » sur l'accueil)
-async function allQuotes(s){
-  return (await scanGroup(s, 'quotes', 3000)).map(d => ({key: d.key, uid: d.uid, t: d.data.t, n: d.data.n, at: d.data.at || 0}));
+// ----- signalements : ratings/<key>/reports/<uid>-<uid de l'auteur> = {q: <uid de l'auteur>, a: date de la réplique} -----
+// Une réplique signalée disparaît tout de suite pour la personne qui la signale, et pour tout le monde à partir de
+// REPORT_MAX comptes. Si l'auteur la modifie (nouvelle date), les anciens signalements ne comptent plus.
+const REPORT_MAX = 3;
+function hiddenQuotes(s, reports){
+  const n = {}, mine = {};
+  for (const r of reports){
+    const id = r.key + '|' + r.data.q + '|' + r.data.a;
+    n[id] = (n[id] || 0) + 1;
+    if (r.uid.startsWith(s.uid + '-')) mine[id] = true;
+  }
+  return (key, uid, at) => { const id = key + '|' + uid + '|' + at; return !!mine[id] || (n[id] >= REPORT_MAX && uid !== s.uid); };
 }
-// à la suppression du compte : retirer aussi ses notes, suivis, vus, répliques et cœurs
+const reportQuote = (s, key, quoteUid, at) => setDoc(s, 'ratings/' + key + '/reports/' + s.uid + '-' + quoteUid, {q: quoteUid, a: at});
+// toutes les répliques visibles (pour « la réplique du jour » sur l'accueil)
+async function allQuotes(s){
+  const [quotes, reports] = await Promise.all([scanGroup(s, 'quotes', 3000), scanGroup(s, 'reports', 3000).catch(() => [])]);
+  const hide = hiddenQuotes(s, reports);
+  return quotes.map(d => ({key: d.key, uid: d.uid, t: d.data.t, n: d.data.n, at: d.data.at || 0})).filter(q => !hide(q.key, q.uid, q.at));
+}
+// à la suppression du compte : retirer aussi ses notes, suivis, vus, répliques, cœurs et signalements
 async function deletePublic(s){
   for (const coll of ['votes', 'follows', 'seen', 'quotes', 'hearts']){
     const mine = (await scanGroup(s, coll, 20000)).filter(d => d.uid === s.uid);
     for (const d of mine) await deleteDoc(s, 'ratings/' + d.key + '/' + coll + '/' + s.uid);
   }
+  const reports = await scanGroup(s, 'reports', 20000).catch(e => { if (e.code !== 'PERMISSION_DENIED') throw e; return []; });
+  for (const d of reports) if (d.uid.startsWith(s.uid + '-')) await deleteDoc(s, 'ratings/' + d.key + '/reports/' + d.uid);
 }
 
 // ----- prises de pêche partagées (Météo-pêche, compte Lost but Free) : prises/<uid>-<id> -----
@@ -337,7 +356,7 @@ async function deleteMine(s, coll){
 const API = {name: 'firebase', CONFIG, SyncError, signUp, signIn, refresh, fresh, sendVerifyEmail, applyVerifyCode,
   sendPasswordReset, confirmPasswordReset, changePassword, getDoc, setDoc, setCounted, deleteDoc, listDocs, deleteAccount, getKeyring, createKeyring, updateKeyring,
   getManifest, getPacks, commitPacks, pushVotes, pushFollows, getRating,
-  pushSeen, scanGroup, communityTop, getQuotes, setQuote, setHeart, allQuotes, deletePublic,
+  pushSeen, scanGroup, communityTop, getQuotes, setQuote, setHeart, reportQuote, allQuotes, deletePublic,
   listPrises, setPrise, deletePrise, deletePrises, listMembresLivre, setMembreLivre, deleteMine};
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 root.LIFSync = API;

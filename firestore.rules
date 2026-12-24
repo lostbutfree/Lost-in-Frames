@@ -99,12 +99,24 @@ service cloud.firestore {
       allow create, update: if verified() && request.auth.uid == uid && oeuvre(key)
         && request.resource.data.keys().hasOnly(['q']) && request.resource.data.q is string && request.resource.data.q.size() <= 128;
     }
+    // signalement d'une réplique : un par personne et par réplique, jamais la sienne (a = date de la réplique signalée)
+    match /ratings/{key}/reports/{id} {
+      allow read: if verified();
+      allow delete: if verified() && id.matches(request.auth.uid + '-.*');
+      allow create, update: if verified() && oeuvre(key)
+        && request.resource.data.keys().hasOnly(['q', 'a'])
+        && request.resource.data.q is string && request.resource.data.q != request.auth.uid
+        && id == request.auth.uid + '-' + request.resource.data.q
+        && exists(/databases/$(db)/documents/ratings/$(key)/quotes/$(request.resource.data.q))
+        && request.resource.data.a is int;
+    }
     // classements de la communauté : lecture de toutes les œuvres d'un coup (requêtes « collection group »)
     match /{path=**}/votes/{uid} { allow read: if verified(); }
     match /{path=**}/follows/{uid} { allow read: if verified(); }
     match /{path=**}/seen/{uid} { allow read: if verified(); }
     match /{path=**}/quotes/{uid} { allow read: if verified(); }
     match /{path=**}/hearts/{uid} { allow read: if verified(); }
+    match /{path=**}/reports/{id} { allow read: if verified(); }
     // prises de pêche partagées (Météo-pêche) : lisibles par tous, même sans compte ; chacun n'écrit que les siennes.
     // L'id commence par l'uid de l'auteur. Pas de position précise : au plus le milieu d'un plan d'eau (choix de l'auteur).
     match /prises/{id} {
