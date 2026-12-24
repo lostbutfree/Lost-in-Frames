@@ -656,6 +656,164 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   body[data-size=s] .mini-actions{bottom:40px;} body[data-size=s] .mini-actions span:not(:first-child){display:none;}
   #content{animation:none;} #content.instantane{pointer-events:none;}
 
+  /* ================= Présentation épurée (24/12/2026) =================
+     Moins de cadres, plus d'images. Placé en dernier : ces règles l'emportent sur celles du dessus. */
+  :root{--radius:14px; --verre:color-mix(in srgb, var(--bg2) 82%, transparent); --fil:color-mix(in srgb, var(--text) 9%, transparent);}
+  #topbar{background:linear-gradient(var(--bg) 55%, color-mix(in srgb, var(--bg) 70%, transparent) 80%, transparent); border:0; backdrop-filter:none; pointer-events:none;}
+  #topbar > *{pointer-events:auto;}
+  #search{border-radius:999px; background:var(--verre); border-color:var(--fil); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);}
+  .search-box .ic{z-index:1;}
+  body[data-page=univers] .toolbar{margin-top:-56px;}
+  .toast{border-radius:18px; border-color:var(--fil);}
+  #statsBar{display:none;}
+  body[data-page=stats] #statsBar{display:flex;}
+  #sidebar{background:var(--bg); border-right:1px solid var(--fil);}
+  .side-bottom{border-top-color:var(--fil);} .nav-sep{background:var(--fil);}
+  #tabs .tab{border-radius:12px; padding:10px 12px;}
+  .side-btn{border-radius:12px;}
+  .side-btn.primary, .side-btn.primary:hover{background:color-mix(in srgb, var(--gold) 15%, transparent); color:var(--gold);}
+  .side-btn.primary:hover{background:color-mix(in srgb, var(--gold) 24%, transparent);}
+  #pageTitle{font-size:32px; font-weight:600;}
+  .btn{border-radius:999px; padding:9px 17px;} .btn.small{border-radius:999px; padding:6px 13px;}
+  .btn.ghost, .btn.secondary{border-color:var(--fil); background:color-mix(in srgb, var(--text) 5%, transparent);}
+  .rond-btn{flex:none; width:40px; height:40px; border-radius:50%; border:1px solid var(--fil); background:color-mix(in srgb, var(--text) 5%, transparent); color:var(--text); display:inline-flex; align-items:center; justify-content:center; font-size:16px; cursor:pointer; transition:background .2s, color .2s, transform .15s; position:relative;}
+  .rond-btn:hover, .rond-btn[aria-expanded=true]{background:var(--gold); color:var(--on-gold);}
+  .rond-btn:active, .btn:active{transform:scale(.95);}
+  .rond-btn.actif::after{content:''; position:absolute; top:1px; right:1px; width:10px; height:10px; border-radius:50%; background:var(--gold); border:2px solid var(--bg);}
+  :is(button, a, input, select, summary):focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
+
+  /* filtres : des pastilles sans cadre, le reste derrière un bouton */
+  .toolbar{padding:4px 0 22px; flex-wrap:nowrap; z-index:12;}
+  .toolbar > .seg{background:none; border:0; padding:0; gap:4px; flex:0 1 auto; min-width:0; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none;}
+  .toolbar > .seg::-webkit-scrollbar{display:none;}
+  .toolbar > .seg .chip{flex:none; border-radius:999px; padding:8px 15px;}
+  .toolbar > .seg .chip.active{background:var(--text); color:var(--bg);}
+  .tri-panneau{position:absolute; right:0; top:54px; width:290px; padding:18px; display:flex; flex-direction:column; gap:14px; border-radius:20px; background:var(--modal); border:1px solid var(--fil); box-shadow:0 24px 60px rgba(0,0,0,.55); animation:monte .2s ease;}
+  .tri-panneau[hidden]{display:none;}
+  .tri-l{display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:13.5px; color:var(--muted);}
+  .tri-l:has(> select[style*="none"]){display:none;}
+  .tri-l select{width:165px; border-radius:12px;}
+  .sizes button.on{background:var(--text); color:var(--bg);}
+
+  /* titres et cartes */
+  .group h2, .sec-head h2{position:static; font-family:var(--titles); font-size:20px; font-weight:600; border:0; background:none; padding:0; margin:0 0 14px;}
+  .sec-head h2{margin:0;}
+  .group{margin-bottom:42px;} .home-sec{margin:0 0 42px;}
+  .cover, .card .cover, .cover-click{border-radius:var(--radius);}
+  .card[data-kind=movie] .year-badge, .card[data-kind=show] .year-badge{display:none;}
+  .card-body{padding-top:10px;} .card-title{font-size:13.5px;}
+  .disc-card .toggle{border-radius:999px; border-color:transparent; background:color-mix(in srgb, var(--text) 7%, transparent); padding:6px 4px;} .disc-card .toggle:hover{background:var(--gold); color:var(--on-gold);}
+  .disc-bar .chip, .disc-bar .btn, .disc-bar input{border-radius:999px;} .disc-bar .chip{border-color:transparent; background:none; padding:8px 15px;} .disc-bar .chip.active{background:var(--text); color:var(--bg); border-color:transparent;}
+  .card:hover .cover{transform:translateY(-4px) scale(1.015);}
+  .row{scrollbar-width:none; gap:18px;} .row::-webkit-scrollbar{display:none;}
+  .progress{height:3px; background:color-mix(in srgb, var(--text) 14%, transparent);} .progress > div{background:var(--gold);}
+
+  /* accueil : l'épisode à reprendre */
+  .une{position:relative; isolation:isolate; min-height:min(56vh, 520px); margin:0 0 40px; border-radius:26px; overflow:hidden; display:flex; align-items:flex-end; background:linear-gradient(150deg, hsl(var(--h) 35% 24%), hsl(var(--h) 30% 9%));}
+  .une-img{position:absolute; inset:0; z-index:-1; cursor:pointer;}
+  .une-img img{width:100%; height:100%; object-fit:cover; object-position:center 30%; opacity:0; transition:opacity .6s;} .une-img img.ok{opacity:1;}
+  .une-img::after{content:''; position:absolute; inset:0; background:linear-gradient(0deg, rgba(8,6,5,.92) 0%, rgba(8,6,5,.5) 38%, transparent 72%), linear-gradient(90deg, rgba(8,6,5,.55), transparent 60%);}
+  .une-txt{width:min(560px, 100%); padding:34px 38px; color:#fff;}
+  .une-sur{font-size:13px; font-weight:600; color:var(--gold); margin-bottom:4px;}
+  .une h2{font-family:var(--titles); font-size:clamp(32px, 4.2vw, 54px); font-weight:600; line-height:1.04; margin:0 0 8px; cursor:pointer; text-wrap:balance;}
+  .une p{margin:0 0 16px; font-size:15.5px; color:rgba(255,255,255,.82);} .une p b{font-weight:600; color:#fff;}
+  .une .progress{max-width:280px; background:rgba(255,255,255,.25); margin-bottom:20px;}
+  .une-acts{display:flex; gap:10px; flex-wrap:wrap;} .une-acts .btn{padding:12px 22px; font-size:14.5px; border:0;}
+  .une-acts .btn.ghost{background:rgba(255,255,255,.16); color:#fff; backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);} .une-acts .btn.ghost:hover{background:rgba(255,255,255,.28);}
+  body[data-page=accueil]:has(.une) #pageTitle{display:none;}
+  body[data-page=accueil] main{padding-top:8px;}
+  .row.row-wide{grid-auto-columns:290px;}
+  .resume, .resume:hover{position:relative; background:none; border:0; padding:0; gap:11px;}
+  .resume .follow-img{border-radius:var(--radius);}
+  .resume-body{padding-right:52px;} .resume-ep b{color:var(--text);}
+  .resume-acts{position:static;} .resume-acts .rond-btn{position:absolute; right:0; top:auto; bottom:4px;}
+  .week-grid{gap:4px;} .wday{border-color:transparent; background:none; border-radius:16px; padding:10px 2px 9px;} .wday:hover{background:var(--hover);} .wday.today{border-color:var(--fil);} .wday.sel{background:var(--gold); color:var(--on-gold);} .wday.sel .wd-l{color:var(--on-gold);}
+  .wday.sel .wdot{box-shadow:0 0 0 1.5px var(--on-gold);}
+  .week-item{background:none; border:0; border-bottom:1px solid var(--fil); border-radius:0; padding:12px 4px;}
+  .week-item:last-child{border-bottom:0;}
+  .tonight{background:none; border:0; padding:0;} .tonight-title{font-size:26px; font-weight:600;}
+  .tiles{display:flex; flex-wrap:wrap; gap:10px; max-width:none;}
+  .tile{flex-direction:row; align-items:center; gap:9px; border-radius:999px; padding:11px 18px; border-color:var(--fil); background:color-mix(in srgb, var(--text) 4%, transparent);}
+  .tile-n{font-size:15px; color:var(--gold);} .tile .ic{color:var(--gold);}
+  .welcome{border-radius:22px; padding:24px 26px;}
+
+  /* séries : à regarder ensuite */
+  .follow-list{max-width:none; display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 430px), 1fr)); gap:22px 30px;}
+  .follow, .follow.uptodate{background:none; border:0; padding:0; gap:16px; align-items:center; opacity:1; min-width:0;}
+  .follow-img{border-radius:var(--radius);}
+  .follow-show{color:var(--muted); font-weight:500; font-size:13px;}
+  .follow-ep{font-size:20px; font-weight:600;}
+  .follow-prog{font-weight:400;}
+  .follow-seen{width:48px; height:48px; border-radius:50%; background:color-mix(in srgb, var(--text) 5%, transparent); border-color:var(--fil);}
+  .follow-seen .fs-ic{font-size:18px;} .follow-seen:not(.wait) .fs-l{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);}
+  .follow-seen:not(.wait):hover{background:var(--gold); border-color:var(--gold); color:var(--on-gold);}
+  .follow-seen.wait{width:64px; height:auto; background:none; border:0; font-size:12px; font-weight:500;}
+
+  /* fiches */
+  .overlay{backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); animation:parait .2s ease;}
+  .modal{border-radius:26px; border-color:var(--fil); max-width:920px; animation:monte .28s cubic-bezier(.2,.8,.2,1);}
+  .overlay.deja, .overlay.deja > .modal{animation:none !important;}
+  .modal h2{font-size:32px; font-weight:600; line-height:1.1;}
+  .modal .close{width:40px; height:40px; background:rgba(12,9,7,.6); color:#fff; backdrop-filter:blur(8px); z-index:6;}
+  .fiche-img{position:relative; z-index:-1; margin:-26px -28px 0; height:min(46vh, 400px); overflow:hidden;}
+  .fiche-img img{width:100%; height:100%; object-fit:cover; object-position:center 25%; opacity:0; transition:opacity .5s;} .fiche-img img.ok{opacity:1;}
+  .fiche-img::after{content:''; position:absolute; inset:0; background:linear-gradient(0deg, var(--modal) 2%, color-mix(in srgb, var(--modal) 60%, transparent) 34%, transparent 70%);}
+  .avec-image .hero-bg{display:none;} .avec-image .show-head{margin-top:-120px; align-items:flex-end;} .avec-image .show-head .cover{align-self:flex-start;}
+  .show-head .cover{border-radius:16px;}
+  .options{font-size:13px;} .options summary{display:inline-flex; align-items:center; gap:6px; cursor:pointer; color:var(--muted); padding:6px 0; list-style:none;} .options summary::-webkit-details-marker{display:none;}
+  .options summary::after{content:'⌄'; transition:transform .2s; transform:translateY(-3px);} .options[open] summary::after{transform:rotate(180deg) translateY(-3px);}
+  .options summary:hover{color:var(--text);} .options .detail-acts{margin:6px 0 8px;}
+  .season{border:0; background:none; border-radius:0;} .season-head{padding:14px 2px; border-color:var(--fil);} .season-head .s-name{font-family:var(--titles); font-size:19px; font-weight:600;}
+  .ep{border-color:var(--fil); padding:13px 4px; border-radius:12px;} .season .ep:hover{background:var(--hover);}
+  .ep input, .ep input:checked{appearance:none; -webkit-appearance:none; flex:none; width:24px; height:24px; margin:0; border-radius:50%; border:1.5px solid var(--border2); display:grid; place-items:center; transition:background .2s, border-color .2s;}
+  .ep input:checked{background:var(--green); border-color:var(--green);} .ep input:checked::after{content:'✓'; color:#04140b; font-size:13px; font-weight:800;}
+  .ep input:disabled{opacity:.4;}
+  .ep .upto{border-color:var(--fil); border-radius:999px; color:var(--muted); padding:3px 10px;} .ep .upto:hover{color:var(--gold);}
+  .season-tabs{gap:4px;} .stab{border-color:transparent; background:none; padding:8px 15px;}
+
+  /* mouvement */
+  @keyframes monte{from{opacity:0; transform:translateY(14px);}} @keyframes parait{from{opacity:0;}}
+  main.entre{animation:monte .28s cubic-bezier(.2,.8,.2,1);}
+  @media (prefers-reduced-motion:reduce){.overlay, .modal, main.entre, .tri-panneau, .more-sheet{animation:none !important;} .card:hover .cover{transform:none;}}
+
+  @media (max-width:640px){
+    main, footer{padding-left:16px; padding-right:16px;}
+    #topbar{padding:0 16px;}
+    #mainCol{padding-bottom:calc(98px + env(safe-area-inset-bottom));}
+    body[data-page=stats] #statsBar{display:none;}
+    #toasts{left:14px; right:14px; transform:none; align-items:stretch;}
+    .toast{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;} .toast .btn{margin:0 !important;}
+    .bar-val{width:auto; max-width:42%;} .bar{min-width:0;} .bar-row{min-width:0;}
+    #pageTitle{font-size:30px; margin:12px 0 10px;}
+    /* barre du bas : une pastille de verre qui flotte */
+    #sidebar{inset:auto 14px calc(12px + env(safe-area-inset-bottom)) 14px; height:62px; padding:0 6px; border:1px solid var(--fil); border-radius:31px; background:var(--verre) !important; backdrop-filter:blur(22px) saturate(1.4); -webkit-backdrop-filter:blur(22px) saturate(1.4); box-shadow:0 14px 40px rgba(0,0,0,.5);}
+    #tabs{align-items:center;} #tabs .tab{height:50px; border-radius:25px; font-size:10.5px; transition:color .2s, background .2s;}
+    #tabs .tab.active{background:color-mix(in srgb, var(--gold) 16%, transparent); color:var(--gold); font-weight:600;}
+    .more-sheet, .tri-panneau{position:fixed; left:14px; right:14px; top:auto; bottom:calc(86px + env(safe-area-inset-bottom)); width:auto; border:1px solid var(--fil); border-radius:26px; padding:12px; z-index:70; animation:monte .22s ease; box-shadow:0 20px 60px rgba(0,0,0,.6);}
+    .tri-panneau{padding:20px;} .tri-l{font-size:15px;} .tri-l select{width:190px; font-size:15px; max-width:none;}
+    .sizes button{width:40px; height:34px;}
+    #toasts, #lifUpdate{bottom:calc(90px + env(safe-area-inset-bottom)) !important;}
+    .toolbar > .seg{-webkit-mask-image:linear-gradient(90deg, #000 88%, transparent); mask-image:linear-gradient(90deg, #000 88%, transparent); padding-right:22px;}
+    .toolbar{gap:8px; padding:0 0 20px;} .toolbar > .seg{margin-left:-6px;} .toolbar > .seg .chip{padding:8px 13px;}
+    .toolbar:has(.tri-panneau:not([hidden])){z-index:70;}
+    .grid{gap:20px 12px;}
+    .card-title{font-size:12.5px;}
+    .disc-card .toggle{font-size:14px; padding:7px 0;} .disc-card .toggle span{display:none;} .disc-card .toggles{gap:5px;}
+    .une{margin:calc(-8px - var(--top-h)) -16px 34px; border-radius:0 0 28px 28px; min-height:min(70vh, 540px);}
+    .une-img::after{background:linear-gradient(0deg, rgba(8,6,5,.94) 0%, rgba(8,6,5,.55) 36%, transparent 66%, rgba(8,6,5,.35));}
+    .une-txt{padding:24px 20px 28px;} .une h2{font-size:38px;} .une-acts .btn{flex:1 1 auto; justify-content:center; padding:14px 18px;}
+    body[data-page=accueil]:has(.une):not(.descendu) #topbar{background:none;}
+    .row{margin-right:-16px; padding-right:16px;} .row.row-wide{grid-auto-columns:min(76%, 300px);}
+    .follow{gap:13px;} .follow-img{width:128px; min-height:0; aspect-ratio:16/10;} .follow-ep{font-size:18px;}
+    .follow-seen{width:46px;} .follow-seen.wait{width:52px;}
+    .overlay > .modal{padding:20px 18px calc(48px + env(safe-area-inset-bottom)); animation:monte .26s cubic-bezier(.2,.8,.2,1);}
+    .fiche-img{margin:-20px -18px 0; height:58vw; min-height:230px;}
+    .modal .close{position:fixed; float:none; top:calc(12px + env(safe-area-inset-top)); right:12px; margin:0; width:42px; height:42px;}
+    .avec-image .show-head{margin-top:-64px; align-items:stretch;} .avec-image .show-head .cover{display:none;}
+    .modal h2{font-size:32px; padding-right:0;}
+    .season-tabs{margin-left:-18px; margin-right:-18px; padding-left:14px; top:-20px;}
+    .detail-acts.big .btn{flex:1 1 auto; justify-content:center; padding:13px 16px;}
+  }
 </style>
 </head>
 <body>
@@ -692,23 +850,26 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
         <div class="chip" data-filter="manquant" title="Vu, mais pas sur le disque">Vu, pas sur le disque</div>
       </div>
       <span class="tb-spacer"></span>
-      <select id="sortMode" title="Classer les films par">
-        <option value="dossiers">Classer : mes dossiers</option>
-        <option value="genres">Classer : genres TMDB</option>
-        <option value="decennies">Classer : décennies</option>
-        <option value="alpha">Classer : A à Z</option>
-        <option value="realisateurs">Classer : réalisateurs</option>
-      </select>
-      <select id="sortOrder" title="Ordre d'affichage">
-        <option value="alpha">Trier : A → Z</option>
-        <option value="recent">Trier : plus récents</option>
-        <option value="ancien">Trier : plus anciens</option>
-        <option value="note">Trier : mieux notés</option>
-        <option value="ajout">Trier : derniers ajouts</option>
-      </select>
-      <select id="genreFilter" style="display:none;"></select>
-      <div class="sizes" id="sizes" title="Taille des affiches"><button data-size="s" title="Petites">S</button><button data-size="m" title="Moyennes">M</button><button data-size="l" title="Grandes">L</button></div>
-      <button class="btn ghost small" id="addBtn" title="Ajouter un titre vu ailleurs">＋ Ajouter</button>
+      <button class="rond-btn" id="triBtn" title="Trier, classer, taille des affiches" aria-label="Trier et classer" aria-expanded="false" aria-controls="triPanneau"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+      <div class="tri-panneau" id="triPanneau" hidden>
+      <label class="tri-l"><span>Classer par</span><select id="sortMode" title="Classer les films par">
+        <option value="dossiers">mes dossiers</option>
+        <option value="genres">genres TMDB</option>
+        <option value="decennies">décennies</option>
+        <option value="alpha">A à Z</option>
+        <option value="realisateurs">réalisateurs</option>
+      </select></label>
+      <label class="tri-l"><span>Trier</span><select id="sortOrder" title="Ordre d'affichage">
+        <option value="alpha">A → Z</option>
+        <option value="recent">plus récents</option>
+        <option value="ancien">plus anciens</option>
+        <option value="note">mieux notés</option>
+        <option value="ajout">derniers ajouts</option>
+      </select></label>
+      <label class="tri-l"><span>Montrer</span><select id="genreFilter" style="display:none;"></select></label>
+      <div class="tri-l"><span>Affiches</span><div class="sizes" id="sizes" title="Taille des affiches"><button data-size="s" title="Petites">S</button><button data-size="m" title="Moyennes">M</button><button data-size="l" title="Grandes">L</button></div></div>
+      </div>
+      <button class="rond-btn" id="addBtn" title="Ajouter un titre vu ailleurs" aria-label="Ajouter un titre"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     </div>
     <div class="add-form" id="addForm">
       <select id="newCat">
@@ -899,6 +1060,7 @@ const KEYS = {
   tmdbColl: 'mediatheque_tmdb_coll_v1', discover: 'mediatheque_discover_v1', rootPath: 'mediatheque_rootpath', sortMode: 'mediatheque_sortmode'
 };
 const IMG_BASE = 'https://image.tmdb.org/t/p/w342';
+const IMG_LARGE = 'https://image.tmdb.org/t/p/w1280';   // image de tête de l'accueil et des fiches
 const IMG_SMALL = 'https://image.tmdb.org/t/p/w154';
 const ICONS = {films: '🎬', series: '📺', animes: '🀄', animeMovies: '🎴', animeShows: '🀄'};
 
@@ -1473,20 +1635,29 @@ async function posterURL(path){
   posterURLs.set(path, p);
   return p;
 }
+const grandes = new Set();   // images larges déjà chargées : remises telles quelles quand la page se redessine
 async function loadPoster(img){
   if (img.dataset.loading) return;
   img.dataset.loading = '1';
+  if (img.dataset.grand && grandes.has(img.dataset.poster)){ img.style.transition = 'none'; img.onerror = () => img.remove(); img.src = IMG_LARGE + img.dataset.poster; img.classList.add('ok'); return; }
   const url = await posterURL(img.dataset.poster);
   if (!url){ img.remove(); return; }
   img.onload = () => img.classList.add('ok');
   img.onerror = () => img.remove();
   img.src = url;
+  if (img.dataset.grand && navigator.onLine !== false && !(navigator.connection && navigator.connection.saveData)){
+    const g = new Image();
+    g.onload = () => { grandes.add(img.dataset.poster); if (img.isConnected) img.src = g.src; };
+    g.src = IMG_LARGE + img.dataset.poster;
+  }
 }
 const posterObserver = 'IntersectionObserver' in window
   ? new IntersectionObserver(entries => {
       for (const e of entries) if (e.isIntersecting){ posterObserver.unobserve(e.target); loadPoster(e.target); }
     }, {rootMargin: '900px 0px'})
   : null;
+// image large en tête de fiche (celle de TMDB) ; sans elle, l'affiche floutée reste en fond
+function ficheImg(t){ return t && t.backdrop ? `<div class="fiche-img"><img class="poster" data-poster="${esc(t.backdrop)}" data-grand="1" alt=""></div>` : ''; }
 function heroBackdrop(ov){
   const img = ov.querySelector('.show-head img.poster'), bg = ov.querySelector('.hero-bg');
   if (!img || !bg) return;
@@ -1771,7 +1942,7 @@ function movieCard(it, icon){
     </div>
     <div class="card-body">
       <div class="card-title" title="${esc(title)}">${esc(stripYear(title))}</div>
-      <div class="card-sub">${it.wish ? '❤ dans mes envies' : notOwned ? (isVirtualShow(it.id) && tvDataFor(it) ? (() => { const p = showProgress(getShow(it.id)); return `${p.seen}/${p.total} ép. vus · <span class="nodisk">pas sur le disque</span>`; })() : '<span class="nodisk">pas sur le disque</span>') : it.custom ? 'ajouté à la main' : esc(fmtSize(it.size))}${f.vu && state[it.id] && state[it.id].at ? ' · vu le ' + esc(fmtDate(state[it.id].at)) : ''}</div>
+      <div class="card-sub">${it.wish ? '❤ dans mes envies' : notOwned ? (isVirtualShow(it.id) && tvDataFor(it) ? (() => { const p = showProgress(getShow(it.id)); return `${p.seen}/${p.total} ép. vus · <span class="nodisk">pas sur le disque</span>`; })() : '<span class="nodisk">pas sur le disque</span>') : esc(year || '')}</div>
     </div>
   </div>`;
 }
@@ -1930,7 +2101,7 @@ function resumeCard(n){
       <div class="resume-name" data-act="open-show" data-id="${esc(n.sh.id)}">${esc(n.sh.name)}</div>
       <div class="resume-ep"><b>${esc(itemLabel(n.it))}</b> · ${esc(n.it.title || '')}</div>
       <div class="progress"><div style="width:${pct}%"></div></div>
-      <div class="resume-acts">${path ? bigPlay(path, 'Lire') : `<span class="tag warn">pas sur le disque</span>`}<button class="btn ghost small" data-act="next-seen" data-ep="${esc(n.it.id)}" title="Marquer cet épisode comme vu">✓ Vu</button></div>
+      <div class="resume-acts">${path ? bigPlay(path, 'Lire') : ''}<button class="rond-btn" data-act="next-seen" data-ep="${esc(n.it.id)}" title="Marquer cet épisode comme vu" aria-label="Je l'ai vu">✓</button></div>
     </div></div>`;
 }
 // ---------- Accueil : la semaine des sorties (L M M J V S D, une bulle par sortie) ----------
@@ -2022,11 +2193,26 @@ function welcomeHTML(){
     <p>${comment}</p>
     <p class="w-note">Tout reste sur cet appareil. Gratuit, sans pub. La synchro entre appareils (Compte Lost but Free, chiffré) est gratuite et ouverte à tous.</p></section>`;
 }
+// l'épisode à reprendre, en grand en haut de l'accueil
+function uneHTML(n){
+  const p = showProgress(n.sh), pct = p.total ? Math.round(100 * p.seen / p.total) : 0;
+  const t = tmdb[n.sh.id] || {}, img = n.it.still || t.backdrop || t.poster, path = n.it.local && n.it.local.path;
+  return `<section class="une" data-id="${esc(n.sh.id)}" style="--h:${hash(n.sh.name) % 360}">
+    <div class="une-img" data-act="open-show" data-id="${esc(n.sh.id)}">${img ? `<img class="poster" data-poster="${esc(img)}" data-grand="1" alt="">` : ''}</div>
+    <div class="une-txt">
+      <div class="une-sur">On reprend ?</div>
+      <h2 data-act="open-show" data-id="${esc(n.sh.id)}">${esc(n.sh.name)}</h2>
+      <p><b>${esc(itemLabel(n.it))}</b>${n.it.title ? ' · ' + esc(n.it.title) : ''}</p>
+      <div class="progress" title="${p.seen}/${p.total} épisodes vus"><div style="width:${pct}%"></div></div>
+      <div class="une-acts">${path ? bigPlay(path, 'Lire') : ''}<button class="btn${path && CAN_PLAY ? ' ghost' : ''}" data-act="next-seen" data-ep="${esc(n.it.id)}">✓ Je l'ai vu</button><button class="btn ghost" data-act="open-show" data-id="${esc(n.sh.id)}">Épisodes</button></div>
+    </div></section>`;
+}
 function renderHome(){
-  let html = welcomeHTML() + quoteDayHTML() + renderWeek();
   // 1. reprendre
-  const next = nextUp(null);
-  if (next.length) html += rowHTML('Reprendre', next.length > 12 ? '12 / ' + next.length : next.length, next.slice(0, 12).map(resumeCard).join(''), null).replace('class="row"', 'class="row row-wide"');
+  const next = nextUp(null), suite = next.slice(1);
+  let html = welcomeHTML() + (next.length ? uneHTML(next[0]) : '');
+  if (suite.length) html += rowHTML('À suivre', suite.length > 12 ? '12 / ' + suite.length : suite.length, suite.slice(0, 12).map(resumeCard).join(''), null).replace('class="row"', 'class="row row-wide"');
+  html += renderWeek() + quoteDayHTML();
   // 2. nouveaux sur le disque
   const films = catalog.films.concat(catalog.animeMovies);
   const fresh = films.filter(it => flags(it).disque && isNewFilm(it)).map(it => ({t: addedAt[it.id], h: movieCard(it, filmIcon(it))}))
@@ -2078,7 +2264,7 @@ function renderHome(){
     <button class="tile" data-go="films" data-filter="avoir"><span class="tile-n">${nAvoir}</span><span>films à voir sur le disque</span></button>
     <button class="tile" data-go="series"><span class="tile-n">${nCours}</span><span>séries en cours</span></button>
     <button class="tile" data-go="manquants"><span class="tile-n">${nWish}</span><span>titres dans ma liste</span></button>
-    <button class="tile" data-go="decouvrir"><span class="tile-n">✨</span><span>idées à découvrir</span></button>
+    <button class="tile" data-go="decouvrir">${SVG.compass}<span>Idées à découvrir</span></button>
   </div></section>`;
   return html || '<div class="empty">Lance « Mettre à jour » (à gauche) pour lire ton disque.</div>';
 }
@@ -2103,8 +2289,8 @@ function followRow(n){
       ${n.it.title && !/^Épisode \d+$/.test(n.it.title) ? `<div class="follow-title">${esc(n.it.title)}</div>` : ''}
       <div class="follow-prog"><span class="progress"><div style="width:${pct}%"></div></span><span>${pct} %</span></div>
     </div>
-    ${n.waiting ? `<div class="follow-seen wait" title="Pas encore sorti"><span class="fs-ic">👁</span><span class="fs-l">${esc(n.unknown ? 'rien d\u2019annoncé' : n.it.air ? (countdown(n.it.air) || fmtDate(n.it.air)) : 'à venir')}</span></div>`
-      : `<button class="follow-seen" data-act="follow-seen" data-ep="${esc(n.it.id)}" title="Marquer cet épisode comme vu"><span class="fs-ic">👁</span><span class="fs-l">Je l'ai vu</span></button>`}
+    ${n.waiting ? `<div class="follow-seen wait" title="Pas encore sorti"><span class="fs-l">${esc(n.unknown ? 'rien d\u2019annoncé' : n.it.air ? (countdown(n.it.air) || fmtDate(n.it.air)) : 'à venir')}</span></div>`
+      : `<button class="follow-seen" data-act="follow-seen" data-ep="${esc(n.it.id)}" title="Marquer cet épisode comme vu"><span class="fs-ic">✓</span><span class="fs-l">Je l'ai vu</span></button>`}
   </div>`;
 }
 // « dans 6 jours », « dans 3 mois » : le décompte affiché à côté des dates de sortie
@@ -2202,6 +2388,7 @@ function render(){
   animeOnly = !searchTerm && currentTab === 'animes';
   animeExclude = !searchTerm && (currentTab === 'films' || currentTab === 'series');
   document.body.dataset.page = searchTerm ? 'recherche' : currentTab;
+  if (!['films', 'series', 'animes', 'univers'].includes(currentTab)) closeTri();
   document.getElementById('pageTitle').textContent = searchTerm ? 'Recherche' : PAGE_TITLES[currentTab] || '';
   renderTabs();
   // l'ancien filtre « En cours » (retiré) peut revenir d'une vue gardée : retour à « Tous »
@@ -2217,6 +2404,7 @@ function render(){
   document.getElementById('sortMode').style.display = currentTab === 'films' ? '' : 'none';
   document.getElementById('sortMode').value = sortMode;
   document.getElementById('sortOrder').value = sortOrder;
+  document.getElementById('triBtn').classList.toggle('actif', currentTab === 'films' && !!currentGenre && !searchTerm);
   document.getElementById('sortOrder').style.display = ['films', 'series', 'animes'].includes(currentTab) && !searchTerm ? '' : 'none';
   if (toolbarless) document.getElementById('addForm').classList.remove('open');
   const content = document.getElementById('content');
@@ -2303,9 +2491,11 @@ function renderShowPanel(){
   const pct = p.total ? Math.round(100 * p.seen / p.total) : 0;
   const t = tmdb[sh.id] || {};
   const tvd = tvDataFor(sh);
+  const deja = !!ov;   // fiche redessinée après une coche : pas de nouvelle animation, « Options » reste ouvert
+  const options = deja && !!ov.querySelector('.options[open]');
   ov = document.createElement('div');
-  ov.className = 'overlay'; ov.id = 'showOverlay';
-  ov.innerHTML = `<div class="modal has-hero"><div class="hero-bg"></div>
+  ov.className = 'overlay' + (deja ? ' deja' : ''); ov.id = 'showOverlay';
+  ov.innerHTML = `<div class="modal has-hero${t.backdrop ? ' avec-image' : ''}"><div class="hero-bg"></div>${ficheImg(t)}
     <button class="close" data-act="close-show" title="Fermer">✕</button>
     <div class="show-head">
       ${coverHTML(sh.id, sh.name, sh.name, '', t.year || '')}
@@ -2322,11 +2512,13 @@ function renderShowPanel(){
         <div class="detail-acts">
           ${(() => { const n = nextUp(null).find(x => x.sh.id === sh.id) || (() => { for (const g of v.groups){ if (!g.counts) continue; for (const it of g.items) if (!it.upcoming && !it.bonus && !isSeen(it.id)) return {it}; } return null; })();
             return n && n.it.local && n.it.local.path ? bigPlay(n.it.local.path, (p.seen ? 'Reprendre · ' : 'Commencer · ') + itemLabel(n.it)) : ''; })()}
+        </div>
+        <details class="options"${options ? ' open' : ''}><summary>Options</summary><div class="detail-acts">
           <button class="btn ghost small" data-act="show-all">✓ Tout marquer vu</button>
           <button class="btn ghost small" data-act="show-none">Tout décocher</button>
           ${sh.preview ? '' : animeButton(sh.id, sh.cat === 'animes')}
-          <button class="btn ghost small" data-act="poster" data-id="${esc(sh.id)}">🖼 Affiche / mauvaise série ?</button>
-        </div>
+          <button class="btn ghost small" data-act="poster" data-id="${esc(sh.id)}">Changer l'affiche ou la série</button>
+        </div></details>
       </div>
     </div>
     ${(() => {
@@ -3967,6 +4159,7 @@ function openFilmDetail(id){
 }
 function renderFilmDetail(){
   const old = document.getElementById('filmOverlay');
+  const options = !!(old && old.querySelector('.options[open]'));
   if (old) old.remove();
   const it = findItem(detailId);
   if (!it) return;
@@ -3978,8 +4171,8 @@ function renderFilmDetail(){
   const u = universeOf('film', it);
   const meta = [year, md && md.rt ? `${Math.floor(md.rt / 60)} h ${String(md.rt % 60).padStart(2, '0')}` : '', md && md.genres ? md.genres.join(', ') : ''].filter(Boolean).join(' · ');
   const ov = document.createElement('div');
-  ov.className = 'overlay'; ov.id = 'filmOverlay';
-  ov.innerHTML = `<div class="modal has-hero" style="max-width:780px;"><div class="hero-bg"></div>
+  ov.className = 'overlay' + (old ? ' deja' : ''); ov.id = 'filmOverlay';
+  ov.innerHTML = `<div class="modal has-hero${t.backdrop ? ' avec-image' : ''}"><div class="hero-bg"></div>${ficheImg(t)}
     <button class="close" data-act="close-detail" title="Fermer">✕</button>
     <div class="show-head">
       ${coverHTML(it.id, title, it.franchise || title, '', '')}
@@ -3993,19 +4186,19 @@ function renderFilmDetail(){
         <div>Ma note : ${starsHTML(it.id)}</div>${communityHTML(it.id)}
         <div class="detail-acts big">
           ${it.path ? bigPlay(it.path, 'Lire dans VLC') : ''}
-          ${it.ghost && it.upcoming ? '' : `<button class="btn ghost state-btn ${f.vu ? 'is-vu' : ''}" data-act="d-vu">${f.vu ? '✓ Vu' + (at ? ' le ' + esc(fmtDate(at)) : '') : '👁 Marquer vu'}</button>`}
+          ${it.ghost && it.upcoming ? '' : `<button class="btn state-btn ${f.vu ? 'ghost is-vu' : ''}" data-act="d-vu">${f.vu ? '✓ Vu' + (at ? ' le ' + esc(fmtDate(at)) : '') : '✓ Je l\'ai vu'}</button>`}
           ${it.ghost ? `<button class="btn ghost state-btn ${custom.some(c => c.wish && c.tmdbId === it.tmdbId) ? 'is-wish' : ''}" data-act="d-wish">❤ Envie</button>` : ''}
           ${it.ghost || it.path || (it.custom && !f.possede) ? '' : `<button class="btn ghost state-btn ${f.possede ? 'is-own' : ''}" data-act="d-possede">📀 ${f.possede ? 'Possédé' : 'Pas possédé'}</button>`}
         </div>
-        <div class="detail-acts">
-          <button class="btn secondary small" data-act="d-poster">🖼 Affiche / mauvais film ?</button>
+        <details class="options"${options ? ' open' : ''}><summary>Options</summary><div class="detail-acts">
+          <button class="btn secondary small" data-act="d-poster">Changer l'affiche ou le film</button>
           ${it.ghost ? '' : animeButton(it.id, isAnimeItem(it) || (isVirtualShow(it.id) && it.cat === 'animeShows'))}
           <button class="btn secondary small" data-act="d-universe">🌌 ${u ? esc(u) : 'Univers'}</button>
           ${!it.ghost ? '<button class="btn secondary small" data-act="d-edit">✎ Titre / année</button>' : ''}
           ${it.custom && !it.wish ? '<button class="btn secondary small only-touch" data-act="d-delete">✕ Retirer</button>' : ''}
           ${t.tmdbId ? `<a class="btn secondary small" style="text-decoration:none;" target="_blank" rel="noopener" href="https://www.themoviedb.org/${t.type === 'tv' ? 'tv' : 'movie'}/${t.tmdbId}">TMDB ↗</a>` : ''}
         </div>
-        ${it.path ? `<div class="count" style="word-break:break-all;">${esc(it.path)} · ${esc(fmtSize(it.size))}</div>` : ''}
+        ${it.path ? `<div class="count" style="word-break:break-all;">${esc(it.path)} · ${esc(fmtSize(it.size))}</div>` : ''}</details>
         ${!md && tmdbKey() && t.tmdbId ? '<div class="count">Chargement des détails…</div>' : ''}
         ${!tmdbKey() ? '<div class="hint">Ajoute ta clé TMDB (« Affiches & infos », barre de gauche ou menu Plus) pour avoir le résumé, la durée, le réalisateur et les acteurs.</div>' : ''}
       </div>
@@ -5313,9 +5506,9 @@ function discCard(r, opts){
   const anime = slimIsAnime(r);
   const icon = r.k === 'tv' ? (anime ? ICONS.animes : ICONS.series) : (anime ? ICONS.animeMovies : ICONS.films);
   const acts = opts.status ? `<div class="disc-status">${esc(opts.status)}</div>` : opts.noActs ? '' : `<div class="toggles">
-      ${opts.upcoming ? '' : '<div class="toggle" data-dact="seen" title="Je l\'ai déjà vu">👁 Déjà vu</div>'}
-      <div class="toggle" data-dact="wish" title="Ajouter à ma liste d'envies">❤ Envie</div>
-      ${opts.noHide ? '' : '<div class="toggle" data-dact="hide" title="Pas pour moi : ne plus le proposer">✗</div>'}</div>`;
+      ${opts.upcoming ? '' : '<div class="toggle" data-dact="seen" title="Je l\'ai déjà vu">✓<span> Déjà vu</span></div>'}
+      <div class="toggle" data-dact="wish" title="Ajouter à ma liste d'envies">♥<span> Envie</span></div>
+      ${opts.noHide ? '' : '<div class="toggle" data-dact="hide" title="Pas pour moi : ne plus le proposer">✕</div>'}</div>`;
   return `<div class="card disc-card" data-dk="${esc(key)}"${opts.show ? ` data-dshow="${esc(opts.show)}"` : ''}>
     <div class="cover" style="--h:${h}" data-dopen="1" title="Voir le résumé">
       <span class="mono">${esc(monogram(r.t))}</span><span class="mono-name">${esc(r.t)}</span>
@@ -5821,6 +6014,7 @@ function goTab(id){
   if (searchTerm){ searchTerm = ''; document.getElementById('search').value = ''; document.body.classList.remove('searching'); }
   currentTab = id; currentGenre = ''; discLimits = {};
   window.scrollTo(0, 0); render(); window.scrollTo(0, tabScroll[id] || 0);
+  const m = document.querySelector('main'); m.classList.remove('entre'); void m.offsetWidth; m.classList.add('entre');
 }
 document.getElementById('tabs').addEventListener('click', e => {
   if (e.target.closest('[data-more]')){ toggleMoreSheet(); return; }
@@ -5890,6 +6084,13 @@ function setSize(sz){
 }
 setSize(KV.getItem('mediatheque_cardsize') || 'm');
 document.getElementById('sizes').addEventListener('click', e => { const b = e.target.closest('[data-size]'); if (b) setSize(b.dataset.size); });
+// l'image de l'accueil passe sous la recherche ; plus bas, la barre redevient pleine
+addEventListener('scroll', () => document.body.classList.toggle('descendu', scrollY > 280), {passive: true});
+// « Trier » : un petit panneau, fermé en touchant ailleurs ou avec Échap
+function closeTri(){ document.getElementById('triPanneau').hidden = true; document.getElementById('triBtn').setAttribute('aria-expanded', 'false'); }
+document.getElementById('triBtn').onclick = () => { const p = document.getElementById('triPanneau'); p.hidden = !p.hidden; document.getElementById('triBtn').setAttribute('aria-expanded', String(!p.hidden)); };
+document.addEventListener('click', e => { if (!e.target.closest('#triPanneau, #triBtn')) closeTri(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeTri(); });
 document.getElementById('addBtn').onclick = () => document.getElementById('addForm').classList.toggle('open');
 document.getElementById('cancelNewBtn').onclick = () => document.getElementById('addForm').classList.remove('open');
 document.getElementById('saveNewBtn').onclick = () => {
