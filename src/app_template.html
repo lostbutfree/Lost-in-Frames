@@ -376,11 +376,11 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   .sec-head .link-btn{margin-left:auto;}
   .row{display:grid; grid-auto-flow:column; grid-auto-columns:150px; gap:16px; overflow-x:auto; padding:2px 2px 14px; scroll-snap-type:x proximity;}
   .row > *{scroll-snap-align:start;}
-  .row.row-wide{grid-auto-columns:minmax(290px, 320px);}
-  .resume{display:flex; gap:12px; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:10px; align-items:stretch;}
+  .row.row-wide{grid-auto-columns:260px;}
+  .resume{display:flex; flex-direction:column; gap:10px; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:10px; align-items:stretch;}
   .resume:hover{border-color:var(--border2); background:var(--card-hover);}
-  .resume-cover{width:78px; flex:none; cursor:pointer;}
-  .resume-cover .cover{border-radius:8px;} .resume-cover .mono{font-size:30px;} .resume-cover .mono-name, .tonight-cover .mono-name{display:none;}
+  .resume .follow-img{width:100%; aspect-ratio:16/9; min-height:0; border-radius:8px;}
+  .tonight-cover .mono-name{display:none;}
   .resume-body{flex:1; min-width:0; display:flex; flex-direction:column; gap:5px;}
   .resume-name{font-weight:700; font-size:14px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .resume-ep{font-size:12px; color:var(--muted); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
@@ -528,7 +528,7 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
     .cover .mono{font-size:34px;}
     .cover .year-badge{font-size:9.5px;}
     .row{grid-auto-columns:31%; gap:8px;}
-    .row.row-wide{grid-auto-columns:86%;}
+    .row.row-wide{grid-auto-columns:min(72%, 280px);}
     .tonight{flex-direction:column; padding:12px;} .tonight-cover{width:110px;}
     .tiles{grid-template-columns:1fr 1fr;}
     .group h2{font-size:14px;}
@@ -753,7 +753,8 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   <span class="only-desk">« Mettre à jour » relit ton dossier : nouveaux films et épisodes ajoutés, fichiers renommés ou déplacés retrouvés grâce à leur taille exacte, sans perdre tes coches.<br></span>
   Affiches et informations : <a href="https://www.themoviedb.org/" target="_blank" rel="noopener" style="color:var(--muted);">TMDB</a>.
   Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.<br>
-  Lost in Frames est gratuit, fait par <a class="support" href="https://lostbutfree.github.io/" target="_blank" rel="noopener">Lost but Free</a>. Si l'app te plaît : <a class="support" href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">☕ offrir un café</a>.
+  Lost in Frames est gratuit, fait par <a class="support" href="https://lostbutfree.github.io/" target="_blank" rel="noopener">Lost but Free</a>. Si l'app te plaît : <a class="support" href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">☕ offrir un café</a>.<br>
+  Made with ♥ by Tito <span title="Version de l'app">(__LIF_VERSION__)</span>
 </footer>
 </div>
 
@@ -763,6 +764,7 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
    Le test a sa propre base Firebase et son propre stockage dans le navigateur : rien ne s'y mélange avec la prod. */
 const LIF_ENV = '__LIF_ENV__';
 const LIF_FIREBASE = __LIF_FIREBASE__;
+const LIF_VERSION = '__LIF_VERSION__';   // numéro affiché en pied de page, à changer dans build.py
 const lifNom = n => LIF_ENV === 'test' ? n + '-test' : n;
 // affiche introuvable : on la retire (remplace un « onerror » en ligne, interdit par la protection CSP)
 document.addEventListener('error', e => { const t = e.target; if (t && t.hasAttribute && t.hasAttribute('data-retirer-si-erreur')) t.remove(); }, true);
@@ -1913,13 +1915,17 @@ let homeSeed = 0;
 function rowHTML(title, count, inner, go){
   return `<section class="home-sec"><div class="sec-head"><h2>${title}${count ? ` <span class="count">${count}</span>` : ''}</h2>${go ? `<button class="link-btn" data-go="${go[0]}"${go[1] ? ` data-filter="${go[1]}"` : ''}>Tout voir →</button>` : ''}</div><div class="row">${inner}</div></section>`;
 }
+// image de l'épisode lui-même ; à défaut celle de la série (paysage, puis affiche)
+function episodeImg(n, extra){
+  const t = tmdb[n.sh.id] || {}, img = n.it.still || t.backdrop || t.poster || null;
+  return `<div class="follow-img" data-act="open-show" data-id="${esc(n.sh.id)}" style="--h:${hash(n.sh.name) % 360}"><span class="mono">${esc(monogram(n.sh.name))}</span>${img ? `<img class="poster" data-poster="${esc(img)}" alt="">` : ''}${extra || ''}</div>`;
+}
 function resumeCard(n){
-  const t = tmdb[n.sh.id] || {};
   const p = showProgress(n.sh);
   const pct = p.total ? Math.round(100 * p.seen / p.total) : 0;
   const path = n.it.local && n.it.local.path;
   return `<div class="resume" data-id="${esc(n.sh.id)}">
-    <div class="resume-cover" data-act="open-show" data-id="${esc(n.sh.id)}">${coverHTML(n.sh.id, n.sh.name, n.sh.name, '', '')}</div>
+    ${episodeImg(n)}
     <div class="resume-body">
       <div class="resume-name" data-act="open-show" data-id="${esc(n.sh.id)}">${esc(n.sh.name)}</div>
       <div class="resume-ep"><b>${esc(itemLabel(n.it))}</b> · ${esc(n.it.title || '')}</div>
@@ -2088,12 +2094,9 @@ function renderAnimesTab(){
 function followRow(n){
   const p = showProgress(n.sh);
   const pct = p.total ? Math.round(100 * p.seen / p.total) : 0;
-  const t = tmdb[n.sh.id] || {};
-  const img = n.it.still || t.backdrop || t.poster || null;
   const path = CAN_PLAY && n.it.local && n.it.local.path;
-  const h = hash(n.sh.name) % 360;
   return `<div class="follow${n.waiting ? ' uptodate' : ''}" data-id="${esc(n.sh.id)}">
-    <div class="follow-img" data-act="open-show" data-id="${esc(n.sh.id)}" style="--h:${h}"><span class="mono">${esc(monogram(n.sh.name))}</span>${img ? `<img class="poster" data-poster="${esc(img)}" alt="">` : ''}${n.waiting ? `<span class="follow-when">${whenLabel(n)}</span>` : path ? playLink(path, 'play follow-play') : ''}</div>
+    ${episodeImg(n, n.waiting ? `<span class="follow-when">${whenLabel(n)}</span>` : path ? playLink(path, 'play follow-play') : '')}
     <div class="follow-body" data-act="open-show" data-id="${esc(n.sh.id)}">
       <div class="follow-show">${esc(n.sh.name)}</div>
       <div class="follow-ep">Épisode ${esc(n.it.num)}${n.it.season > 1 ? `<span class="follow-s"> · saison ${n.it.season}</span>` : ''}</div>
@@ -2750,7 +2753,7 @@ footer{text-align:center;color:var(--faint);font-size:12.5px;padding:10px 20px 4
 <header><div class="bar"><div class="sb"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" id="q" placeholder="Chercher un film, une série…" autocomplete="off"></div>
 <div class="tabs" id="tabs"></div><button class="mine-btn" id="mineBtn">⭐ Ma liste <span class="n" id="c">0</span></button></div></header>
 <main id="m"></main>
-<footer>Affiches et résumés : TMDB · Cette page fonctionne hors connexion, sauf les affiches.</footer>
+<footer>Affiches et résumés : TMDB · Cette page fonctionne hors connexion, sauf les affiches.<br>Made with ♥ by Tito (${LIF_VERSION})</footer>
 <div class="dock" id="dock"><span>⭐ <b id="dn">0</b> dans ta liste</span><button class="btn" id="dockGo">Voir et envoyer</button></div>
 <script>
 const DATA = ${json};
@@ -3818,6 +3821,61 @@ Fait-il partie d'un plus grand univers ? (ex. DC, Marvel — laisse vide sinon)`
 }
 
 // ---------- Recherche dans toute la médiathèque ----------
+// Recherche en ligne : tous les films et séries de TMDB, en plus de la médiathèque (Tito, 24/12).
+// Résultats gardés par recherche tant que l'app est ouverte ; {list} trouvé, {error} raté, {} en cours.
+const webSearches = new Map();
+let webSearchTimer = null;
+function webSearchSoon(){
+  clearTimeout(webSearchTimer);
+  const q = searchTerm, had = webSearches.get(q);
+  if (SL.norm(q).length < 2 || !tmdbKey() || navigator.onLine === false || (had && !had.error)) return;
+  webSearchTimer = setTimeout(async () => {
+    webSearches.set(q, {});
+    try{
+      const params = {query: q, language: 'fr-FR', include_adult: 'false'};
+      const [m, t] = await Promise.all([tmdbGet('/search/movie', params), tmdbGet('/search/tv', params)]);
+      webSearches.set(q, {list: (m.results || []).map(x => slim(x, 'movie')).concat((t.results || []).map(x => slim(x, 'tv')))});
+    }catch(e){ webSearches.set(q, {error: true}); }
+    if (searchTerm === q) render();
+  }, 350);
+}
+// ce que tu as déjà (disque, ajouts, envies), par fiche TMDB
+function localByTmdb(){
+  const map = new Map(), put = (k, id, x) => { if (id && !map.has(k + '-' + id)) map.set(k + '-' + id, x); };
+  for (const it of catalog.films.concat(catalog.animeMovies)){ const t = tmdb[it.id]; if (t && t.type === 'movie') put('movie', t.tmdbId, {id: it.id, html: () => movieCard(it, filmIcon(it))}); }
+  for (const sh of catalog.shows){ const t = tmdb[sh.id]; if (t && t.type !== 'movie') put('tv', t.tmdbId, {id: sh.id, html: () => showCard(sh)}); }
+  for (const c of custom.filter(c => !c.wish).concat(wishes())){
+    const t = tmdb[c.id], tv = c.kind === 'tv' || (t && t.type === 'tv') || c.cat === 'series' || c.cat === 'animeShows';
+    put(tv ? 'tv' : 'movie', c.tmdbId || (t && t.tmdbId), {id: c.id, html: () => movieCard(c, tv ? ICONS.series : filmIcon(c))});
+  }
+  return map;
+}
+// les titres trouvés en ligne qui ne sont pas déjà affichés au-dessus ; l'onglet d'où tu cherches passe en premier
+function webResultsHTML(shown){
+  if (SL.norm(searchTerm).length < 2) return {n: 0, html: ''};
+  const res = webSearches.get(searchTerm), say = t => ({n: 0, html: `<div class="hint">${t}</div>`});
+  if (!tmdbKey()) return say('Ajoute ta clé TMDB (« Affiches & infos ») pour chercher aussi parmi les titres que tu n\'as pas.');
+  if (!res || res.error){
+    if (navigator.onLine === false) return say('Hors ligne : je ne cherche que dans ta médiathèque.');
+    if (res) return say('Les titres que tu n\'as pas n\'ont pas pu être cherchés (connexion internet ?).');
+  }
+  if (!res || !res.list) return {n: 0, wait: true, html: '<div class="hint">Je cherche aussi parmi les titres que tu n\'as pas…</div>'};
+  const local = localByTmdb();
+  const part = (k, label) => {
+    const cards = [];
+    for (const r of res.list){
+      if (r.k !== k) continue;
+      const l = local.get(k + '-' + r.id);
+      if (l){ if (!shown.has(l.id)) cards.push(l.html()); continue; }
+      const seen = k === 'movie' && state['tm-' + r.id] && state['tm-' + r.id].vu;
+      cards.push(discCard(r, {status: seen ? '👁 Vu' : '', upcoming: !!(r.d && r.d > TODAY), noHide: true}));
+    }
+    return {n: cards.length, html: cards.length ? `<div class="group"><h2>${label} <span class="count">${cards.length}</span></h2><div class="grid">${cards.join('')}</div></div>` : ''};
+  };
+  const parts = [part('movie', 'Autres films'), part('tv', 'Autres séries et animes')];
+  if (currentTab === 'series' || currentTab === 'animes') parts.reverse();
+  return {n: parts[0].n + parts[1].n, html: parts[0].html + parts[1].html};
+}
 function renderSearch(){
   ghostIndex = new Map();
   const films = catalog.films.concat(catalog.animeMovies, custom.filter(c => !c.wish && (c.cat === 'films' || c.cat === 'animeMovies')))
@@ -3837,8 +3895,9 @@ function renderSearch(){
     }
   }
   const total = films.length + shows.length + customShows.length + wish.length + eps.length;
-  let html = `<div class="hint" style="margin-bottom:16px;">Résultats pour « ${esc(searchTerm)} » dans toute la médiathèque (films, séries, animes, univers, épisodes). Efface la recherche pour revenir à l'onglet.</div>`;
-  if (!total) return html + '<div class="empty">Rien trouvé.</div>';
+  const web = webResultsHTML(new Set(films.concat(shows, customShows, wish).map(x => x.id)));
+  let html = `<div class="hint" style="margin-bottom:16px;">Résultats pour « ${esc(searchTerm)} » : ta médiathèque d'abord, puis tous les autres titres, même ceux que tu n'as pas. Efface la recherche pour revenir à l'onglet.</div>`;
+  if (!total && !web.n) return html + (web.wait ? '' : '<div class="empty">Rien trouvé.</div>') + web.html;
   if (films.length) html += `<div class="group"><h2>Films <span class="count">${films.length}</span></h2><div class="grid">${films.map(f => movieCard(f, filmIcon(f))).join('')}</div></div>`;
   if (shows.length || customShows.length) html += `<div class="group"><h2>Séries et animes <span class="count">${shows.length + customShows.length}</span></h2><div class="grid">${shows.map(showCard).join('')}${customShows.map(c => movieCard(c, ICONS.series)).join('')}</div></div>`;
   if (eps.length) html += `<div class="group"><h2>Épisodes <span class="count">${eps.length >= 40 ? '40+' : eps.length}</span></h2>
@@ -3849,7 +3908,7 @@ function renderSearch(){
       <span class="next-title">${esc(x.it.title)}${isSeen(x.it.id) ? ' <span class="tag">✓ vu</span>' : ''}</span>
       <button class="btn secondary small" data-act="open-show" data-id="${esc(x.sh.id)}">Fiche</button></div>`).join('')}</div>`;
   if (wish.length) html += `<div class="group"><h2>Dans mes envies <span class="count">${wish.length}</span></h2><div class="grid">${wish.map(w => movieCard(w, w.kind === 'tv' ? ICONS.series : ICONS.films)).join('')}</div></div>`;
-  return html;
+  return html + web.html;
 }
 
 // ---------- À regarder ensuite ----------
@@ -5256,7 +5315,7 @@ function discCard(r, opts){
   const acts = opts.status ? `<div class="disc-status">${esc(opts.status)}</div>` : opts.noActs ? '' : `<div class="toggles">
       ${opts.upcoming ? '' : '<div class="toggle" data-dact="seen" title="Je l\'ai déjà vu">👁 Déjà vu</div>'}
       <div class="toggle" data-dact="wish" title="Ajouter à ma liste d'envies">❤ Envie</div>
-      <div class="toggle" data-dact="hide" title="Pas pour moi : ne plus le proposer">✗</div></div>`;
+      ${opts.noHide ? '' : '<div class="toggle" data-dact="hide" title="Pas pour moi : ne plus le proposer">✗</div>'}</div>`;
   return `<div class="card disc-card" data-dk="${esc(key)}"${opts.show ? ` data-dshow="${esc(opts.show)}"` : ''}>
     <div class="cover" style="--h:${h}" data-dopen="1" title="Voir le résumé">
       <span class="mono">${esc(monogram(r.t))}</span><span class="mono-name">${esc(r.t)}</span>
@@ -5572,7 +5631,7 @@ async function runDiscSearch(q){
   render();
 }
 function onDiscoverClick(e){
-  if (currentTab !== 'decouvrir') return false;
+  if (currentTab !== 'decouvrir' && !searchTerm) return false;   // les cartes « pas encore chez toi » de la recherche marchent pareil
   const t = e.target;
   const card = t.closest('.disc-card');
   if (card){
@@ -5783,6 +5842,7 @@ document.getElementById('search').addEventListener('input', e => {
     if (!was) tabScroll[currentTab] = window.scrollY;
     searchTerm = e.target.value.trim();
     document.body.classList.toggle('searching', !!searchTerm);
+    webSearchSoon();
     render();
     window.scrollTo(0, searchTerm ? 0 : tabScroll[currentTab] || 0);
   }, 180);
