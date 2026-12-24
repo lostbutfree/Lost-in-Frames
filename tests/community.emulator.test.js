@@ -54,6 +54,24 @@ const denied = e => e.code === 'PERMISSION_DENIED';
   await assert.rejects(S.setDoc(a, 'ratings/movie-11/quotes/' + a.uid, {t: 'Coucou', n: 'T', at: 1, email: 'a@b.c'}), denied);
   await assert.rejects(S.setHeart(x, 'movie-11', a.uid), denied);
   await assert.rejects(S.pushVotes(a, [{key: 'pirate-1', n: 5}]), denied);   // pas une œuvre
+  // signalements : la réplique disparaît pour qui la signale, puis pour tous à partir de 3 comptes
+  await S.setQuote(a, 'movie-20', 'Réplique à signaler', 'Film');
+  const c = await user('comm-c@example.test', true), d = await user('comm-d@example.test', true), z = await user('comm-z@example.test', true);
+  const vues = async s => (await S.getQuotes(s, 'movie-20')).quotes.length;
+  const at = (await S.getQuotes(b, 'movie-20')).quotes[0].at;
+  await S.reportQuote(b, 'movie-20', a.uid, at);
+  assert.strictEqual(await vues(b), 0); assert.strictEqual(await vues(z), 1);
+  assert.ok(!(await S.allQuotes(b)).some(y => y.key === 'movie-20')); assert.ok((await S.allQuotes(z)).some(y => y.key === 'movie-20'));
+  await S.reportQuote(b, 'movie-20', a.uid, at); assert.strictEqual(await vues(z), 1);   // deux fois le même compte = un seul
+  await S.reportQuote(c, 'movie-20', a.uid, at); await S.reportQuote(d, 'movie-20', a.uid, at);
+  assert.strictEqual(await vues(z), 0); assert.strictEqual(await vues(a), 1);   // l'auteur garde la main sur la sienne
+  await S.setQuote(a, 'movie-20', 'Réplique corrigée', 'Film'); assert.strictEqual(await vues(z), 1);
+  await assert.rejects(S.reportQuote(a, 'movie-20', a.uid, at), denied);        // la sienne
+  await assert.rejects(S.reportQuote(b, 'movie-20', c.uid, at), denied);        // réplique qui n'existe pas
+  await assert.rejects(S.reportQuote(x, 'movie-20', a.uid, at), denied);        // adresse non vérifiée
+  await assert.rejects(S.setDoc(b, 'ratings/movie-20/reports/' + c.uid + '-' + a.uid, {q: a.uid, a: at}), denied);   // au nom d'un autre
+  await S.deletePublic(b); assert.strictEqual((await S.scanGroup(z, 'reports')).filter(r => r.uid.startsWith(b.uid)).length, 0);
+  await S.pushVotes(b, [{key: 'movie-11', n: 4}]); await S.pushFollows(b, [{key: 'tv-2', on: true}]);
   // suppression du compte : tout ce qui est public part aussi
   await S.setHeart(a, 'movie-11', a.uid);
   await S.deletePublic(a);
