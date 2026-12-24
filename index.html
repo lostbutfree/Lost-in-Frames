@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0mFKvaxq/hcJenmKCjwIN3A3br+ZfU7YFl9gBC0mvmw=' 'sha256-Tp2Yi1kFTVdIshH3Lc9mNSvdMaSRR0PJCVj110CCkBU=' 'sha256-VSGd7e1slQ4owJPDFf1UfhXZKNOm6li6wg95Kv2oySY=' 'sha256-cRfqFC+5dpch5TfiDDC/0+fJU6xSZg4UIRLDbqVpRgE=' 'sha256-gxVAiKgewQ2tyM47LbrX3MWoaXH+SVObA23XrJWFZDM=' 'sha256-rJ3w0qOZsj7peodMEXUe9SQpUbaXBUatjb8ZVFHwgs8=' 'sha256-wXIEqbOuh3xnAcABRTYPQ7CS73DJHfkxmUh9lE9C/is=' 'sha256-xMZs6/BpElwCRl7jtMJsuLVngXtzwuHjLiZTmi+cbxM=' 'sha256-xwNW7uz634q1alju16oN/3CT/GRK5QQ3xdVNgFX3LhQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.tmdb.org; font-src 'self'; connect-src 'self' https://api.themoviedb.org https://image.tmdb.org https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0mFKvaxq/hcJenmKCjwIN3A3br+ZfU7YFl9gBC0mvmw=' 'sha256-Tp2Yi1kFTVdIshH3Lc9mNSvdMaSRR0PJCVj110CCkBU=' 'sha256-bvz1w3rKP9k1alaga0UV0+5pFQJBzGa08hhTrwJSO5o=' 'sha256-cRfqFC+5dpch5TfiDDC/0+fJU6xSZg4UIRLDbqVpRgE=' 'sha256-gxVAiKgewQ2tyM47LbrX3MWoaXH+SVObA23XrJWFZDM=' 'sha256-rJ3w0qOZsj7peodMEXUe9SQpUbaXBUatjb8ZVFHwgs8=' 'sha256-tWJ0p+Ut70eWXoSvcw4opukcpibi4jpM0wNUz7NLDvw=' 'sha256-wXIEqbOuh3xnAcABRTYPQ7CS73DJHfkxmUh9lE9C/is=' 'sha256-xwNW7uz634q1alju16oN/3CT/GRK5QQ3xdVNgFX3LhQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.tmdb.org; font-src 'self'; connect-src 'self' https://api.themoviedb.org https://image.tmdb.org https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lost in Frames · tes films, séries et animes</title>
 <meta name="description" content="Appli gratuite pour suivre tes films, séries et animes : ce que tu as vu, l'épisode où tu en es, les prochaines sorties. Tout reste sur ton appareil, sans pub.">
@@ -213,6 +213,7 @@
   .quotes{margin-top:6px;font-size:14px;} .q-list{display:flex;flex-direction:column;gap:4px;margin-bottom:4px;}
   .q-item{display:flex;gap:8px;align-items:baseline;} .q-text{font-style:italic;flex:1;} .q-mine .q-text{color:var(--gold);}
   .q-heart{background:none;border:0;color:var(--muted,#999);cursor:pointer;font-size:13px;padding:0 4px;white-space:nowrap;} .q-heart.on{color:#e0567a;}
+  .q-flag{background:none;border:0;color:var(--muted,#999);cursor:pointer;font-size:13px;padding:6px 4px 6px 8px;white-space:nowrap;opacity:.75;} .q-flag[data-sure]{color:#e0567a;opacity:1;}
   .q-link{background:none;border:0;color:var(--muted,#999);cursor:pointer;font-size:13px;padding:2px 0;text-decoration:underline;text-underline-offset:3px;margin-right:12px;}
   .q-form{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px;} .q-input{flex:1;min-width:200px;}
   .quote-day{text-align:center;padding:10px 12px;} .qd-text{font-style:italic;font-size:17px;margin-bottom:4px;}
@@ -1696,10 +1697,11 @@ async function getQuotes(s, key){
     }while(page);
     return out;
   };
-  const [quotes, hearts] = await Promise.all([list('quotes'), list('hearts')]);
+  const [quotes, hearts, reports] = await Promise.all([list('quotes'), list('hearts'), list('reports').catch(() => [])]);
+  const hide = hiddenQuotes(s, reports.map(r => ({key, uid: r.uid, data: r.data})));
   const h = {}; let mine = null;
   for (const x of hearts){ h[x.data.q] = (h[x.data.q] || 0) + 1; if (x.uid === s.uid) mine = x.data.q; }
-  return {quotes: quotes.map(q => ({uid: q.uid, t: q.data.t, at: q.data.at || 0, hearts: h[q.uid] || 0, mine: q.uid === s.uid}))
+  return {quotes: quotes.filter(q => !hide(key, q.uid, q.data.at || 0)).map(q => ({uid: q.uid, t: q.data.t, at: q.data.at || 0, hearts: h[q.uid] || 0, mine: q.uid === s.uid}))
     .sort((a, b) => b.hearts - a.hearts || b.at - a.at), myHeart: mine};
 }
 async function setQuote(s, key, text, title){
@@ -1712,16 +1714,34 @@ async function setHeart(s, key, quoteUid){
   if (!quoteUid) return deleteDoc(s, path);
   return setDoc(s, path, {q: quoteUid});
 }
-// toutes les répliques (pour « la réplique du jour » sur l'accueil)
-async function allQuotes(s){
-  return (await scanGroup(s, 'quotes', 3000)).map(d => ({key: d.key, uid: d.uid, t: d.data.t, n: d.data.n, at: d.data.at || 0}));
+// ----- signalements : ratings/<key>/reports/<uid>-<uid de l'auteur> = {q: <uid de l'auteur>, a: date de la réplique} -----
+// Une réplique signalée disparaît tout de suite pour la personne qui la signale, et pour tout le monde à partir de
+// REPORT_MAX comptes. Si l'auteur la modifie (nouvelle date), les anciens signalements ne comptent plus.
+const REPORT_MAX = 3;
+function hiddenQuotes(s, reports){
+  const n = {}, mine = {};
+  for (const r of reports){
+    const id = r.key + '|' + r.data.q + '|' + r.data.a;
+    n[id] = (n[id] || 0) + 1;
+    if (r.uid.startsWith(s.uid + '-')) mine[id] = true;
+  }
+  return (key, uid, at) => { const id = key + '|' + uid + '|' + at; return !!mine[id] || (n[id] >= REPORT_MAX && uid !== s.uid); };
 }
-// à la suppression du compte : retirer aussi ses notes, suivis, vus, répliques et cœurs
+const reportQuote = (s, key, quoteUid, at) => setDoc(s, 'ratings/' + key + '/reports/' + s.uid + '-' + quoteUid, {q: quoteUid, a: at});
+// toutes les répliques visibles (pour « la réplique du jour » sur l'accueil)
+async function allQuotes(s){
+  const [quotes, reports] = await Promise.all([scanGroup(s, 'quotes', 3000), scanGroup(s, 'reports', 3000).catch(() => [])]);
+  const hide = hiddenQuotes(s, reports);
+  return quotes.map(d => ({key: d.key, uid: d.uid, t: d.data.t, n: d.data.n, at: d.data.at || 0})).filter(q => !hide(q.key, q.uid, q.at));
+}
+// à la suppression du compte : retirer aussi ses notes, suivis, vus, répliques, cœurs et signalements
 async function deletePublic(s){
   for (const coll of ['votes', 'follows', 'seen', 'quotes', 'hearts']){
     const mine = (await scanGroup(s, coll, 20000)).filter(d => d.uid === s.uid);
     for (const d of mine) await deleteDoc(s, 'ratings/' + d.key + '/' + coll + '/' + s.uid);
   }
+  const reports = await scanGroup(s, 'reports', 20000).catch(e => { if (e.code !== 'PERMISSION_DENIED') throw e; return []; });
+  for (const d of reports) if (d.uid.startsWith(s.uid + '-')) await deleteDoc(s, 'ratings/' + d.key + '/reports/' + d.uid);
 }
 
 // ----- prises de pêche partagées (Météo-pêche, compte Lost but Free) : prises/<uid>-<id> -----
@@ -1759,7 +1779,7 @@ async function deleteMine(s, coll){
 const API = {name: 'firebase', CONFIG, SyncError, signUp, signIn, refresh, fresh, sendVerifyEmail, applyVerifyCode,
   sendPasswordReset, confirmPasswordReset, changePassword, getDoc, setDoc, setCounted, deleteDoc, listDocs, deleteAccount, getKeyring, createKeyring, updateKeyring,
   getManifest, getPacks, commitPacks, pushVotes, pushFollows, getRating,
-  pushSeen, scanGroup, communityTop, getQuotes, setQuote, setHeart, allQuotes, deletePublic,
+  pushSeen, scanGroup, communityTop, getQuotes, setQuote, setHeart, reportQuote, allQuotes, deletePublic,
   listPrises, setPrise, deletePrise, deletePrises, listMembresLivre, setMembreLivre, deleteMine};
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 root.LIFSync = API;
@@ -2689,7 +2709,7 @@ async function fillQuotes(el, force){
   const shown = q.quotes.slice(0, el.dataset.all === '1' ? 50 : 3);
   el.innerHTML = (shown.length ? `<div class="q-list">${shown.map(x => `<div class="q-item${x.mine ? ' q-mine' : ''}">
       <span class="q-text">« ${esc(x.t)} »</span>
-      <button class="q-heart${q.myHeart === x.uid ? ' on' : ''}" data-qact="heart" data-q="${esc(x.uid)}" title="${q.myHeart === x.uid ? 'Ta réplique préférée (clique pour retirer)' : 'Ma préférée'}">♥${x.hearts ? ' ' + x.hearts : ''}</button></div>`).join('')}</div>` : '')
+      <button class="q-heart${q.myHeart === x.uid ? ' on' : ''}" data-qact="heart" data-q="${esc(x.uid)}" title="${q.myHeart === x.uid ? 'Ta réplique préférée (clique pour retirer)' : 'Ma préférée'}">♥${x.hearts ? ' ' + x.hearts : ''}</button>${x.mine ? '' : `<button class="q-flag" data-qact="flag" data-q="${esc(x.uid)}" title="Signaler cette réplique" aria-label="Signaler cette réplique">⚑</button>`}</div>`).join('')}</div>` : '')
     + (q.quotes.length > shown.length ? `<button class="q-link" data-qact="all">Voir les ${q.quotes.length} répliques</button>` : '')
     + (open ? `<div class="q-form"><input type="text" maxlength="200" class="q-input" placeholder="La réplique qui t'a marqué (200 caractères)" value="${esc(mine ? mine.t : '')}">
         <button class="btn small" data-qact="save">OK</button>${mine ? '<button class="btn secondary small" data-qact="del">Retirer</button>' : ''}</div>`
@@ -2706,6 +2726,14 @@ document.addEventListener('click', async e => {
   try{
     const s = await LIFAccount.freshSession();
     if (act === 'heart'){ const q = quoteMem.get(k); await LIFSync.setHeart(s, k, q && q.myHeart === b.dataset.q ? null : b.dataset.q); }
+    if (act === 'flag'){
+      // deux touches : la première demande, la seconde envoie
+      if (!b.dataset.sure){ b.dataset.sure = '1'; b.textContent = 'Signaler ?'; setTimeout(() => { if (b.isConnected){ delete b.dataset.sure; b.textContent = '⚑'; } }, 4000); return; }
+      const q = quoteMem.get(k), x = q && q.quotes.find(z => z.uid === b.dataset.q);
+      if (x) await LIFSync.reportQuote(s, k, x.uid, x.at);
+      quoteDay = null; KV.removeItem('lif_quote_day');   // elle ne revient pas non plus en réplique du jour
+      toast('Merci, c\u2019est signalé. Tu ne verras plus cette réplique.');
+    }
     if (act === 'save'){
       const t = el.querySelector('.q-input').value.replace(/\s+/g, ' ').trim().slice(0, 200);
       await LIFSync.setQuote(s, k, t.length >= 2 ? t : '', el.dataset.qtitle || '');
