@@ -863,6 +863,65 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
     .season-tabs{margin-left:-18px; margin-right:-18px; padding-left:14px; top:-20px;}
     .detail-acts.big .btn{flex:1 1 auto; justify-content:center; padding:13px 16px;}
   }
+  /* ================= Thèmes de jour (25/12/2026) =================
+     Les 5 clairs de Lost but Free (theme.js et themes.css du site font foi pour les couleurs).
+     Un thème = 7 couleurs, le reste en découle. data-moment="light|dark" est posé avec data-theme.
+     Ce qui est posé sur une image (dates, badges, boutons des affiches) reste sombre exprès. */
+  html[data-theme=papier]{--bg:#cdbb98; --card:#f5eddc; --border:#c4ad86; --text:#24180e; --soft:#3f2d1d; --muted:#574430; --gold:#743704;}
+  html[data-theme=brume]{--bg:#cfd5da; --card:#f4f6f8; --border:#aeb8c1; --text:#1a2129; --soft:#33404c; --muted:#47545f; --gold:#7c4300;}
+  html[data-theme=prairie]{--bg:#c3cfb8; --card:#f3f6ec; --border:#a3b394; --text:#17210f; --soft:#2f3d25; --muted:#435237; --gold:#2a5a22;}
+  html[data-theme=lagon]{--bg:#bcd0da; --card:#eff6f9; --border:#98b3c1; --text:#0d202b; --soft:#25404e; --muted:#3a5361; --gold:#0b5a80;}
+  html[data-theme=aurore]{--bg:#dcc3bd; --card:#fbf1ee; --border:#c3a29b; --text:#2b1416; --soft:#4a2a2c; --muted:#624244; --gold:#8c263b;}
+  html[data-moment=light]{
+    color-scheme:light;
+    --bg2:color-mix(in srgb, var(--card) 72%, var(--bg)); --side:color-mix(in srgb, var(--card) 34%, var(--bg)); --card-hover:color-mix(in srgb, #fff 50%, var(--card)); --raise:color-mix(in srgb, var(--text) 9%, var(--card));
+    --faint:var(--muted); --border2:color-mix(in srgb, var(--border) 80%, var(--text)); --gold-dim:color-mix(in srgb, var(--gold) 55%, var(--border)); --gold-hover:color-mix(in srgb, #000 16%, var(--gold)); --on-gold:#fff;
+    --modal:var(--card); --hover:color-mix(in srgb, var(--text) 7%, transparent); --chip-on:color-mix(in srgb, var(--text) 14%, var(--card)); --top:color-mix(in srgb, var(--bg) 92%, transparent); --titles:'Fraunces', Georgia, serif;
+    --green:#14522f; --pink:#8f1c4d; --fil:color-mix(in srgb, var(--text) 18%, transparent); --verre:color-mix(in srgb, var(--card) 86%, transparent);
+    --gold-image:color-mix(in srgb, var(--gold) 30%, #fff);
+  }
+  html[data-moment=light] :is(.disc-card .date-badge, .note-badge){color:var(--gold-image);}
+  html[data-moment=light] :is(.ghost-badge, .mini-actions span:hover, .card .toggles.hov .toggle:hover){color:#fff; background:rgba(12,14,18,.92);}
+  html[data-moment=light] :is(.toggle.on-vu, .vu-dot, .vu-quick.on, .rond-btn.fait, .cover .seen-badge, .toggle.on-possede, .chip.active, .cover .todo-badge, .disc-card .taste, .new-badge, .mini-actions a.play-mini, .card .toggles.hov .toggle.on-vu, .card .toggles.hov .toggle.on-possede, .stab.on){color:#fff;}
+  html[data-moment=light] :is(.toolbar > .seg .chip.active, .disc-bar .chip.active){color:var(--bg);}
+  html[data-moment=light] .seg .chip.active{color:var(--text);} html[data-moment=light] .toolbar > .seg .chip.active{color:var(--bg);}
+  html[data-moment=light] .card .toggles.hov .toggle.on-possede{background:var(--gold);}
+  html[data-moment=light] .ep input:checked::after{color:#fff;}
+  html[data-moment=light] :is(.stack, .bar){background:color-mix(in srgb, var(--text) 14%, transparent);}
+  html[data-moment=light] :is(.stars span, .stars span:hover ~ span){color:color-mix(in srgb, var(--text) 32%, transparent);}
+  html[data-moment=light] :is(.stars span.on, .stars:hover span){color:var(--gold);} html[data-moment=light] .stars span:hover ~ span{color:color-mix(in srgb, var(--text) 32%, transparent);}
+  html[data-moment=light] :is(.warn, .card-sub .warn, .ep.missing .eptitle){color:#7d3d06;} html[data-moment=light] .tag.warn{border-color:#a8713c; color:#7d3d06;}
+  html[data-moment=light] .nodisk{color:#5b2f96;}
+  html[data-moment=light] :is(#lifSync.err, .more-sheet .ms-sync.err, .acc-err){color:#9a1f1f !important;}
+  html[data-moment=light] :is(.q-heart.on, .q-flag[data-sure]){color:#9c2458;}
+  html[data-moment=light] .card.not-owned{border-color:var(--border2);}
+  html[data-moment=light] .state-btn.is-vu{background:color-mix(in srgb, var(--green) 14%, transparent); color:var(--green);}
+  html[data-moment=light] .state-btn.is-wish{background:color-mix(in srgb, var(--pink) 12%, transparent); color:var(--pink);}
+  html[data-moment=light] .state-btn.is-own{background:color-mix(in srgb, var(--gold) 12%, transparent);}
+  html[data-moment=light] #search:focus{background:var(--card);}
+  html[data-moment=light] ::-webkit-scrollbar-thumb{background:var(--border2);}
+  html[data-moment=light] :is(.sizes button.on){background:var(--text); color:var(--bg);}
+  html[data-moment=light] .more-sheet button:active{background:var(--hover);}
+  html[data-moment=light] :is(.modal, .tri-panneau, #idRech, .more-sheet, .toast){box-shadow:0 20px 50px color-mix(in srgb, var(--text) 32%, transparent);}
+  html[data-moment=light] .cover{box-shadow:0 0 0 1px color-mix(in srgb, var(--text) 14%, transparent), 0 6px 16px -8px color-mix(in srgb, var(--text) 45%, transparent);}
+  html[data-moment=light] #sidebar{background:color-mix(in srgb, var(--card) 45%, transparent);}
+
+  /* ================= Même présentation que Lost but Free et la radio =================
+     Logo en haut à gauche, Mon espace puis Réglages en haut à droite, bas de page commun. */
+  #topbar .logo{display:none; flex:none; padding:0; border:0; background:none; cursor:pointer;} #topbar .logo img{display:block; width:38px; height:38px; border-radius:10px;}
+  .coin{display:flex; flex:none; gap:8px; margin-left:auto;} #statsBar{order:0; margin-left:auto;} body[data-page=stats] .coin{margin-left:0;}
+  .coin .rond-btn{border-radius:12px; background:var(--verre); font-family:var(--titles); font-weight:700; font-size:16px;}
+  .coin .rond-btn .ic{width:19px; height:19px;}
+  .coin .rond-btn.connecte{background:var(--gold); color:var(--on-gold); border-color:transparent;}
+  .coin .rond-btn.warn::after{content:''; position:absolute; top:-3px; right:-3px; width:11px; height:11px; border-radius:50%; background:#d6453d; border:2px solid var(--bg);}
+  .coin .i-jour, html[data-moment=light] .coin .i-nuit{display:none;} html[data-moment=light] .coin .i-jour{display:block;}
+  .theme-pick.moment{display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; border:1px solid var(--border2); border-radius:14px;}
+  .theme-pick.moment button{min-height:44px; justify-content:center; padding:0; font-size:15px; border:0; border-radius:10px; color:var(--text);} .theme-pick.moment button.on{background:var(--gold); color:var(--on-gold); font-weight:600;}
+  .theme-pick.tons{display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:4px;} .theme-pick.tons button{padding:7px 2px;} .theme-pick.tons .sw{width:100%; max-width:52px; height:34px; border-color:var(--border2);}
+  .tons-t{margin:16px 0 6px; font-size:13.5px; color:var(--muted);}
+  footer{text-align:center; line-height:1.9;} footer .liens{display:flex; flex-wrap:wrap; justify-content:center; gap:4px 22px; margin-bottom:8px;} footer .liens a{padding:8px 0; color:var(--text); font-size:14px; text-decoration:underline; text-decoration-color:var(--faint); text-underline-offset:4px;} footer .liens a:hover{color:var(--gold);}
+  footer .origine{margin:8px auto 0; max-width:46em; font-size:12px; line-height:1.5;} footer .origine a{color:inherit;}
+  @media (max-width:640px){ #topbar{gap:10px;} #topbar .logo{display:block;} .coin .moment-btn{display:none;} .coin{gap:8px;} .search-box{min-width:0;} #idRech{position:fixed; left:14px; right:14px; top:calc(var(--top-h) + 8px);} }
 </style>
 </head>
 <body>
@@ -873,7 +932,6 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
     <button class="side-btn primary" id="scanBtn" title="Relire le disque : nouveaux fichiers, renommés, déplacés"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg><span>Mettre à jour</span></button>
     <div id="scanStatus"></div>
     <button class="side-btn" id="tmdbBtn" title="Charger affiches, résumés et épisodes depuis TMDB (Maj+clic : changer de clé)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m3 17 5-5 4 4 3-3 6 6"/></svg><span>Affiches & infos</span></button>
-    <button class="side-btn" id="settingsBtn" title="Réglages, sauvegarde, partage"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Réglages</span></button>
     <div id="lifSync" hidden></div>
   </div>
   <div hidden>
@@ -885,8 +943,14 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
 <div id="fond" aria-hidden="true"></div>
 <div id="mainCol">
 <div id="topbar">
+  <button class="logo" id="logoBtn" title="Accueil" aria-label="Lost in Frames, accueil"><img src="icons/icon-192.png" alt=""></button>
   <div class="search-box"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="text" id="search" placeholder="Titre, acteur, style, année…" autocomplete="off"><button class="search-clear" id="searchClear" title="Effacer">✕</button><div id="idRech" hidden></div></div>
   <div class="stats" id="statsBar"></div>
+  <div class="coin">
+    <button class="rond-btn moment-btn" id="momentBtn" title="Jour ou nuit" aria-label="Jour ou nuit"><svg class="ic i-nuit" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg><svg class="ic i-jour" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg></button>
+    <button class="rond-btn" id="compteBtn" title="Mon espace" aria-label="Mon espace"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c1.2-3.6 4-5.4 7.2-5.4s6 1.8 7.2 5.4"/></svg></button>
+    <button class="rond-btn" id="settingsBtn" title="Réglages" aria-label="Réglages"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18.5 7H20M4 17h1.5M11 17h9"/><circle cx="15.8" cy="7" r="2.6"/><circle cx="8.2" cy="17" r="2.6"/></svg></button>
+  </div>
 </div>
 <main>
   <div class="wrap">
@@ -942,12 +1006,13 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
 (function(){
   try{
     const nom = k => '__LIF_ENV__' === 'test' ? k + '-test' : k;
+    const th = (localStorage.getItem(nom('lif_theme')) || '').split(' ');
+    if (th[1]){ document.documentElement.dataset.theme = th[0]; document.documentElement.dataset.moment = th[1]; }
     const nav = performance.getEntriesByType('navigation')[0];
     if (nav && nav.type === 'reload'){ const v = JSON.parse(localStorage.getItem(nom('lif_view')) || 'null'); if (v && v.tab && v.tab !== 'accueil') return; }
     const i = JSON.parse(localStorage.getItem(nom('lif_accueil')) || 'null');
     if (!i || !i.html) return;
     document.body.dataset.page = 'accueil';
-    if (i.theme) document.documentElement.dataset.theme = i.theme;
     if (i.size) document.body.dataset.size = i.size;
     document.getElementById('pageTitle').textContent = 'Accueil';
     document.querySelector('.toolbar').style.display = 'none';
@@ -960,12 +1025,9 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   </div>
 </main>
 <footer>
-  Tes coches, ajouts et affiches sont enregistrés sur cet appareil (et, avec un compte, synchronisés et chiffrés). Pense à « Exporter » (Réglages) de temps en temps pour avoir une sauvegarde.<br>
-  <span class="only-desk">« Mettre à jour » relit ton dossier : nouveaux films et épisodes ajoutés, fichiers renommés ou déplacés retrouvés grâce à leur taille exacte, sans perdre tes coches.<br></span>
-  Affiches et informations : <a href="https://www.themoviedb.org/" target="_blank" rel="noopener" style="color:var(--muted);">TMDB</a>.
-  Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.<br>
-  Lost in Frames est gratuit, fait par <a class="support" href="https://lostbutfree.github.io/" target="_blank" rel="noopener">Lost but Free</a>. Si l'app te plaît : <a class="support" href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">☕ offrir un café</a>.<br>
+  <nav class="liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="https://lostbutfree.github.io/suivre/" target="_blank" rel="noopener">Être prévenu</a><a href="https://lostbutfree.github.io/vie-privee/" target="_blank" rel="noopener">Vie privée</a></nav>
   Made with ♥ by Tito <span title="Version de l'app">(__LIF_VERSION__)</span>
+  <p class="origine">Affiches et informations : <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.</p>
 </footer>
 </div>
 
@@ -1093,13 +1155,30 @@ document.addEventListener('error', e => { const t = e.target; if (t && t.hasAttr
 window.__LIF_MAIN = function(){
 "use strict";
 // années connues des films sans année dans le nom de fichier : donnée privée, gardée sur l'appareil, jamais dans le dépôt
-const THEMES = [['lbf', 'Lost but Free', '#12100e', '#e58e26'], ['nuit', 'Nuit', '#0c0e12', '#e9b44c'], ['foret', 'Forêt', '#0d1210', '#d1a95b'], ['ocean', 'Océan', '#0b1118', '#5bb8e8'], ['cinema', 'Cinéma', '#120b0d', '#d4a24c']];
-function applyTheme(t){
-  const th = THEMES.find(x => x[0] === t) || THEMES[0];
-  document.documentElement.dataset.theme = th[0];
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = th[2];
+// les mêmes 10 thèmes que Lost but Free (theme.js du site) : 5 pour la nuit, 5 pour le jour
+const SOMBRES = [['lbf', 'Lost but Free', '#12100e', '#e58e26'], ['nuit', 'Nuit', '#0c0e12', '#e9b44c'], ['foret', 'Forêt', '#0d1210', '#d1a95b'], ['ocean', 'Océan', '#0b1118', '#5bb8e8'], ['cinema', 'Cinéma', '#120b0d', '#d4a24c']];
+const CLAIRS = [['papier', 'Papier', '#cdbb98', '#9a4c08'], ['brume', 'Brume', '#cfd5da', '#8a4b00'], ['prairie', 'Prairie', '#c3cfb8', '#2a5a22'], ['lagon', 'Lagon', '#bcd0da', '#0b5a80'], ['aurore', 'Aurore', '#dcc3bd', '#96293f']];
+const THEME_KEY = 'mediatheque_theme', TON_KEY = {dark: 'mediatheque_theme_nuit', light: 'mediatheque_theme_jour'};
+const moment = () => document.documentElement.dataset.moment;
+// le thème gardé pour le jour ou la nuit, même quand c'est l'autre qui est affiché
+function tonDe(m){
+  const liste = m === 'light' ? CLAIRS : SOMBRES, garde = moment() === m ? KV.getItem(THEME_KEY) : KV.getItem(TON_KEY[m]);
+  return (liste.find(x => x[0] === garde) || liste[0])[0];
 }
-applyTheme(KV.getItem('mediatheque_theme'));
+function applyTheme(t){
+  const clair = CLAIRS.find(x => x[0] === t), th = clair || SOMBRES.find(x => x[0] === t) || SOMBRES[0];
+  document.documentElement.dataset.theme = th[0];
+  document.documentElement.dataset.moment = clair ? 'light' : 'dark';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = th[2];
+  try{ localStorage.setItem(lifNom('lif_theme'), th[0] + ' ' + document.documentElement.dataset.moment); }catch(e){}   // relu avant le premier affichage
+}
+function choisirTheme(t){
+  KV.setItem(TON_KEY[moment()], document.documentElement.dataset.theme);
+  applyTheme(t);
+  KV.setItem(THEME_KEY, t); KV.setItem(TON_KEY[moment()], t);
+}
+function choisirMoment(m){ if (m !== moment()) choisirTheme(tonDe(m)); }
+applyTheme(KV.getItem(THEME_KEY));
 try{ globalThis.LIF_KNOWN_YEARS = JSON.parse(KV.getItem('lif_known_years') || 'null') || {}; }catch(e){ globalThis.LIF_KNOWN_YEARS = {}; }
 const SL = window.ScanLogic;
 const SEED = JSON.parse(document.getElementById('seed').textContent);
@@ -2732,7 +2811,7 @@ function saveInstant(html){
     const k = lifNom('lif_accueil');
     try{
       if (html.length > 800000) return localStorage.removeItem(k);
-      localStorage.setItem(k, JSON.stringify({html, tabs: document.getElementById('tabs').innerHTML, theme: document.documentElement.dataset.theme, size: document.body.dataset.size}));
+      localStorage.setItem(k, JSON.stringify({html, tabs: document.getElementById('tabs').innerHTML, size: document.body.dataset.size}));
     }catch(e){ try{ localStorage.removeItem(k); }catch(e2){} }
   }, 600);
 }
@@ -3041,6 +3120,10 @@ function openSettings(){
   ov.innerHTML = `<div class="modal" style="max-width:620px;">
     <button class="close" title="Fermer">✕</button>
     <h2>Réglages</h2>
+    <h3 class="set-h">🎨 Apparence</h3>
+    <div class="theme-pick moment" role="group" aria-label="Jour ou nuit"><button class="pick-moment" data-m="light">Jour</button><button class="pick-moment" data-m="dark">Nuit</button></div>
+    ${[['light', 'Couleurs du jour', CLAIRS], ['dark', 'Couleurs de la nuit', SOMBRES]].map(([m, titre, liste]) => `<div class="tons-t">${titre}</div>
+    <div class="theme-pick tons" role="group" aria-label="${titre}">${liste.map(([id, name, bg, ac]) => `<button class="pick-theme" data-m="${m}" data-theme-id="${id}"><span class="sw" style="background:linear-gradient(135deg, ${bg} 54%, ${ac} 55%);"></span>${esc(name)}</button>`).join('')}</div>`).join('')}
     ${window.LIFAccount ? `<h3 class="set-h">🔐 Compte Lost but Free</h3>
     <div style="font-size:13px;line-height:1.6;display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><span class="acc-line">…</span><button class="btn ghost small open-acc">Ouvrir</button></div>` : ''}
     ${CAN_PLAY ? `<h3 class="set-h">▶ Lecture dans VLC</h3>
@@ -3099,12 +3182,15 @@ function openSettings(){
     <div style="font-size:13px;line-height:1.6;">Garde toutes les affiches sur cet appareil, pour tout consulter sans réseau. Les résumés et les listes d'épisodes y sont déjà.
       <div class="travel-line count" style="margin-top:6px;">…</div>
       <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn small travel-go">…</button>${travelOn() ? '<button class="btn ghost small travel-off">Désactiver</button>' : ''}</div></div>
-    <h3 class="set-h">🎨 Apparence</h3>
-    <div class="theme-pick">${THEMES.map(([id, name, bg, ac]) => `<button class="pick-theme${(document.documentElement.dataset.theme || 'lbf') === id ? ' on' : ''}" data-theme="${id}"><span class="sw" style="background:linear-gradient(135deg, ${bg} 55%, ${ac} 55%);"></span>${esc(name)}</button>`).join('')}</div>
     <h3 class="set-h">🌐 TMDB</h3>
     <div style="font-size:13px;">${KV.getItem(KEYS.tmdbKey) ? 'Ta propre clé est enregistrée' : TMDB_COMMON ? 'Clé commune de l\u2019app : rien à faire' : 'Aucune clé'} — <button class="link chg-key">${TMDB_COMMON ? 'utiliser ma propre clé' : 'changer la clé'}</button></div>
   </div>`;
   document.body.appendChild(ov);
+  const paintThemes = () => {
+    ov.querySelectorAll('.pick-moment').forEach(b => { const on = b.dataset.m === moment(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    ov.querySelectorAll('.pick-theme').forEach(b => { const on = tonDe(b.dataset.m) === b.dataset.themeId; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  };
+  paintThemes();
   if (window.LIFAccount) window.LIFAccount.status().then(st => { const l = ov.querySelector('.acc-line'); if (l) l.innerHTML = accountLine(st); });
   const travelPaint = async () => {
     const st = await travelStatus(), l = ov.querySelector('.travel-line'), b = ov.querySelector('.travel-go');
@@ -3140,7 +3226,9 @@ function openSettings(){
     }
     if (e.target.closest('.travel-off')){ KV.removeItem(TRAVEL_KEY); toast('Mode voyage désactivé (les affiches déjà gardées restent)'); ov.remove(); openSettings(); return; }
     const th = e.target.closest('.pick-theme');
-    if (th){ KV.setItem('mediatheque_theme', th.dataset.theme); applyTheme(th.dataset.theme); ov.querySelectorAll('.pick-theme').forEach(b => b.classList.toggle('on', b === th)); return; }
+    if (th){ choisirTheme(th.dataset.themeId); paintThemes(); return; }
+    const mo = e.target.closest('.pick-moment');
+    if (mo){ choisirMoment(mo.dataset.m); paintThemes(); return; }
     if (e.target.closest('.save-rp')){
       const v = ov.querySelector('.rp').value.trim().replace(/[\\/]+$/, '');
       if (v){ KV.setItem(KEYS.rootPath, v); toast('Emplacement enregistré : ' + v); }
@@ -3774,7 +3862,8 @@ function openAccount(start){
         <div style="font-size:13px;line-height:1.6;">Connecté : <b>${esc(st.email)}</b>. Tes données sont chiffrées sur cet appareil avant de partir en ligne.
         <div class="count acc-sync" style="margin-top:4px;">${esc(syncText())}${syncInfo.state === 'error' ? ' : ' + esc(syncInfo.msg) : ''} · <button class="link a-syncnow">synchroniser maintenant</button></div>${syncInfo.code === 'OTHER_ACCOUNT' ? `<div class="hint" style="margin-top:8px;">Cet appareil était lié à un autre compte. Si tu as créé ce compte parce que l\u2019ancien est perdu (phrase et clé de secours oubliées), tu peux y mettre les données de cet appareil. <button class="btn small a-adopt" style="margin-top:6px;">Mettre les données de cet appareil dans ce compte</button></div>` : ''}${/TOKEN_EXPIRED|INVALID_REFRESH_TOKEN|USER_NOT_FOUND|USER_DISABLED|INVALID_ID_TOKEN/.test(syncInfo.code) ? '<div class="hint" style="margin-top:8px;">Ta session n\u2019est plus valable (phrase changée sur un autre appareil ?). Verrouille cet appareil puis reconnecte-toi.</div>' : ''}</div>
         <div class="count a-keep" style="margin-top:8px;"></div>
-        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn ghost small a-tochange">Changer de phrase secrète</button><button class="btn ghost small a-lock">Verrouiller cet appareil</button></div>`,
+        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn ghost small a-tochange">Changer de phrase secrète</button><button class="btn ghost small a-lock">Verrouiller cet appareil</button></div>
+        <div style="margin-top:12px;font-size:13px;"><a class="support" href="${LBF_URL}espace/" target="_blank" rel="noopener">Ouvrir Mon espace sur Lost but Free ↗</a></div>`,
       change: `<h2>Changer de phrase secrète</h2>
         ${field('a-p0', 'Phrase actuelle', 'password', '', 'autocomplete="current-password"')}
         ${field('a-p1', 'Nouvelle phrase', 'password', '', 'autocomplete="new-password"')}${phraseHelp}
@@ -3882,7 +3971,7 @@ function openAccount(start){
 // ---------- Synchro entre appareils (étape 5) ----------
 // Le moteur (LIFSyncEngine) compare, date, fusionne et envoie ; ici seulement : quoi synchroniser, quand, et l'indicateur.
 // Jamais synchronisés : caches TMDB, affiches, chemin du disque, dossier de données, clé, réglage VLC.
-const PREF_KEYS = ['mediatheque_sortmode', 'mediatheque_sortorder', 'mediatheque_cardsize', 'mediatheque_theme'];
+const PREF_KEYS = ['mediatheque_sortmode', 'mediatheque_sortorder', 'mediatheque_cardsize', THEME_KEY, TON_KEY.dark, TON_KEY.light];
 const SYNC_KEYS = new Set([KEYS.state, KEYS.custom, KEYS.overrides, KEYS.catalog, ADDED_KEY, 'lif_known_years'].concat(PREF_KEYS));
 let syncEng = null, syncUid = null, syncTimer = null, syncRunning = null, syncAgain = false, syncApplying = false;
 let syncInfo = {state: 'off', at: 0, msg: ''};
@@ -3988,8 +4077,20 @@ function syncText(){
   if (syncInfo.state === 'error') return 'Erreur de synchro';
   return 'Synchronisé' + (syncInfo.at ? ' · ' + ago(syncInfo.at) : '');
 }
+// « Mon espace » en haut à droite : l'initiale du compte quand il est ouvert ici, comme sur le site
+let compteVide = '';
+function paintCompte(){
+  const b = document.getElementById('compteBtn'), s = window.LIFAccount && LIFAccount.session();
+  if (!compteVide) compteVide = b.innerHTML;
+  const lettre = s && s.email ? s.email.charAt(0).toUpperCase() : '';
+  if (b.dataset.lettre !== lettre){ b.dataset.lettre = lettre; if (lettre) b.textContent = lettre; else b.innerHTML = compteVide; }
+  b.classList.toggle('connecte', !!lettre);
+  b.classList.toggle('warn', syncInfo.state === 'error');
+  b.title = lettre ? 'Mon espace · ' + s.email : 'Mon espace (compte facultatif)';
+}
 function paintSync(){
   document.querySelectorAll('.tab-more').forEach(t => t.classList.toggle('warn', syncInfo.state === 'error' || (syncInfo.state === 'offline' && !!syncEng && syncEng.pending() > 0)));
+  paintCompte();
   const el = document.getElementById('lifSync'); if (!el) return;
   if (syncInfo.state === 'off'){ el.hidden = true; return; }
   el.hidden = false; el.textContent = syncText();
@@ -4022,7 +4123,6 @@ function toggleMoreSheet(){
   m.innerHTML = MORE_TABS.map(id => `<button data-go-tab="${id}">${SVG[tab(id).ic]}${esc(tab(id).label)}</button>`).join('')
     + (CAN_PLAY ? `<button data-click="scanBtn">${SVG.refresh}Mettre à jour depuis le disque</button>` : '')
     + `<button data-click="tmdbBtn">${SVG.image}Affiches & infos</button>`
-    + `<button data-click="settingsBtn">${SVG.settings}Réglages</button>`
     + (syncInfo.state !== 'off' ? `<div class="ms-sync${syncInfo.state === 'error' ? ' err' : ''}" data-acc="1">${esc(syncText())}</div>` : '');
   document.body.appendChild(m);
   m.addEventListener('click', e => {
@@ -6777,6 +6877,10 @@ document.getElementById('saveNewBtn').onclick = () => {
   render();
 };
 document.getElementById('settingsBtn').onclick = () => openSettings();
+document.getElementById('compteBtn').onclick = () => { if (window.LIFAccount) openAccount(); else openSettings(); };
+document.getElementById('momentBtn').onclick = () => choisirMoment(moment() === 'light' ? 'dark' : 'light');
+if (matchMedia('(max-width:640px)').matches) document.getElementById('search').placeholder = 'Rechercher…';
+document.getElementById('logoBtn').onclick = () => { goTab('accueil'); window.scrollTo(0, 0); };
 let vlcWaiting = false;
 document.addEventListener('click', e => {
   const a = e.target.closest('a.play, a.play-mini, a.play-big');
