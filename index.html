@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-BAy+IbcCdCBb4FJRwpcXRCd1evR3/ZtKr5jOMiAX2Ow=' 'sha256-Tp2Yi1kFTVdIshH3Lc9mNSvdMaSRR0PJCVj110CCkBU=' 'sha256-cRfqFC+5dpch5TfiDDC/0+fJU6xSZg4UIRLDbqVpRgE=' 'sha256-gmkXWok4uwqRnfN28/ceFom0sASqAfpMaKIPaJfAzQM=' 'sha256-gxVAiKgewQ2tyM47LbrX3MWoaXH+SVObA23XrJWFZDM=' 'sha256-h2ZtjEhsPFz53ypIfKTuJ4haZHdhgLZNJPWsvzcFRQA=' 'sha256-tWJ0p+Ut70eWXoSvcw4opukcpibi4jpM0wNUz7NLDvw=' 'sha256-wXIEqbOuh3xnAcABRTYPQ7CS73DJHfkxmUh9lE9C/is=' 'sha256-xwNW7uz634q1alju16oN/3CT/GRK5QQ3xdVNgFX3LhQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.tmdb.org; font-src 'self'; connect-src 'self' https://api.themoviedb.org https://image.tmdb.org https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-FyX4BQjc/HfGMbsi+rXRoO+th0zQfDnfiEQlQpjVX9U=' 'sha256-Tp2Yi1kFTVdIshH3Lc9mNSvdMaSRR0PJCVj110CCkBU=' 'sha256-cRfqFC+5dpch5TfiDDC/0+fJU6xSZg4UIRLDbqVpRgE=' 'sha256-gmkXWok4uwqRnfN28/ceFom0sASqAfpMaKIPaJfAzQM=' 'sha256-gxVAiKgewQ2tyM47LbrX3MWoaXH+SVObA23XrJWFZDM=' 'sha256-h2ZtjEhsPFz53ypIfKTuJ4haZHdhgLZNJPWsvzcFRQA=' 'sha256-tWJ0p+Ut70eWXoSvcw4opukcpibi4jpM0wNUz7NLDvw=' 'sha256-wXIEqbOuh3xnAcABRTYPQ7CS73DJHfkxmUh9lE9C/is=' 'sha256-xwNW7uz634q1alju16oN/3CT/GRK5QQ3xdVNgFX3LhQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.tmdb.org; font-src 'self'; connect-src 'self' https://api.themoviedb.org https://image.tmdb.org https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lost in Frames · tes films, séries et animes</title>
 <meta name="description" content="Appli gratuite pour suivre tes films, séries et animes : ce que tu as vu, l'épisode où tu en es, les prochaines sorties. Tout reste sur ton appareil, sans pub.">
@@ -554,6 +554,7 @@
   }
 
   /* ================= Thèmes (Lost but Free par défaut + 4 au choix) ================= */
+  @font-face{font-family:'IBM Plex Mono'; font-style:normal; font-weight:400; font-display:swap; src:url(polices/ibm-plex-mono-latin.woff2) format('woff2');}
   @font-face{font-family:'Fraunces'; font-style:normal; font-weight:400 700; font-display:swap; src:url(polices/fraunces-latin.woff2) format('woff2');}
   :root, html[data-theme=lbf]{
     --bg:#12100e; --bg2:#1a1511; --side:#15110e; --card:#1b1612; --card-hover:#231d17; --raise:#2a221b;
@@ -930,12 +931,16 @@
   .theme-pick.moment button{min-height:44px; justify-content:center; padding:0; font-size:15px; border:0; border-radius:10px; color:var(--text);} .theme-pick.moment button.on{background:var(--gold); color:var(--on-gold); font-weight:600;}
   .theme-pick.tons{display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:4px;} .theme-pick.tons button{padding:7px 2px;} .theme-pick.tons .sw{width:100%; max-width:52px; height:34px; border-color:var(--border2);}
   .tons-t{margin:16px 0 6px; font-size:13.5px; color:var(--muted);}
-  footer{text-align:center; line-height:1.9;} footer .liens{display:flex; flex-wrap:wrap; justify-content:center; gap:4px 22px; margin-bottom:8px;} footer .liens a{padding:8px 0; color:var(--text); font-size:14px; text-decoration:underline; text-decoration-color:var(--faint); text-underline-offset:4px;} footer .liens a:hover{color:var(--gold);}
+  /* bas de page : exactement celui de Lost but Free (style.css et themes.css du site), à changer aux deux endroits */
+  footer{text-align:center; font:400 clamp(11.5px, .4vw + 10px, 12.5px)/1.6 'IBM Plex Mono', 'Courier New', monospace; letter-spacing:.08em; color:var(--muted);}
+  footer a{color:inherit; text-decoration:underline; text-decoration-color:color-mix(in srgb, var(--gold) 45%, transparent); text-decoration-thickness:1px; text-underline-offset:3px;} footer a:hover{color:var(--gold);}
+  footer .liens{display:flex; flex-wrap:wrap; justify-content:center; gap:0 clamp(10px, 3vw, 18px);} footer .liens a{display:inline-flex; align-items:center; min-height:36px; white-space:nowrap;}
+  footer .liens a + a::before{content:""; width:5px; height:5px; margin-right:clamp(10px, 3vw, 18px); border-radius:50%; background:var(--gold); opacity:.75;}
+  footer .espaces{display:flex; flex-wrap:wrap; justify-content:center; gap:0 clamp(9px, 3vw, 20px); margin:0 0 2px; font:400 clamp(11px, 3vw, 13px)/1.3 'Fraunces', Georgia, serif; letter-spacing:0;}
+  .espaces a{display:inline-flex; align-items:center; gap:5px; min-height:36px; color:inherit; text-decoration:none; white-space:nowrap;} .espaces img{flex:none; border-radius:50%; box-shadow:0 0 0 1px color-mix(in srgb, currentColor 38%, transparent); transition:transform .2s;} .espaces a:hover{color:var(--gold);} .espaces a:hover img{transform:scale(1.12);}
+  @media (hover:hover) and (pointer:fine){ footer .liens a, .espaces a{min-height:28px;} }
+  footer .origine{margin:4px auto 0; max-width:62em; font-size:11px; line-height:1.5; letter-spacing:0; text-wrap:balance;}
   .lbf-logo{width:22px; height:22px; flex:none; border-radius:50%;}
-  /* les trois espaces : même ligne que dans le bas de page de Lost but Free (themes.css du site) */
-  footer .espaces{display:flex; flex-wrap:wrap; justify-content:center; gap:0 clamp(9px, 3vw, 20px); margin:2px 0 6px; font:400 clamp(11px, 3vw, 13px)/1.3 'Fraunces', Georgia, serif;}
-  .espaces a{display:inline-flex; align-items:center; gap:5px; min-height:44px; color:inherit; text-decoration:none; white-space:nowrap;} .espaces img{flex:none; border-radius:50%; box-shadow:0 0 0 1px color-mix(in srgb, currentColor 38%, transparent); transition:transform .2s;} .espaces a:hover{color:var(--gold);} .espaces a:hover img{transform:scale(1.12);}
-  footer .origine{margin:8px auto 0; max-width:46em; font-size:12px; line-height:1.5;} footer .origine a{color:inherit;}
   /* Réglages et Mon espace : le même panneau que sur Lost but Free (themes.css du site), mêmes tailles, mêmes lignes */
   .overlay.rg-ov{align-items:center; padding:12px !important;}
   .overlay.rg-ov > .modal.rg{width:min(440px, 100%) !important; max-width:none !important; height:auto; max-height:min(86vh, 760px); padding:18px 20px 22px; border:1px solid var(--border); border-radius:14px; background:var(--card); font:16px/1.45 'Fraunces', Georgia, serif;}
@@ -1058,7 +1063,7 @@
 <footer>
   <nav class="liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="https://lostbutfree.github.io/suivre/" target="_blank" rel="noopener">Être prévenu</a><a href="https://lostbutfree.github.io/vie-privee/" target="_blank" rel="noopener">Vie privée</a></nav>
   <nav class="espaces" aria-label="Les trois espaces"><a data-hub="" href="https://lostbutfree.github.io/"><img src="icons/pied-lost-but-free.webp" alt="" width="18" height="18">Lost but Free</a><a href="./" aria-current="page"><img src="icons/pied-lost-in-frames.webp" alt="" width="18" height="18">Lost in Frames</a><a data-hub="radio/" href="https://lostbutfree.github.io/radio/"><img src="icons/pied-lost-in-waves.webp" alt="" width="18" height="18">Lost in Waves</a></nav>
-  Made with ♥ by Tito <span title="Version de l'app">(v2.2.7)</span>
+  Made with ♥ by Tito <span title="Version de l'app">(v2.2.7.1)</span>
   <p class="origine">Affiches et informations : <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.</p>
 </footer>
 </div>
@@ -1594,7 +1599,7 @@ root.ScanLogic = EXPORTS;
    Le test a sa propre base Firebase et son propre stockage dans le navigateur : rien ne s'y mélange avec la prod. */
 const LIF_ENV = 'prod';
 const LIF_FIREBASE = null;
-const LIF_VERSION = 'v2.2.7';   // numéro affiché en pied de page, à changer dans build.py
+const LIF_VERSION = 'v2.2.7.1';   // numéro affiché en pied de page, à changer dans build.py
 const lifNom = n => LIF_ENV === 'test' ? n + '-test' : n;
 // affiche introuvable : on la retire (remplace un « onerror » en ligne, interdit par la protection CSP)
 document.addEventListener('error', e => { const t = e.target; if (t && t.hasAttribute && t.hasAttribute('data-retirer-si-erreur')) t.remove(); }, true);
