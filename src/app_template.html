@@ -660,7 +660,7 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   .side-bottom{border-top-color:var(--fil);} .nav-sep{background:var(--fil);}
   #tabs .tab{border-radius:12px; padding:10px 12px;}
   .side-btn{border-radius:12px; text-decoration:none;}
-  .more-sheet button[data-vers-hub]{color:var(--gold); border-bottom:1px solid var(--fil); border-radius:10px 10px 0 0;}
+  .more-sheet button[data-vers-hub]{border-bottom:1px solid var(--fil); border-radius:10px 10px 0 0;}
   .side-btn.primary, .side-btn.primary:hover{background:color-mix(in srgb, var(--gold) 15%, transparent); color:var(--gold);}
   .side-btn.primary:hover{background:color-mix(in srgb, var(--gold) 24%, transparent);}
   #pageTitle{font-size:32px; font-weight:600;}
@@ -921,8 +921,25 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   .theme-pick.tons{display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:4px;} .theme-pick.tons button{padding:7px 2px;} .theme-pick.tons .sw{width:100%; max-width:52px; height:34px; border-color:var(--border2);}
   .tons-t{margin:16px 0 6px; font-size:13.5px; color:var(--muted);}
   footer{text-align:center; line-height:1.9;} footer .liens{display:flex; flex-wrap:wrap; justify-content:center; gap:4px 22px; margin-bottom:8px;} footer .liens a{padding:8px 0; color:var(--text); font-size:14px; text-decoration:underline; text-decoration-color:var(--faint); text-underline-offset:4px;} footer .liens a:hover{color:var(--gold);}
-  footer .liens a[data-hub]{flex-basis:100%; color:var(--gold);}
+  .lbf-logo{width:22px; height:22px; flex:none; border-radius:50%;}
+  .vers-lbf{display:inline-flex; align-items:center; gap:12px; margin:0 0 18px; padding:8px 22px 8px 8px; border:1px solid var(--fil); border-radius:999px; background:var(--verre); color:var(--text); font:600 15.5px/1.2 'Fraunces', Georgia, serif; text-decoration:none; transition:border-color .2s;} .vers-lbf:hover{border-color:var(--gold);}
+  .vers-lbf .lbf-logo{width:38px; height:38px;}
   footer .origine{margin:8px auto 0; max-width:46em; font-size:12px; line-height:1.5;} footer .origine a{color:inherit;}
+  /* Réglages et Mon espace : le même panneau que sur Lost but Free (themes.css du site), mêmes tailles, mêmes lignes */
+  .overlay.rg-ov{align-items:center; padding:12px !important;}
+  .overlay.rg-ov > .modal.rg{width:min(440px, 100%) !important; max-width:none !important; height:auto; max-height:min(86vh, 760px); padding:18px 20px 22px; border:1px solid var(--border); border-radius:14px; background:var(--card); font:16px/1.45 'Fraunces', Georgia, serif;}
+  .rg h2{margin:0 0 12px; padding-right:44px; font:600 22px/1.2 'Fraunces', Georgia, serif;} .rg button, .rg input{font-family:inherit;}
+  .overlay.rg-ov .rg .close{position:absolute; top:8px; right:10px; width:44px; height:44px; background:none; color:inherit; font-size:18px; backdrop-filter:none;}
+  .rg-t{margin:22px 0 2px; color:var(--gold); font-size:15px; font-weight:600;}
+  details.rg-l{display:block; padding:0;} .rg-l, .rg-l > summary{display:flex; align-items:center; justify-content:space-between; gap:14px; width:100%; min-height:56px; padding:9px 0; border:0; border-bottom:1px solid var(--border); background:none; color:var(--text); font:16px/1.3 'Fraunces', Georgia, serif; text-align:left; text-decoration:none; cursor:pointer; list-style:none;}
+  div.rg-l{cursor:default;} details.rg-l > summary{border:0;} .rg-l summary::-webkit-details-marker{display:none;} .rg > .rg-l:last-child{border-bottom:0;}
+  .rg-l span{min-width:0; overflow-wrap:anywhere;} .rg-l small{display:block; margin-top:2px; color:var(--muted); font-size:13px;}
+  .rg-va::after, .rg-l > summary::after{content:''; flex:none; width:8px; height:8px; margin-right:5px; border:solid var(--gold); border-width:0 1.5px 1.5px 0; transform:rotate(-45deg);} .rg-l > summary::after{transform:rotate(45deg);} .rg-l[open] > summary::after{transform:rotate(-135deg);}
+  .rg-l > i{flex:none; position:relative; width:42px; height:24px; border-radius:12px; background:color-mix(in srgb, var(--text) 24%, var(--card)); transition:background .15s;} .rg-l > i::after{content:''; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; transition:transform .15s;}
+  .rg-l[aria-checked=true] > i, .rg-l input:checked + i{background:var(--gold);} .rg-l[aria-checked=true] > i::after, .rg-l input:checked + i::after{transform:translateX(18px);}
+  .rg-l input[role=switch]{position:absolute; opacity:0; width:1px;} .rg-l input:focus-visible + i{outline:2px solid var(--gold); outline-offset:2px;}
+  .rg-d{padding:0 0 16px; font-size:14px; line-height:1.5; color:var(--soft);} .rg-d p{margin:0 0 10px;} .rg-b{display:flex; flex-wrap:wrap; gap:8px; align-items:center;} .rg-d input[type=text]{max-width:100%;}
+  .rg .count{font-size:13px;} .rg .set-steps{font-size:14px;} .rg .tons-t{font-size:15px; color:var(--soft);} .rg .theme-pick button{font-size:13px;} .rg .a-keep{margin:12px 0 0; font-size:12.5px;}
   @media (max-width:640px){ #topbar{gap:10px;} #topbar .logo{display:block;} .coin .moment-btn{display:none;} .coin{gap:8px;} .search-box{min-width:0;} #idRech{position:fixed; left:14px; right:14px; top:calc(var(--top-h) + 8px);} }
 </style>
 </head>
@@ -931,7 +948,7 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   <div class="brand"><img src="icons/icon-192.png" alt=""> <span>Lost in Frames</span></div>
   <nav id="tabs"></nav>
   <div class="side-bottom">
-    <a class="side-btn" data-hub href="https://lostbutfree.github.io/" title="Revenir au site Lost but Free"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg><span>Lost but Free</span></a>
+    <a class="side-btn" data-hub href="https://lostbutfree.github.io/" title="Revenir au site Lost but Free"><img class="lbf-logo" src="icons/lost-but-free.png" alt=""><span>Lost but Free</span></a>
     <button class="side-btn primary" id="scanBtn" title="Relire le disque : nouveaux fichiers, renommés, déplacés"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg><span>Mettre à jour</span></button>
     <div id="scanStatus"></div>
     <button class="side-btn" id="tmdbBtn" title="Charger affiches, résumés et épisodes depuis TMDB (Maj+clic : changer de clé)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m3 17 5-5 4 4 3-3 6 6"/></svg><span>Affiches & infos</span></button>
@@ -1028,7 +1045,8 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   </div>
 </main>
 <footer>
-  <nav class="liens" aria-label="Pied de page"><a data-hub href="https://lostbutfree.github.io/">← Lost but Free</a><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="https://lostbutfree.github.io/suivre/" target="_blank" rel="noopener">Être prévenu</a><a href="https://lostbutfree.github.io/vie-privee/" target="_blank" rel="noopener">Vie privée</a></nav>
+  <a class="vers-lbf" data-hub href="https://lostbutfree.github.io/"><img class="lbf-logo" src="icons/lost-but-free.png" alt="">Retour à Lost but Free</a>
+  <nav class="liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="https://lostbutfree.github.io/suivre/" target="_blank" rel="noopener">Être prévenu</a><a href="https://lostbutfree.github.io/vie-privee/" target="_blank" rel="noopener">Vie privée</a></nav>
   Made with ♥ by Tito <span title="Version de l'app">(__LIF_VERSION__)</span>
   <p class="origine">Affiches et informations : <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.</p>
 </footer>
@@ -3117,20 +3135,32 @@ function download(name, text){
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
+let reglageOuvert = '';   // la ligne dépliée, gardée quand le panneau se redessine
 function openSettings(){
   const ov = document.createElement('div');
   ov.className = 'overlay'; ov.style.zIndex = 160;
-  ov.innerHTML = `<div class="modal" style="max-width:620px;">
+  ov.classList.add('rg-ov');
+  // Même panneau que sur Lost but Free : Apparence, Mon compte, puis une ligne par réglage. Le détail s'ouvre au toucher.
+  const ligne = (id, nom, note, dedans) => `<details class="rg-l" name="reglage" data-id="${id}"${reglageOuvert === id ? ' open' : ''}><summary><span>${nom}<small${id === 'voyage' ? ' class="travel-line"' : ''}>${note}</small></span></summary><div class="rg-d">${dedans}</div></details>`;
+  ov.innerHTML = `<div class="modal rg">
     <button class="close" title="Fermer">✕</button>
     <h2>Réglages</h2>
-    <h3 class="set-h">🎨 Apparence</h3>
     <div class="theme-pick moment" role="group" aria-label="Jour ou nuit"><button class="pick-moment" data-m="light">Jour</button><button class="pick-moment" data-m="dark">Nuit</button></div>
     ${[['light', 'Couleurs du jour', CLAIRS], ['dark', 'Couleurs de la nuit', SOMBRES]].map(([m, titre, liste]) => `<div class="tons-t">${titre}</div>
     <div class="theme-pick tons" role="group" aria-label="${titre}">${liste.map(([id, name, bg, ac]) => `<button class="pick-theme" data-m="${m}" data-theme-id="${id}"><span class="sw" style="background:linear-gradient(135deg, ${bg} 54%, ${ac} 55%);"></span>${esc(name)}</button>`).join('')}</div>`).join('')}
-    ${window.LIFAccount ? `<h3 class="set-h">🔐 Compte Lost but Free</h3>
-    <div style="font-size:13px;line-height:1.6;display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><span class="acc-line">…</span><button class="btn ghost small open-acc">Ouvrir</button></div>` : ''}
-    ${CAN_PLAY ? `<h3 class="set-h">▶ Lecture dans VLC</h3>
-    <ol class="set-steps">
+    ${window.LIFAccount ? `<h3 class="rg-t">Mon compte</h3>
+    <button class="rg-l rg-va open-acc"><span>Mon espace<small class="acc-line">…</small></span></button>` : ''}
+    <h3 class="rg-t">Lost in Frames</h3>
+    <button class="rg-l ${notifOn() ? 'notif-off' : 'notif-on'}" role="switch" aria-checked="${notifOn()}"><span>Notification du matin<small>Seulement les jours où sort un épisode que tu suis.</small></span><i></i></button>
+    ${window.LIFAccount ? `<label class="rg-l"><span>Notes de la communauté<small>Tes étoiles comptent dans la moyenne, sans ton nom.</small></span><input type="checkbox" class="share-notes" role="switch" ${shareNotesOn() ? 'checked' : ''}><i></i></label>` : ''}
+    ${ligne('voyage', 'Mode voyage', '…', `<p>Garde toutes les affiches sur cet appareil, pour tout consulter sans réseau.</p>
+      <div class="rg-b"><button class="btn small travel-go">…</button>${travelOn() ? '<button class="btn ghost small travel-off">Désactiver</button>' : ''}</div>`)}
+    ${ligne('partage', 'Partager ma liste', 'Une page à envoyer à un ami.', `<p>Tes titres avec l'année, l'affiche et le résumé. Ni tes coches, ni tes notes. Ton ami peut cocher ce qui l'intéresse et te renvoyer sa liste.</p>
+      <div class="rg-b"><input type="text" class="share-name" placeholder="Ton prénom (titre de la page)" value="${esc(KV.getItem('mediatheque_share_name') || '')}" style="width:230px;"><button class="btn small mk-share">📤 Créer la page à partager</button></div>`)}
+    ${ligne('sauvegarde', 'Sauvegarde', 'Tes coches, notes et ajouts dans un fichier.', `<div class="rg-b"><button class="btn small do-export">Exporter</button><button class="btn ghost small do-import">Importer</button></div>`)}
+    ${ligne('tmdb', 'Affiches et résumés', KV.getItem(KEYS.tmdbKey) ? 'Ta propre clé TMDB est enregistrée.' : TMDB_COMMON ? 'Clé TMDB de l\u2019app : rien à faire.' : 'Aucune clé TMDB.', `<div class="rg-b"><button class="btn ghost small chg-key">${TMDB_COMMON ? 'Utiliser ma propre clé' : 'Changer la clé'}</button></div>`)}
+    ${CAN_PLAY ? `<h3 class="rg-t">Sur cet ordinateur</h3>
+    ${ligne('vlc', 'Lecture dans VLC', esc(rootPath() || 'À installer une seule fois.'), `<ol class="set-steps">
       <li>Emplacement du dossier qui contient Films / Séries / Animes :<br>
         <input type="text" class="rp" value="${esc(rootPath() || 'D:\\Videos')}" style="width:260px;margin-top:6px;"> <button class="btn small save-rp">Enregistrer</button>
         <div class="count" style="margin-top:4px;">À changer si tu passes sur un autre disque (autre lettre de lecteur).</div>
@@ -3143,9 +3173,9 @@ function openSettings(){
         <div class="count" style="margin-top:4px;">Ce fichier dit seulement à Windows d'ouvrir VLC quand tu cliques sur ▶. Il ne lance que des vidéos qui existent sur ton ordinateur et ne modifie aucun fichier.
         Si le fichier n'est plus dans ton dossier : <button class="link dl-reg">le retélécharger</button> · pour l'enlever un jour : <button class="link dl-unreg">desinstaller-lecture-vlc</button>.</div></li>
       <li>Clique sur un ▶. La première fois, Brave demande s'il peut ouvrir « Ma Mediatheque - lecture VLC » : coche « Toujours autoriser » puis <b>Ouvrir</b>.</li>
-    </ol>` : ''}
-    ${CAN_PLAY ? `<h3 class="set-h">📁 Dossier de données</h3>` : ''}
-    ${!CAN_PLAY ? '' : FS_API ? `<div style="font-size:13px;line-height:1.6;">
+    </ol>`)}
+    ${FS_SUPPORTED ? ligne('films', 'Dossier de films', 'Celui que « Mettre à jour » relit.', `<div class="rg-b"><button class="btn ghost small do-folder">Choisir un autre dossier</button></div>`) : ''}
+    ${ligne('donnees', 'Dossier de données', dataDir ? 'Connecté : ' + esc(dataDir.name) : 'Pas encore choisi.', `${FS_API ? `<div style="font-size:13px;line-height:1.6;">
         ${dataDir ? `Connecté : <b>${esc(dataDir.name)}</b>${KV.getItem('mediatheque_lastdatasave') ? ' · dernière sauvegarde le ' + esc(new Date(+KV.getItem('mediatheque_lastdatasave')).toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'})) : ''}`
           : "Pas encore choisi. Toutes tes données (coches, catalogue, infos TMDB, affiches) y seront copiées en fichiers ordinaires, tenus à jour automatiquement. Choisis plutôt un dossier sur ton ordinateur que sur le disque externe, pour qu'il reste disponible disque débranché."}
         <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
@@ -3155,39 +3185,17 @@ function openSettings(){
       : `<div class="hint">Brave bloque encore l'accès aux dossiers. Pour l'activer, une seule fois :
         <ol class="set-steps" style="margin-top:6px;"><li>Copie cette adresse dans la barre d'adresse de Brave : <b>brave://flags/#file-system-access-api</b></li>
         <li>Mets le réglage « File System Access API » sur <b>Enabled</b>.</li>
-        <li>Clique sur <b>Relaunch</b> en bas (Brave redémarre), puis reviens ici.</li></ol></div>`}
-    ${CAN_PLAY ? `<h3 class="set-h">🚚 Importer depuis Ma Médiathèque</h3>
-    <div style="font-size:13px;line-height:1.6;">À faire une fois, sur l'ordinateur. Rien n'est modifié dans l'ancienne page ni dans son dossier : ils sont seulement lus.
+        <li>Clique sur <b>Relaunch</b> en bas (Brave redémarre), puis reviens ici.</li></ol></div>`}`)}
+    ${ligne('import', 'Importer Ma Médiathèque', 'À faire une seule fois.', `<p>L'ancienne page est seulement lue, rien n'y change.</p>
       <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
         ${FS_API && CAN_PLAY ? '<button class="btn small mm-folder">📁 Depuis son dossier de données</button>' : ''}
         <button class="btn ghost small mm-file">📄 Depuis un fichier d'export</button>
         <button class="btn ghost small mm-years">🗓 Années connues${Object.keys(globalThis.LIF_KNOWN_YEARS || {}).length ? ' (' + Object.keys(globalThis.LIF_KNOWN_YEARS).length + ' titres)' : ''}</button>
         <button class="btn ghost small mm-recap">📊 Récapitulatif</button>
       </div>
-      <div class="count" style="margin-top:4px;">Importe les années connues <b>avant</b> tout scan du disque : sans elles, une partie de tes films changent d'identifiant et perdent leurs coches.</div></div>` : ''}
-    <h3 class="set-h">💾 Sauvegarde et disque</h3>
-    <div style="font-size:13px;line-height:1.6;">Exporter crée un fichier de sauvegarde de tes coches, notes et ajouts. Importer le recharge.
-      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn small do-export">⬇ Exporter</button><button class="btn ghost small do-import">⬆ Importer</button>
-        ${FS_SUPPORTED && CAN_PLAY ? '<button class="btn ghost small do-folder">📂 Choisir un autre dossier de films</button>' : ''}
-      </div></div>
-    <h3 class="set-h">📤 Partager ma liste</h3>
-    <div style="font-size:13px;line-height:1.6;">Crée une page à envoyer à un ami (WhatsApp, mail, clé USB) : tout ce qui est sur ton disque, avec l'année, l'affiche et le résumé.
-      Il peut y cocher ce qui l'intéresse et te renvoyer sa liste. Rien de privé dedans : ni tes coches, ni tes notes, ni l'emplacement des fichiers.
-      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><input type="text" class="share-name" placeholder="Ton prénom (titre de la page)" value="${esc(KV.getItem('mediatheque_share_name') || '')}" style="width:230px;"><button class="btn small mk-share">📤 Créer la page à partager</button></div></div>
-    ${window.LIFAccount ? `<h3 class="set-h">👥 Notes de la communauté</h3>
-    <div style="font-size:13px;line-height:1.6;"><label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;"><input type="checkbox" class="share-notes" ${shareNotesOn() ? 'checked' : ''} style="margin-top:3px;">
-      <span>Ajouter mes étoiles à la moyenne de la communauté, et compter les séries que je suis dans « N personnes suivent ». Seuls la note et le numéro TMDB du titre partent : ni ton nom, ni ton e-mail, ni tes coches. Décoché, tout reste privé et chiffré comme le reste.</span></label></div>` : ''}
-    <h3 class="set-h">🔔 Notification du matin</h3>
-    <div style="font-size:13px;line-height:1.6;">Une notification par jour, seulement s'il sort ce jour-là un épisode d'une série ou d'un anime que tu suis. Le téléphone choisit l'heure exacte (souvent le matin).
-      <div style="margin-top:8px;">${notifOn() ? '<span class="count">✓ Activée sur cet appareil</span> <button class="link notif-off">désactiver</button>' : '<button class="btn small notif-on">🔔 Activer</button>'}</div></div>
-    <h3 class="set-h">✈ Mode voyage</h3>
-    <div style="font-size:13px;line-height:1.6;">Garde toutes les affiches sur cet appareil, pour tout consulter sans réseau. Les résumés et les listes d'épisodes y sont déjà.
-      <div class="travel-line count" style="margin-top:6px;">…</div>
-      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn small travel-go">…</button>${travelOn() ? '<button class="btn ghost small travel-off">Désactiver</button>' : ''}</div></div>
-    <h3 class="set-h">🌐 TMDB</h3>
-    <div style="font-size:13px;">${KV.getItem(KEYS.tmdbKey) ? 'Ta propre clé est enregistrée' : TMDB_COMMON ? 'Clé commune de l\u2019app : rien à faire' : 'Aucune clé'} — <button class="link chg-key">${TMDB_COMMON ? 'utiliser ma propre clé' : 'changer la clé'}</button></div>
+      <div class="count" style="margin-top:4px;">Importe les années connues <b>avant</b> tout scan du disque : sans elles, une partie de tes films changent d'identifiant et perdent leurs coches.</div>`)}` : ''}
   </div>`;
+  ov.querySelectorAll('details.rg-l').forEach(x => x.addEventListener('toggle', () => { if (x.open) reglageOuvert = x.dataset.id; else if (reglageOuvert === x.dataset.id) reglageOuvert = ''; }));
   document.body.appendChild(ov);
   const paintThemes = () => {
     ov.querySelectorAll('.pick-moment').forEach(b => { const on = b.dataset.m === moment(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
@@ -3200,14 +3208,13 @@ function openSettings(){
     if (!l || !b) return;
     const kept = st.total - st.missing.length;
     // une affiche pèse environ 30 Ko
-    l.textContent = `${kept} affiche${kept > 1 ? 's' : ''} sur ${st.total} gardée${kept > 1 ? 's' : ''} sur l'appareil · l'app occupe ${fmtMo(st.used)}`
-      + (st.missing.length ? ` · il en manque ${st.missing.length} (environ ${fmtMo(st.missing.length * 30 * 1024)} de plus)` : '');
+    l.textContent = !travelOn() ? `Pour tout voir sans réseau, environ ${fmtMo(st.missing.length * 30 * 1024)}.` : `${kept} affiche${kept > 1 ? 's' : ''} sur ${st.total} gardée${kept > 1 ? 's' : ''} ici, ${fmtMo(st.used)}.`;
     b.textContent = travelRunning ? 'Téléchargement…' : st.missing.length ? (travelOn() ? '⬇ Compléter' : '✈ Activer le mode voyage') : travelOn() ? '✓ Tout est sur l\u2019appareil' : '✈ Activer le mode voyage';
     b.disabled = travelRunning || (travelOn() && !st.missing.length);
   };
   travelPaint();
   ov.addEventListener('click', e => {
-    if (e.target === ov || e.target.classList.contains('close')){ ov.remove(); render(); if (openShowId) renderShowPanel(); return; }
+    if (e.target === ov || e.target.classList.contains('close')){ reglageOuvert = ''; ov.remove(); render(); if (openShowId) renderShowPanel(); return; }
     if (e.target.closest('.open-acc')){ ov.remove(); openAccount(); return; }
     if (e.target.closest('.notif-on')){ enableNotif().then(ok => { if (ok){ toast('Notification du matin activée'); ov.remove(); openSettings(); } }); return; }
     if (e.target.closest('.notif-off')){ disableNotif().then(() => { toast('Notification du matin désactivée'); ov.remove(); openSettings(); }); return; }
@@ -3761,6 +3768,13 @@ async function keepText(){
 // ---------- Une seule connexion avec le site Lost but Free ----------
 const LBF_ORIGIN = 'https://lostbutfree.github.io', LBF_URL = LBF_ORIGIN + (LIF_ENV === 'test' ? '/lostbutfree-claude/' : '/');
 const isLbf = (e, w) => e.origin === LBF_ORIGIN && e.source === w && e.data && e.data.lbf === 'compte' && e.data.env === LIF_ENV;
+// Revenir au site sans couper la radio qui y joue peut-être : si le site a ouvert cette fenêtre, il est resté derrière,
+// il suffit de la fermer. Sinon « de=lif » dit au site de reprendre la radio qu'il vient de couper (theme.js du site).
+const venuDe = window.opener;
+function versLbf(url){
+  const aller = () => { location.href = url + '?de=lif'; };
+  if (venuDe && !venuDe.closed){ window.close(); setTimeout(aller, 400); } else aller();
+}
 async function adoptAccount(a){
   const owner = KV.getItem('lif_sync_uid');
   if (owner && a.session && owner !== a.session.uid) throw new Error('Cet appareil contient les données d\u2019un autre compte : connecte-toi avec celui-là.');
@@ -3786,7 +3800,8 @@ function openAccount(start){
   const A = window.LIFAccount;
   const ov = document.createElement('div');
   ov.className = 'overlay'; ov.style.zIndex = 170;
-  ov.innerHTML = '<div class="modal" style="max-width:480px;"><button class="close" title="Fermer">✕</button><div class="acc"></div></div>';
+  ov.classList.add('rg-ov');
+  ov.innerHTML = '<div class="modal rg"><button class="close" title="Fermer">✕</button><div class="acc"></div></div>';
   document.body.appendChild(ov);
   const box = ov.querySelector('.acc');
   let view = null, ctx = {}, busy = false;
@@ -3809,10 +3824,8 @@ function openAccount(start){
     }
     const st = ctx.st || {};
     const H = {
-      welcome: `<h2>🔐 Compte Lost but Free</h2>
-        <div style="font-size:13px;line-height:1.6;">Un compte sert à retrouver ta médiathèque sur tes autres appareils.
-        Tout est chiffré sur l\u2019appareil avec ta <b>phrase secrète</b> avant de partir en ligne : personne d\u2019autre ne peut le lire, pas même le service qui l\u2019héberge.
-        Sans compte, l\u2019app marche aussi, seulement sur cet appareil.<br>C\u2019est le même compte que sur le site Lost but Free (Mon espace) : une seule adresse, une seule phrase.</div>
+      welcome: `<h2>Mon espace</h2>
+        <div style="font-size:15px;line-height:1.5;">Le même compte que sur Lost but Free. Il garde ta médiathèque sur tous tes appareils, chiffrée avec ta phrase secrète. Facultatif : sans compte, tout reste sur cet appareil.</div>
         ${err()}
         <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn small a-lbf">Continuer avec Lost but Free</button><button class="btn ghost small a-new">Créer mon compte</button></div>
         <div class="count" style="margin-top:10px;">Déjà connecté sur le site ? Rien à taper. <button class="link a-have">Me connecter ici avec ma phrase</button></div>`,
@@ -3861,12 +3874,14 @@ function openAccount(start){
         ${field('a-p1', 'Ta nouvelle phrase secrète', 'password', '', 'autocomplete="current-password"')}
         ${err()}
         <div style="margin-top:14px;"><button class="btn small a-dorecover">Valider</button></div>`,
-      ok: `<h2>🔐 Compte Lost but Free</h2>
-        <div style="font-size:13px;line-height:1.6;">Connecté : <b>${esc(st.email)}</b>. Tes données sont chiffrées sur cet appareil avant de partir en ligne.
-        <div class="count acc-sync" style="margin-top:4px;">${esc(syncText())}${syncInfo.state === 'error' ? ' : ' + esc(syncInfo.msg) : ''} · <button class="link a-syncnow">synchroniser maintenant</button></div>${syncInfo.code === 'OTHER_ACCOUNT' ? `<div class="hint" style="margin-top:8px;">Cet appareil était lié à un autre compte. Si tu as créé ce compte parce que l\u2019ancien est perdu (phrase et clé de secours oubliées), tu peux y mettre les données de cet appareil. <button class="btn small a-adopt" style="margin-top:6px;">Mettre les données de cet appareil dans ce compte</button></div>` : ''}${/TOKEN_EXPIRED|INVALID_REFRESH_TOKEN|USER_NOT_FOUND|USER_DISABLED|INVALID_ID_TOKEN/.test(syncInfo.code) ? '<div class="hint" style="margin-top:8px;">Ta session n\u2019est plus valable (phrase changée sur un autre appareil ?). Verrouille cet appareil puis reconnecte-toi.</div>' : ''}</div>
-        <div class="count a-keep" style="margin-top:8px;"></div>
-        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn ghost small a-tochange">Changer de phrase secrète</button><button class="btn ghost small a-lock">Verrouiller cet appareil</button></div>
-        <div style="margin-top:12px;font-size:13px;"><a class="support" href="${LBF_URL}espace/" target="_blank" rel="noopener">Ouvrir Mon espace sur Lost but Free ↗</a></div>`,
+      ok: `<h2>Mon espace</h2>
+        <div class="rg-l"><span>${esc(st.email)}<small>Compte Lost but Free, tes données partent chiffrées.</small></span></div>
+        <button class="rg-l a-syncnow"><span>Synchroniser maintenant<small class="acc-sync">${esc(syncText())}${syncInfo.state === 'error' ? ' : ' + esc(syncInfo.msg) : ''}</small></span></button>
+        ${syncInfo.code === 'OTHER_ACCOUNT' ? `<div class="hint" style="margin-top:8px;">Cet appareil était lié à un autre compte. Si tu as créé ce compte parce que l\u2019ancien est perdu (phrase et clé de secours oubliées), tu peux y mettre les données de cet appareil. <button class="btn small a-adopt" style="margin-top:6px;">Mettre les données de cet appareil dans ce compte</button></div>` : ''}${/TOKEN_EXPIRED|INVALID_REFRESH_TOKEN|USER_NOT_FOUND|USER_DISABLED|INVALID_ID_TOKEN/.test(syncInfo.code) ? '<div class="hint" style="margin-top:8px;">Ta session n\u2019est plus valable (phrase changée sur un autre appareil ?). Verrouille cet appareil puis reconnecte-toi.</div>' : ''}
+        <button class="rg-l rg-va a-tochange"><span>Changer ma phrase secrète</span></button>
+        <button class="rg-l rg-va a-lock"><span>Me déconnecter de cet appareil</span></button>
+        <a class="rg-l rg-va" href="${LBF_URL}espace/" target="_blank" rel="noopener"><span>Mon profil et mes affaires<small>Avatar, pseudo, spots et prises, sur Lost but Free.</small></span></a>
+        <p class="count a-keep"></p>`,
       change: `<h2>Changer de phrase secrète</h2>
         ${field('a-p0', 'Phrase actuelle', 'password', '', 'autocomplete="current-password"')}
         ${field('a-p1', 'Nouvelle phrase', 'password', '', 'autocomplete="new-password"')}${phraseHelp}
@@ -4123,13 +4138,13 @@ function toggleMoreSheet(){
   const m = document.createElement('div');
   m.id = 'moreSheet'; m.className = 'more-sheet';
   const tab = id => TABS.find(t => t.id === id);
-  m.innerHTML = `<button data-vers-hub><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>Retour à Lost but Free</button>` + MORE_TABS.map(id => `<button data-go-tab="${id}">${SVG[tab(id).ic]}${esc(tab(id).label)}</button>`).join('')
+  m.innerHTML = `<button data-vers-hub><img class="lbf-logo" src="icons/lost-but-free.png" alt="">Retour à Lost but Free</button>` + MORE_TABS.map(id => `<button data-go-tab="${id}">${SVG[tab(id).ic]}${esc(tab(id).label)}</button>`).join('')
     + (CAN_PLAY ? `<button data-click="scanBtn">${SVG.refresh}Mettre à jour depuis le disque</button>` : '')
     + `<button data-click="tmdbBtn">${SVG.image}Affiches & infos</button>`
     + (syncInfo.state !== 'off' ? `<div class="ms-sync${syncInfo.state === 'error' ? ' err' : ''}" data-acc="1">${esc(syncText())}</div>` : '');
   document.body.appendChild(m);
   m.addEventListener('click', e => {
-    if (e.target.closest('[data-vers-hub]')){ location.href = LBF_URL; return; }
+    if (e.target.closest('[data-vers-hub]')){ versLbf(LBF_URL); return; }
     const g = e.target.closest('[data-go-tab]'), c = e.target.closest('[data-click]');
     if (g){ closeMoreSheet(); goTab(g.dataset.goTab); window.scrollTo(0, 0); return; }
     if (c){ closeMoreSheet(); document.getElementById(c.dataset.click).click(); return; }
@@ -6881,6 +6896,11 @@ document.getElementById('saveNewBtn').onclick = () => {
   render();
 };
 document.querySelectorAll('[data-hub]').forEach(a => { a.href = LBF_URL; });   // le hub de test depuis l'app de test
+document.addEventListener('click', e => {
+  const a = e.target.closest(`a[href^="${LBF_ORIGIN}/"]`); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (a.matches('[data-hub]')){ e.preventDefault(); versLbf(a.href); }
+  else if (!/[?&]de=lif/.test(a.href)) a.href += '?de=lif';
+});
 document.getElementById('settingsBtn').onclick = () => openSettings();
 document.getElementById('compteBtn').onclick = () => { if (window.LIFAccount) openAccount(); else openSettings(); };
 document.getElementById('momentBtn').onclick = () => choisirMoment(moment() === 'light' ? 'dark' : 'light');
