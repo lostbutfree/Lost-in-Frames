@@ -931,8 +931,9 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   .tons-t{margin:16px 0 6px; font-size:13.5px; color:var(--muted);}
   footer{text-align:center; line-height:1.9;} footer .liens{display:flex; flex-wrap:wrap; justify-content:center; gap:4px 22px; margin-bottom:8px;} footer .liens a{padding:8px 0; color:var(--text); font-size:14px; text-decoration:underline; text-decoration-color:var(--faint); text-underline-offset:4px;} footer .liens a:hover{color:var(--gold);}
   .lbf-logo{width:22px; height:22px; flex:none; border-radius:50%;}
-  .vers-lbf{display:inline-flex; align-items:center; gap:12px; margin:0 0 18px; padding:8px 22px 8px 8px; border:1px solid var(--fil); border-radius:999px; background:var(--verre); color:var(--text); font:600 15.5px/1.2 'Fraunces', Georgia, serif; text-decoration:none; transition:border-color .2s;} .vers-lbf:hover{border-color:var(--gold);}
-  .vers-lbf .lbf-logo{width:38px; height:38px;}
+  /* les trois espaces : même ligne que dans le bas de page de Lost but Free (themes.css du site) */
+  footer .espaces{display:flex; flex-wrap:wrap; justify-content:center; gap:0 clamp(12px, 4vw, 24px); margin:0 0 6px; font:600 clamp(13.5px, 3.9vw, 15.5px)/1.3 'Fraunces', Georgia, serif;}
+  .espaces a{display:inline-flex; align-items:center; min-height:44px; color:var(--gold); text-decoration:none; white-space:nowrap;} .espaces a:hover{text-decoration:underline; text-underline-offset:4px;} .espaces a[aria-current]{color:inherit;}
   footer .origine{margin:8px auto 0; max-width:46em; font-size:12px; line-height:1.5;} footer .origine a{color:inherit;}
   /* Réglages et Mon espace : le même panneau que sur Lost but Free (themes.css du site), mêmes tailles, mêmes lignes */
   .overlay.rg-ov{align-items:center; padding:12px !important;}
@@ -1054,8 +1055,8 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   </div>
 </main>
 <footer>
-  <a class="vers-lbf" data-hub href="https://lostbutfree.github.io/"><img class="lbf-logo" src="icons/lost-but-free.png" alt="">Retour à Lost but Free</a>
   <nav class="liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="https://lostbutfree.github.io/suivre/" target="_blank" rel="noopener">Être prévenu</a><a href="https://lostbutfree.github.io/vie-privee/" target="_blank" rel="noopener">Vie privée</a></nav>
+  <nav class="espaces" aria-label="Les trois espaces"><a data-hub="" href="https://lostbutfree.github.io/">Lost but Free</a><a href="./" aria-current="page">Lost in Frames</a><a data-hub="radio/" href="https://lostbutfree.github.io/radio/">Globe Radio</a></nav>
   Made with ♥ by Tito <span title="Version de l'app">(__LIF_VERSION__)</span>
   <p class="origine">Affiches et informations : <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.</p>
 </footer>
@@ -3778,11 +3779,11 @@ async function keepText(){
 const LBF_ORIGIN = 'https://lostbutfree.github.io', LBF_URL = LBF_ORIGIN + (LIF_ENV === 'test' ? '/lostbutfree-claude/' : '/');
 const isLbf = (e, w) => e.origin === LBF_ORIGIN && e.source === w && e.data && e.data.lbf === 'compte' && e.data.env === LIF_ENV;
 // Revenir au site sans couper la radio qui y joue peut-être : si le site a ouvert cette fenêtre, il est resté derrière,
-// il suffit de la fermer. Sinon « de=lif » dit au site de reprendre la radio qu'il vient de couper (theme.js du site).
+// il suffit de la fermer, après lui avoir dit quelle page montrer. Sinon « de=lif » dit au site de reprendre la radio qu'il vient de couper (theme.js du site).
 const venuDe = window.opener;
-function versLbf(url){
-  const aller = () => { location.href = url + '?de=lif'; };
-  if (venuDe && !venuDe.closed){ window.close(); setTimeout(aller, 400); } else aller();
+function versLbf(page){
+  const aller = () => { location.href = LBF_URL + page + '?de=lif'; };
+  if (venuDe && !venuDe.closed){ try{ venuDe.postMessage({lbf: 'aller', page}, LBF_ORIGIN); }catch(e){} window.close(); setTimeout(aller, 400); } else aller();
 }
 async function adoptAccount(a){
   const owner = KV.getItem('lif_sync_uid');
@@ -4153,7 +4154,7 @@ function toggleMoreSheet(){
     + (syncInfo.state !== 'off' ? `<div class="ms-sync${syncInfo.state === 'error' ? ' err' : ''}" data-acc="1">${esc(syncText())}</div>` : '');
   document.body.appendChild(m);
   m.addEventListener('click', e => {
-    if (e.target.closest('[data-vers-hub]')){ versLbf(LBF_URL); return; }
+    if (e.target.closest('[data-vers-hub]')){ versLbf(''); return; }
     const g = e.target.closest('[data-go-tab]'), c = e.target.closest('[data-click]');
     if (g){ closeMoreSheet(); goTab(g.dataset.goTab); window.scrollTo(0, 0); return; }
     if (c){ closeMoreSheet(); document.getElementById(c.dataset.click).click(); return; }
@@ -6904,12 +6905,13 @@ document.getElementById('saveNewBtn').onclick = () => {
   currentTab = cat === 'films' || cat === 'animeMovies' ? 'films' : 'series';
   render();
 };
-document.querySelectorAll('[data-hub]').forEach(a => { a.href = LBF_URL; });   // le hub de test depuis l'app de test
+document.querySelectorAll('[data-hub]').forEach(a => { a.href = LBF_URL + a.dataset.hub; });   // le hub de test depuis l'app de test
 document.addEventListener('click', e => {
   const a = e.target.closest(`a[href^="${LBF_ORIGIN}/"]`); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
-  if (a.matches('[data-hub]')){ e.preventDefault(); versLbf(a.href); }
+  if (a.matches('[data-hub]')){ e.preventDefault(); versLbf(a.dataset.hub); }
   else if (!/[?&]de=lif/.test(a.href)) a.href += '?de=lif';
 });
+document.querySelector('.espaces [aria-current]').onclick = e => { e.preventDefault(); goTab('accueil'); window.scrollTo(0, 0); };
 document.getElementById('settingsBtn').onclick = () => openSettings();
 document.getElementById('compteBtn').onclick = () => { if (window.LIFAccount) openAccount(); else openSettings(); };
 document.getElementById('momentBtn').onclick = () => choisirMoment(moment() === 'light' ? 'dark' : 'light');
