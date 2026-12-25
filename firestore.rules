@@ -5,7 +5,7 @@ service cloud.firestore {
     function verified() {
       return request.auth != null && request.auth.token.email_verified == true;
     }
-    // Plafond par compte : chaque création de prise partagée ou de photo du carnet fait monter de 1 le compteur
+    // Plafond par compte : chaque création de prise ou de recette partagée, ou de photo du carnet fait monter de 1 le compteur
     // quotas/<uid> dans la même écriture (voir setCounted). Le compteur ne redescend jamais.
     function quota() { return /databases/$(db)/documents/quotas/$(request.auth.uid); }
     function quotaOk(champ, max) {
@@ -15,11 +15,13 @@ service cloud.firestore {
     match /quotas/{uid} {
       allow read: if verified() && request.auth.uid == uid;
       allow create, update: if verified() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['prises', 'pieces'])
+        && request.resource.data.keys().hasOnly(['prises', 'pieces', 'recettes'])
         && request.resource.data.get('prises', 0) is int && request.resource.data.get('prises', 0) <= 300
         && request.resource.data.get('pieces', 0) is int && request.resource.data.get('pieces', 0) <= 300
+        && request.resource.data.get('recettes', 0) is int && request.resource.data.get('recettes', 0) <= 100
         && (resource == null || (request.resource.data.get('prises', 0) >= resource.data.get('prises', 0)
-                                 && request.resource.data.get('pieces', 0) >= resource.data.get('pieces', 0)));
+                                 && request.resource.data.get('pieces', 0) >= resource.data.get('pieces', 0)
+                                 && request.resource.data.get('recettes', 0) >= resource.data.get('recettes', 0)));
     }
     // Lost in Frames : ouverte à tout le monde. Seuls les paquets chiffrés prévus par l'app, avec une taille plafonnée
     // (la même que MAX_CT dans sync_firebase.js) ; un nouveau nom de paquet dans syncCollections doit être ajouté ici.
@@ -50,7 +52,7 @@ service cloud.firestore {
     match /users/{uid}/lbf/{doc} {
       allow read, delete: if verified() && request.auth.uid == uid;
       allow create, update: if verified() && request.auth.uid == uid
-        && (doc in ['spots', 'carnet', 'profil'] || doc.matches('piece-[a-z0-9]{6,32}'))
+        && (doc in ['spots', 'carnet', 'profil', 'recettes'] || doc.matches('piece-[a-z0-9]{6,32}'))
         && (resource != null || !doc.matches('piece-.*') || quotaOk('pieces', 300))
         && request.resource.data.keys().hasOnly(['ver', 'iv', 'ct', 'vide'])
         && (!('ct' in request.resource.data)
@@ -136,6 +138,23 @@ service cloud.firestore {
         && (!('lat' in request.resource.data) || (request.resource.data.lat is number && request.resource.data.lon is number))
         && (!('photo' in request.resource.data) || (request.resource.data.photo is string && request.resource.data.photo.size() <= 200000
             && request.resource.data.photo.matches('data:image/jpeg;base64,.*')));
+    }
+    // recettes partagées (Lost in Sauce) : lisibles par tous, même sans compte ; chacun n'écrit que les siennes.
+    // Du texte court seulement : un ingrédient par ligne, une étape par ligne.
+    match /recettes/{id} {
+      allow read: if true;
+      allow delete: if verified() && resource.data.uid == request.auth.uid;
+      allow create, update: if verified() && request.resource.data.uid == request.auth.uid
+        && id.matches(request.auth.uid + '-[a-z0-9]{4,40}')
+        && (resource == null ? quotaOk('recettes', 100) : resource.data.uid == request.auth.uid)
+        && request.resource.data.keys().hasOnly(['uid', 'nom', 'temps', 'pers', 'ing', 'etapes', 'pseudo', 'at'])
+        && request.resource.data.nom is string && request.resource.data.nom.size() >= 2 && request.resource.data.nom.size() <= 60
+        && request.resource.data.temps is int && request.resource.data.temps >= 1 && request.resource.data.temps <= 600
+        && request.resource.data.pers in [1, 2]
+        && request.resource.data.ing is string && request.resource.data.ing.size() >= 2 && request.resource.data.ing.size() <= 1700
+        && request.resource.data.etapes is string && request.resource.data.etapes.size() >= 2 && request.resource.data.etapes.size() <= 4600
+        && request.resource.data.at is int
+        && (!('pseudo' in request.resource.data) || (request.resource.data.pseudo is string && request.resource.data.pseudo.size() <= 30));
     }
     // livre d'or : empreinte (sha-256 du pseudo et du mot) d'un mot signé avec un compte, pour le badge « membre »
     match /livre_membres/{h} {
