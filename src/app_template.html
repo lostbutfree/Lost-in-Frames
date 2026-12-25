@@ -178,6 +178,7 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   .col-l{font-size:11px; color:var(--muted); white-space:nowrap;}
   .two-cols{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:10px 30px;}
   .rank-row{display:flex; align-items:center; gap:10px; padding:5px 0; border-bottom:1px solid var(--border); font-size:13px;}
+  button.rank-row{width:100%; border-width:0 0 1px; background:none; color:inherit; font:inherit; font-size:13px; text-align:left; cursor:pointer;} .rank-n{transition:color .15s, transform .2s;} button.rank-row:hover .rank-n, button.rank-row:focus-visible .rank-n{color:var(--gold); transform:translateX(4px);}
   .rank-i{width:22px; color:var(--gold); font-weight:700; text-align:right;}
   .rank-n{flex:1;}
   .rec-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:12px;}
@@ -773,6 +774,11 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   .overlay{backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); animation:parait .2s ease;}
   .modal{border-radius:26px; border-color:var(--fil); max-width:920px; animation:monte .28s cubic-bezier(.2,.8,.2,1);}
   .overlay.deja, .overlay.deja > .modal{animation:none !important;}
+  .origine a.logo-tmdb{display:block; width:35px; margin:14px auto 8px; color:#fff; text-decoration:none; border:0;} html[data-moment=light] .origine a.logo-tmdb{color:#000;}   /* logo demandé par TMDB : blanc ou noir seulement */
+  .pe-tete{display:grid; grid-template-columns:132px 1fr; gap:6px 24px; align-items:center; margin-bottom:26px;} .pe-photo{position:relative; width:132px; aspect-ratio:3/4; border-radius:18px; overflow:hidden; display:grid; place-items:center; background:hsl(var(--h) 25% 28%); color:#fff; font-size:34px;} .pe-photo img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 20%;}
+  .pe-qui{min-width:0; padding-right:36px;} .pe-qui h2{margin:0 0 8px;} .pe-faits{margin:0; color:var(--soft); font-size:14px; line-height:1.55; min-height:3.1em;} .pe-bio{grid-column:1 / -1; margin-top:12px;} .perso .overview{max-width:74ch; max-height:none; overflow:visible; font-size:14.5px; line-height:1.6; white-space:pre-line;} .perso .overview.court{display:-webkit-box; -webkit-line-clamp:5; -webkit-box-orient:vertical; overflow:hidden;}
+  .pe-bio .lien-bio{display:inline-block; margin:6px 16px 0 0; padding:4px 0; border:0; background:none; color:var(--gold); font:inherit; font-size:13px; text-decoration:none; cursor:pointer;} .pe-bio .lien-bio.source{color:var(--muted);}
+  @media (max-width:600px){ .pe-tete{grid-template-columns:96px 1fr; gap:4px 16px; margin-bottom:20px;} .pe-photo{width:96px; border-radius:14px;} .pe-qui h2{font-size:26px;} }
   .perso ~ .fiche{z-index:145 !important;}   /* un film ouvert depuis un acteur se pose par-dessus */
   .modal h2{font-size:32px; font-weight:600; line-height:1.1;}
   .modal .close{width:40px; height:40px; background:rgba(12,9,7,.6); color:#fff; backdrop-filter:blur(8px); z-index:6;}
@@ -1076,7 +1082,7 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   <nav class="liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="https://lostbutfree.github.io/suivre/" target="_blank" rel="noopener">Être prévenu</a><a href="https://lostbutfree.github.io/vie-privee/" target="_blank" rel="noopener">Vie privée</a></nav>
   <nav class="espaces" aria-label="Les trois espaces"><a data-hub="" href="https://lostbutfree.github.io/"><img src="icons/pied-lost-but-free.webp" alt="" width="18" height="18">Lost but Free</a><a href="./" aria-current="page"><img src="icons/pied-lost-in-frames.webp" alt="" width="18" height="18">Lost in Frames</a><a data-hub="radio/" href="https://lostbutfree.github.io/radio/"><img src="icons/pied-lost-in-waves.webp" alt="" width="18" height="18">Lost in Waves</a></nav>
   Made with ♥ by Tito <span title="Version de l'app">(__LIF_VERSION__)</span>
-  <p class="origine">Affiches et informations : <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.</p>
+  <p class="origine"><a class="logo-tmdb" href="https://www.themoviedb.org/" target="_blank" rel="noopener" aria-label="TMDB, The Movie Database"><svg viewBox="0 3 24 18" width="35" height="26" aria-hidden="true"><path fill="currentColor" d="M6.62 12a2.291 2.291 0 0 1 2.292-2.295h-.013A2.291 2.291 0 0 1 11.189 12a2.291 2.291 0 0 1-2.29 2.291h.013A2.291 2.291 0 0 1 6.62 12zm10.72-4.062h4.266a2.291 2.291 0 0 0 2.29-2.291 2.291 2.291 0 0 0-2.29-2.296H17.34a2.291 2.291 0 0 0-2.291 2.296 2.291 2.291 0 0 0 2.29 2.29zM2.688 20.645h8.285a2.291 2.291 0 0 0 2.291-2.292 2.291 2.291 0 0 0-2.29-2.295H2.687a2.291 2.291 0 0 0-2.291 2.295 2.291 2.291 0 0 0 2.29 2.292zm10.881-6.354h.81l1.894-4.586H15.19l-1.154 3.008h-.013l-1.135-3.008h-1.154zm4.208 0h1.011V9.705h-1.011zm2.878 0h3.235v-.93h-2.223v-.933h1.99v-.934h-1.99v-.855h2.107v-.934h-3.112zM1.31 7.941h1.01V4.247h1.31v-.895H0v.895h1.31zm3.747 0h1.011V5.959h1.958v1.984h1.011v-4.59h-1.01v1.711H6.061V3.351H5.057zm5.348 0h3.242v-.933H11.41v-.934h1.99v-.933h-1.99v-.856h2.107v-.934h-3.112zM.162 14.296h1.005v-3.52h.013l1.167 3.52h.765l1.206-3.52h.013v3.52h1.011v-4.59H3.82L2.755 12.7h-.013L1.686 9.705H.156zm14.534 6.353h1.641a3.188 3.188 0 0 0 .98-.149 2.531 2.531 0 0 0 .824-.437 2.123 2.123 0 0 0 .567-.713 2.193 2.193 0 0 0 .223-.983 2.399 2.399 0 0 0-.218-1.07 1.958 1.958 0 0 0-.586-.716 2.405 2.405 0 0 0-.873-.392 4.349 4.349 0 0 0-1.046-.13h-1.519zm1.013-3.656h.596a2.26 2.26 0 0 1 .606.08 1.514 1.514 0 0 1 .503.244 1.167 1.167 0 0 1 .34.412 1.28 1.28 0 0 1 .13.587 1.546 1.546 0 0 1-.13.658 1.127 1.127 0 0 1-.347.433 1.41 1.41 0 0 1-.518.238 2.797 2.797 0 0 1-.649.07h-.538zm4.686 3.656h1.88a2.997 2.997 0 0 0 .613-.064 1.735 1.735 0 0 0 .554-.214 1.221 1.221 0 0 0 .402-.39 1.105 1.105 0 0 0 .155-.606 1.188 1.188 0 0 0-.071-.415 1.01 1.01 0 0 0-.204-.34 1.087 1.087 0 0 0-.317-.24 1.297 1.297 0 0 0-.413-.13v-.012a1.203 1.203 0 0 0 .575-.366.962.962 0 0 0 .216-.648 1.081 1.081 0 0 0-.149-.603 1.022 1.022 0 0 0-.389-.354 1.673 1.673 0 0 0-.54-.169 4.463 4.463 0 0 0-.6-.041h-1.712zm1.011-3.734h.687a1.4 1.4 0 0 1 .24.022.748.748 0 0 1 .22.075.432.432 0 0 1 .16.147.418.418 0 0 1 .061.236.47.47 0 0 1-.055.233.433.433 0 0 1-.146.156.62.62 0 0 1-.204.084 1.058 1.058 0 0 1-.23.026h-.745zm0 1.835h.765a1.96 1.96 0 0 1 .266.02 1.015 1.015 0 0 1 .26.07.519.519 0 0 1 .204.152.406.406 0 0 1 .08.26.481.481 0 0 1-.06.253.519.519 0 0 1-.16.168.62.62 0 0 1-.217.09 1.155 1.155 0 0 1-.237.027H21.4z"/></svg></a>Affiches et informations : <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.</p>
 </footer>
 </div>
 
@@ -2594,22 +2600,80 @@ function completerFiche(ov, k, id){
   const deja = extras.get(k + '-' + id);
   if (deja) poser(deja); else chargerExtra(k, id).then(poser).catch(() => {});
 }
-// Un acteur : tous ses films et séries, ceux que tu as vus ou possèdes en premier.
-function ouvrirPerso(id, nom){
+// Qui c'est : photo, métier, âge et petite bio. En français depuis TMDB, sinon l'introduction de Wikipédia
+// (retrouvée par l'identifiant Wikidata de la personne, donc jamais un homonyme), sinon la bio anglaise.
+const personnes = new Map();
+async function trouverPersonne(nom, metier){
+  const d = await tmdbGet('/search/person', {query: nom, language: 'fr-FR', include_adult: 'false'}), l = d.results || [];
+  const nu = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const memes = l.filter(x => nu(x.name || '') === nu(nom)), choix = memes.length ? memes : l;
+  const x = choix.filter(y => y.known_for_department === metier).concat(choix)[0];
+  return x ? x.id : 0;
+}
+async function chargerPersonne(id){
+  if (personnes.has(id)) return personnes.get(id);
+  const d = await tmdbGet(`/person/${id}`, {language: 'fr-FR', append_to_response: 'combined_credits,external_ids,translations'});
+  const en = (((d.translations || {}).translations || []).find(t => t.iso_639_1 === 'en') || {}).data || {};
+  const x = {id, n: d.name || '', p: d.profile_path || null, faits: faitsPersonne(d), bio: (d.biography || '').trim(), en: (en.biography || '').trim(),
+    q: /^Q\d+$/.test((d.external_ids || {}).wikidata_id || '') ? d.external_ids.wikidata_id : '', films: filmsDe(d.combined_credits || {})};
+  personnes.set(id, x);
+  return x;
+}
+function faitsPersonne(d){
+  const f = d.gender === 1, h = d.gender === 2;
+  const metier = {Acting: f ? 'Actrice' : h ? 'Acteur' : 'Interprète', Directing: f ? 'Réalisatrice' : h ? 'Réalisateur' : 'Réalisation', Writing: 'Scénariste', Production: f ? 'Productrice' : h ? 'Producteur' : 'Production', Sound: 'Musique et son'}[d.known_for_department] || '';
+  const jour = s => /^\d{4}-\d\d-\d\d$/.test(s || '') ? new Date(s + 'T12:00:00') : null, ne = jour(d.birthday), mort = jour(d.deathday);
+  const dit = j => j.toLocaleDateString('fr-FR', {day: 'numeric', month: 'long', year: 'numeric'}).replace(/^1 /, '1er ');
+  const fin = mort || new Date(), age = ne ? fin.getFullYear() - ne.getFullYear() - (fin.getMonth() < ne.getMonth() || (fin.getMonth() === ne.getMonth() && fin.getDate() < ne.getDate()) ? 1 : 0) : 0;
+  const e = f ? 'e' : '';
+  return [[metier, ne && !mort ? age + ' ans' : ''].filter(Boolean).join(' · '),
+    ne ? `Né${f || h ? e : '(e)'} le ${dit(ne)}` : '', mort ? `Mort${f || h ? e : '(e)'} le ${dit(mort)}${ne ? ', à ' + age + ' ans' : ''}` : '', d.place_of_birth || ''].filter(Boolean);
+}
+async function bioWikipedia(q){
+  const lire = async u => { const r = await fetch(u, {credentials: 'omit', referrerPolicy: 'no-referrer'}); if (!r.ok) throw new Error('Wikipédia ' + r.status); return r.json(); };
+  const w = await lire(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${q}&props=sitelinks&sitefilter=frwiki&format=json&origin=*`);
+  const titre = ((((w.entities || {})[q] || {}).sitelinks || {}).frwiki || {}).title;
+  if (!titre) return null;
+  const d = await lire(`https://fr.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&exchars=1200&redirects=1&format=json&origin=*&titles=${encodeURIComponent(titre)}`);
+  const t = ((Object.values((d.query || {}).pages || {})[0] || {}).extract || '').replace(/\s*\([\s;,]*(Écouter|écouter)?[\s;,]*\)/g, '').replace(/\n{2,}/g, '\n').trim();
+  return t ? {t, url: 'https://fr.wikipedia.org/wiki/' + encodeURIComponent(titre.replace(/ /g, '_'))} : null;
+}
+async function bioPersonne(x){
+  if (x.bio) return {t: x.bio};
+  if (x.wiki === undefined && x.q) try { x.wiki = await bioWikipedia(x.q); } catch(e){ /* sans Wikipédia, la bio anglaise prend le relais */ }
+  return x.wiki || (x.en ? {t: x.en, en: true} : null);
+}
+// Une personne : qui c'est, puis tous ses films et séries, ceux que tu as vus ou possèdes en premier.
+function ouvrirPerso(id, nom, metier){
   const ov = document.createElement('div');
   ov.className = 'overlay perso'; ov.style.zIndex = 145;
-  ov.innerHTML = `<div class="modal"><button class="close" title="Fermer">✕</button><h2>${esc(nom)}</h2><div class="perso-res"><div class="count">Chargement…</div></div></div>`;
+  ov.innerHTML = `<div class="modal"><button class="close" title="Fermer">✕</button><div class="pe-tete"><span class="pe-photo" style="--h:${hash(nom) % 360}">${esc(monogram(nom))}</span><div class="pe-qui"><h2>${esc(nom)}</h2><p class="pe-faits"></p></div><div class="pe-bio" hidden></div></div><div class="perso-res"><div class="count">Chargement…</div></div></div>`;
   document.body.appendChild(ov);
   const attente = mettreEnAttente();
   let liste = [];
   ov.addEventListener('click', e => {
     if (e.target === ov || e.target.closest('.close')){ ov.remove(); reprendreFiches(attente); return; }
+    if (e.target.closest('.lien-bio.suite')){ const b = e.target.closest('.lien-bio'), o = ov.querySelector('.pe-bio .overview'); b.textContent = o.classList.toggle('court') ? 'Lire la suite' : 'Réduire'; return; }
     const el = e.target.closest('[data-n]'); if (!el) return;
     const r = liste[+el.dataset.n], chez = trouverTmdb(r.k, r.id);
     if (chez) showById.has(chez) || isVirtualShow(chez) ? openShow(chez) : openFilmDetail(chez); else if (r.k === 'tv') openSeriesPreview(r); else openDiscDetail(r);
   });
-  filmographie(id).then(l => {
-    let kn = knownTitles(); liste = l;
+  const qui = async () => {
+    const n = id || await trouverPersonne(nom, metier);
+    if (!n) throw new Error('introuvable');
+    return chargerPersonne(n);
+  };
+  const poserBio = b => {
+    const z = ov.querySelector('.pe-bio'); if (!b) return;
+    z.innerHTML = `${resumeHTML(b.t, b.en)}<button class="lien-bio suite">Lire la suite</button>${b.url ? `<a class="lien-bio source" href="${esc(b.url)}" target="_blank" rel="noopener">Wikipédia, CC BY-SA</a>` : ''}`;
+    z.hidden = false;
+    const o = z.querySelector('.overview'); if (o.scrollHeight <= o.clientHeight + 2) z.querySelector('.suite').remove();
+  };
+  qui().then(x => {
+    let kn = knownTitles(); liste = x.films.slice();
+    if (x.p) ov.querySelector('.pe-photo').insertAdjacentHTML('beforeend', `<img src="https://image.tmdb.org/t/p/w342${esc(x.p)}" alt="" data-retirer-si-erreur>`);
+    ov.querySelector('.pe-faits').innerHTML = x.faits.map(esc).join('<br>');
+    bioPersonne(x).then(poserBio);
     const st = r => kn.seen[r.k].has(r.id) || kn.own[r.k].has(r.id) ? 2 : kn.wish[r.k].has(r.id) || enListe(r.k, r.id) ? 1 : 0;
     liste.sort((a, b) => (st(b) > 0) - (st(a) > 0) || b.vc - a.vc);
     const carte = (r, i) => `<button class="sortie" data-n="${i}" data-st="${st(r)}"><span class="cover" style="--h:${hash(r.t) % 360}"><span class="mono">${esc(monogram(r.t))}</span>${r.p ? `<img class="poster ok" loading="lazy" src="${IMG_BASE + esc(r.p)}" alt="" data-retirer-si-erreur>` : ''}${st(r) === 2 ? '<span class="seen-badge">✓</span>' : ''}</span><span class="so-t">${esc(r.t)}</span><span class="so-s">${esc([r.y, st(r) === 2 ? 'chez toi' : st(r) ? 'dans ta liste' : ''].filter(Boolean).join(' · '))}</span></button>`;
@@ -4661,8 +4725,9 @@ function chezToi(c){
 }
 // les mêmes critères, parmi tous les titres TMDB
 // Tout ce qu'une personne a joué ou réalisé, en un seul appel : TMDB donne ici la liste entière, sans pages.
-async function filmographie(id){
-  const d = await tmdbGet(`/person/${id}/combined_credits`, {language: 'fr-FR'}), vus = new Set();
+async function filmographie(id){ return filmsDe(await tmdbGet(`/person/${id}/combined_credits`, {language: 'fr-FR'})); }
+function filmsDe(d){
+  const vus = new Set();
   const plateau = g => g === 10767 || g === 10763 || g === 10764;   // talk-shows, journaux, télé-réalité : ils noient les vrais rôles
   const soiMeme = x => /^(self|himself|herself|themselves|(lui|elle|soi)-m[eê]me)\b/i.test(x.character || '');
   const tout = (d.cast || []).filter(x => !soiMeme(x)).concat((d.crew || []).filter(x => x.job === 'Director' || x.job === 'Creator'));
@@ -5368,7 +5433,7 @@ function renderStatsTab(){
   const maxLeft = leftShows.length ? Math.max(1, ...leftShows.map(x => x.min)) : 1;
   const leftHTML = `<div class="group"><h2>Ce qu'il te reste à voir <span class="count">sur ton disque</span></h2>
     ${leftMin ? `<div class="hint" style="margin-bottom:10px;">Pour tout voir, il te faudrait <b>${fmtDuration(leftMin).replace(/<span[^>]*>.*<\/span>/, '')}</b> sans t'arrêter : ${leftFilms} film${leftFilms > 1 ? 's' : ''} (${fmtHoursShort(leftFilmMin)}) et ${leftEps} épisode${leftEps > 1 ? 's' : ''} (${fmtHoursShort(leftEpMin)}).${leftUnknown ? ` ${leftUnknown} sans durée connue ne sont pas comptés.` : ''}</div>` : '<div class="empty">Tu as tout vu ! 🎉</div>'}
-    ${leftShows.slice(0, 12).map(x => `<div class="bar-row"><span class="bar-label">${esc(x.name)}</span><span class="bar"><span style="width:${Math.round(100 * x.min / maxLeft)}%"></span></span><span class="bar-val">encore ${fmtHoursShort(x.min)} · ${x.n} ép.</span></div>`).join('')}
+    ${leftShows.slice(0, 12).map(x => `<div class="bar-row"><span class="bar-label">${esc(x.name)}</span><span class="bar"><span style="width:${Math.round(100 * x.min / maxLeft)}%"></span></span><span class="bar-val">encore ${x.min ? fmtHoursShort(x.min) + ' · ' : ''}${x.n} ép.</span></div>`).join('')}
   </div>`;
 
   // ---- 2. genres (temps passé, films) ----
@@ -5401,9 +5466,9 @@ function renderStatsTab(){
   }
   const top = (m, min) => [...m.entries()].filter(x => x[1] >= min).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], 'fr')).slice(0, 10);
   const tDirs = top(dirs, 2), tAct = top(actors, 3);
-  const rankList = (list) => list.length ? list.map(([n, c], i) => `<div class="rank-row"><span class="rank-i">${i + 1}</span><span class="rank-n">${esc(n)}</span><span class="count">${c} films</span></div>`).join('') : '<div class="empty" style="padding:10px;">Pas encore assez de données.</div>';
+  const rankList = (list, metier) => list.length ? list.map(([n, c], i) => `<button class="rank-row" data-personne="${esc(n)}" data-metier="${metier}"><span class="rank-i">${i + 1}</span><span class="rank-n">${esc(n)}</span><span class="count">${c} films</span></button>`).join('') : '<div class="empty" style="padding:10px;">Pas encore assez de données.</div>';
   const habitHTML = tDirs.length || tAct.length ? `<div class="group"><h2>Tes habitués</h2>
-    <div class="two-cols"><div><div class="stat-label">Réalisateurs</div>${rankList(tDirs)}</div><div><div class="stat-label">Acteurs et actrices</div>${rankList(tAct)}</div></div>
+    <div class="two-cols"><div><div class="stat-label">Réalisateurs</div>${rankList(tDirs, 'Directing')}</div><div><div class="stat-label">Acteurs et actrices</div>${rankList(tAct, 'Acting')}</div></div>
   </div>` : '';
 
   // ---- 5. records ----
@@ -6892,6 +6957,8 @@ document.addEventListener('click', e => {
   if (!e.target.closest('.search-box')) fermerIdees();
   const v = e.target.closest('#content [data-perso]');
   if (v) ouvrirPerso(+v.dataset.perso, v.dataset.nom);
+  const h = e.target.closest('#content [data-personne]');
+  if (h) ouvrirPerso(0, h.dataset.personne, h.dataset.metier);
 });
 document.addEventListener('change', e => { if (e.target.matches('[data-af]')) reecrire(e.target.dataset.af, e.target.value); });
 document.getElementById('search').addEventListener('focus', ouvrirIdees);

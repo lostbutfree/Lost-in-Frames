@@ -18,7 +18,7 @@ out = out.replace('__TMDB_COMMON__', tmdb)
 prod_repo = os.environ.get('GITHUB_REPOSITORY', '').lower() == 'lostinframes/lostinframes.github.io'
 test = not prod_repo or os.environ.get('LIF_ENV') == 'test'
 FIREBASE_TEST = '{apiKey: \'AIzaSyDbhi6UafDzjlzo38NEmaBD5WRjtBSOgjQ\', projectId: \'lost-in-frames-test\'}'  # clé web publique (pas un secret)
-VERSION_APP = 'v2.2.9'  # affichée dans le pied de page (et dans la page à partager)
+VERSION_APP = 'v2.2.9.1'  # affichée dans le pied de page (et dans la page à partager)
 out = (out.replace('__LIF_ENV__', 'test' if test else 'prod')
           .replace('__LIF_VERSION__', VERSION_APP)
           .replace('__LIF_FIREBASE__', FIREBASE_TEST if test else 'null')
@@ -27,13 +27,13 @@ out = (out.replace('__LIF_ENV__', 'test' if test else 'prod')
 indexable = prod_repo and not test and os.environ.get('GITHUB_REF_NAME') == 'main'
 out = out.replace('__ROBOTS__', '' if indexable else '<meta name="robots" content="noindex, nofollow">\n')
 # Protection CSP : seuls les scripts de l'app (empreintes calculées ici) et les services utilisés
-# (TMDB, connexion et base Firebase) sont permis ; tout script injecté ou tout autre envoi est bloqué.
+# (TMDB, Wikipédia pour les bios, connexion et base Firebase) sont permis ; tout script injecté ou tout autre envoi est bloqué.
 import base64
 empreintes = sorted({"'sha256-" + base64.b64encode(hashlib.sha256(m.encode('utf-8')).digest()).decode() + "'"
                      for m in re.findall(r'<script>(.*?)</script>', out, re.S)})
 csp = ("default-src 'self'; script-src 'self' " + ' '.join(empreintes) + "; style-src 'self' 'unsafe-inline'; "
        "img-src 'self' data: blob: https://image.tmdb.org; font-src 'self'; "
-       "connect-src 'self' https://api.themoviedb.org https://image.tmdb.org https://identitytoolkit.googleapis.com "
+       "connect-src 'self' https://api.themoviedb.org https://image.tmdb.org https://www.wikidata.org https://fr.wikipedia.org https://identitytoolkit.googleapis.com "
        "https://securetoken.googleapis.com https://firestore.googleapis.com; "
        "worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'")
 out = out.replace('__CSP__', '<meta http-equiv="Content-Security-Policy" content="' + csp + '">\n', 1)
