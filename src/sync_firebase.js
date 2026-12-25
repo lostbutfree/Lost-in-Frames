@@ -334,6 +334,16 @@ const deletePrise = (s, id) => deleteDoc(s, 'prises/' + s.uid + '-' + id);
 // à la suppression du compte : toutes ses prises partagées
 const deletePrises = s => deleteMine(s, 'prises');
 
+// ----- recettes partagées (Lost in Sauce, compte Lost but Free) : recettes/<uid>-<id> -----
+// Une copie publique, à part de la recette gardée chez soi : lisible par tous, même sans compte.
+async function listRecettes(max){
+  const r = await call(docsBase() + ':runQuery?key=' + CONFIG.apiKey, {structuredQuery: {from: [{collectionId: 'recettes'}],
+    orderBy: [{field: {fieldPath: 'at'}, direction: 'DESCENDING'}], limit: max || 60}});
+  return (r || []).map(x => x.document).filter(Boolean).map(d => Object.assign({id: d.name.split('/').pop()}, fromFields(d)));
+}
+const setRecette = (s, id, data) => setCounted(s, 'recettes/' + s.uid + '-' + id, Object.assign({}, data, {uid: s.uid}), 'recettes');
+const deleteRecette = (s, id) => deleteDoc(s, 'recettes/' + s.uid + '-' + id);
+
 // ----- livre d'or : badge « membre » -----
 // Un mot signé avec un compte laisse une empreinte : livre_membres/<sha256(pseudo|texte)> = {uid, at}.
 // Le mot lui-même reste dans le classeur (modéré par Tito) ; l'empreinte dit seulement « écrit par un membre ».
@@ -357,7 +367,7 @@ const API = {name: 'firebase', CONFIG, SyncError, signUp, signIn, refresh, fresh
   sendPasswordReset, confirmPasswordReset, changePassword, getDoc, setDoc, setCounted, deleteDoc, listDocs, deleteAccount, getKeyring, createKeyring, updateKeyring,
   getManifest, getPacks, commitPacks, pushVotes, pushFollows, getRating,
   pushSeen, scanGroup, communityTop, getQuotes, setQuote, setHeart, reportQuote, allQuotes, deletePublic,
-  listPrises, setPrise, deletePrise, deletePrises, listMembresLivre, setMembreLivre, deleteMine};
+  listPrises, setPrise, deletePrise, deletePrises, listRecettes, setRecette, deleteRecette, listMembresLivre, setMembreLivre, deleteMine};
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 root.LIFSync = API;
 })(typeof window !== 'undefined' ? window : globalThis);
