@@ -659,7 +659,8 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   #sidebar{background:color-mix(in srgb, var(--bg) 60%, transparent); border-right:1px solid var(--fil);}
   .side-bottom{border-top-color:var(--fil);} .nav-sep{background:var(--fil);}
   #tabs .tab{border-radius:12px; padding:10px 12px;}
-  .side-btn{border-radius:12px;}
+  .side-btn{border-radius:12px; text-decoration:none;}
+  .more-sheet button[data-vers-hub]{color:var(--gold); border-bottom:1px solid var(--fil); border-radius:10px 10px 0 0;}
   .side-btn.primary, .side-btn.primary:hover{background:color-mix(in srgb, var(--gold) 15%, transparent); color:var(--gold);}
   .side-btn.primary:hover{background:color-mix(in srgb, var(--gold) 24%, transparent);}
   #pageTitle{font-size:32px; font-weight:600;}
@@ -920,6 +921,7 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   .theme-pick.tons{display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:4px;} .theme-pick.tons button{padding:7px 2px;} .theme-pick.tons .sw{width:100%; max-width:52px; height:34px; border-color:var(--border2);}
   .tons-t{margin:16px 0 6px; font-size:13.5px; color:var(--muted);}
   footer{text-align:center; line-height:1.9;} footer .liens{display:flex; flex-wrap:wrap; justify-content:center; gap:4px 22px; margin-bottom:8px;} footer .liens a{padding:8px 0; color:var(--text); font-size:14px; text-decoration:underline; text-decoration-color:var(--faint); text-underline-offset:4px;} footer .liens a:hover{color:var(--gold);}
+  footer .liens a[data-hub]{flex-basis:100%; color:var(--gold);}
   footer .origine{margin:8px auto 0; max-width:46em; font-size:12px; line-height:1.5;} footer .origine a{color:inherit;}
   @media (max-width:640px){ #topbar{gap:10px;} #topbar .logo{display:block;} .coin .moment-btn{display:none;} .coin{gap:8px;} .search-box{min-width:0;} #idRech{position:fixed; left:14px; right:14px; top:calc(var(--top-h) + 8px);} }
 </style>
@@ -929,6 +931,7 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   <div class="brand"><img src="icons/icon-192.png" alt=""> <span>Lost in Frames</span></div>
   <nav id="tabs"></nav>
   <div class="side-bottom">
+    <a class="side-btn" data-hub href="https://lostbutfree.github.io/" title="Revenir au site Lost but Free"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg><span>Lost but Free</span></a>
     <button class="side-btn primary" id="scanBtn" title="Relire le disque : nouveaux fichiers, renommés, déplacés"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg><span>Mettre à jour</span></button>
     <div id="scanStatus"></div>
     <button class="side-btn" id="tmdbBtn" title="Charger affiches, résumés et épisodes depuis TMDB (Maj+clic : changer de clé)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m3 17 5-5 4 4 3-3 6 6"/></svg><span>Affiches & infos</span></button>
@@ -1025,7 +1028,7 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   </div>
 </main>
 <footer>
-  <nav class="liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="https://lostbutfree.github.io/suivre/" target="_blank" rel="noopener">Être prévenu</a><a href="https://lostbutfree.github.io/vie-privee/" target="_blank" rel="noopener">Vie privée</a></nav>
+  <nav class="liens" aria-label="Pied de page"><a data-hub href="https://lostbutfree.github.io/">← Lost but Free</a><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="https://lostbutfree.github.io/suivre/" target="_blank" rel="noopener">Être prévenu</a><a href="https://lostbutfree.github.io/vie-privee/" target="_blank" rel="noopener">Vie privée</a></nav>
   Made with ♥ by Tito <span title="Version de l'app">(__LIF_VERSION__)</span>
   <p class="origine">Affiches et informations : <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.</p>
 </footer>
@@ -4120,12 +4123,13 @@ function toggleMoreSheet(){
   const m = document.createElement('div');
   m.id = 'moreSheet'; m.className = 'more-sheet';
   const tab = id => TABS.find(t => t.id === id);
-  m.innerHTML = MORE_TABS.map(id => `<button data-go-tab="${id}">${SVG[tab(id).ic]}${esc(tab(id).label)}</button>`).join('')
+  m.innerHTML = `<button data-vers-hub><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>Retour à Lost but Free</button>` + MORE_TABS.map(id => `<button data-go-tab="${id}">${SVG[tab(id).ic]}${esc(tab(id).label)}</button>`).join('')
     + (CAN_PLAY ? `<button data-click="scanBtn">${SVG.refresh}Mettre à jour depuis le disque</button>` : '')
     + `<button data-click="tmdbBtn">${SVG.image}Affiches & infos</button>`
     + (syncInfo.state !== 'off' ? `<div class="ms-sync${syncInfo.state === 'error' ? ' err' : ''}" data-acc="1">${esc(syncText())}</div>` : '');
   document.body.appendChild(m);
   m.addEventListener('click', e => {
+    if (e.target.closest('[data-vers-hub]')){ location.href = LBF_URL; return; }
     const g = e.target.closest('[data-go-tab]'), c = e.target.closest('[data-click]');
     if (g){ closeMoreSheet(); goTab(g.dataset.goTab); window.scrollTo(0, 0); return; }
     if (c){ closeMoreSheet(); document.getElementById(c.dataset.click).click(); return; }
@@ -6876,6 +6880,7 @@ document.getElementById('saveNewBtn').onclick = () => {
   currentTab = cat === 'films' || cat === 'animeMovies' ? 'films' : 'series';
   render();
 };
+document.querySelectorAll('[data-hub]').forEach(a => { a.href = LBF_URL; });   // le hub de test depuis l'app de test
 document.getElementById('settingsBtn').onclick = () => openSettings();
 document.getElementById('compteBtn').onclick = () => { if (window.LIFAccount) openAccount(); else openSettings(); };
 document.getElementById('momentBtn').onclick = () => choisirMoment(moment() === 'light' ? 'dark' : 'light');
