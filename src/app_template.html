@@ -352,24 +352,8 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   .welcome p{margin:6px 0; font-size:14px;}
   .welcome .w-note{color:var(--muted); font-size:13px;}
   .disc-card .date-badge .cd{display:block; color:#fff; font-weight:700; font-size:10px; opacity:.9;}
-  .week-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:6px; max-width:640px;}
-  .wday{display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 2px 7px; border-radius:12px; border:1px solid var(--border); background:var(--bg2); color:var(--text); cursor:pointer; font:inherit; min-width:0;}
-  .wday .wd-l{font-size:11px; color:var(--muted); font-weight:700;}
-  .wday .wd-n{font-size:15px; font-weight:700;}
-  .wday .wd-dots{display:flex; flex-wrap:wrap; justify-content:center; gap:3px; min-height:9px; max-width:34px;}
-  .wday.past{opacity:.45;}
-  .wday.today{border-color:var(--gold);}
-  .wday.sel{background:var(--gold); color:#1a1200;}
-  .wday.sel .wd-l{color:#1a1200;}
   .wdot{width:8px; height:8px; border-radius:50%; display:inline-block; flex:none;}
   .wdot.film{background:#e6b655;} .wdot.series{background:#5aa9e6;} .wdot.anime{background:#e8629f;}
-  .wday.sel .wdot{box-shadow:0 0 0 1px rgba(26,18,0,.35);}
-  .week-list{max-width:640px; margin-top:10px; display:flex; flex-direction:column; gap:6px;}
-  .week-item{display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:10px; background:var(--bg2); border:1px solid var(--border); font-size:13.5px;}
-  .week-item[data-act]{cursor:pointer;}
-  .week-item .wi-sub{color:var(--muted); font-size:12px; margin-left:auto; white-space:nowrap;}
-  .week-legend{display:flex; gap:14px; font-size:11.5px; color:var(--muted); margin-top:8px; align-items:center;}
-  .week-legend span{display:inline-flex; align-items:center; gap:5px;}
   .sec-head{display:flex; align-items:baseline; gap:12px; margin-bottom:12px;}
   .sec-head h2{font-size:17px; margin:0; font-weight:700;}
   .sec-head h2 .count, .sec-head > .count{font-size:12.5px; color:var(--faint); font-weight:400;}
@@ -719,26 +703,68 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   .resume .follow-img{border-radius:var(--radius);}
   .resume-body{padding-right:52px;} .resume-ep b{color:var(--text);}
   .resume-acts{position:static;} .resume-acts .rond-btn{position:absolute; right:0; top:auto; bottom:4px;}
-  /* calendrier : l'affiche de la sortie remplit la case du jour */
-  .week .sec-head{flex-wrap:wrap;} .week-legend{margin:0 0 0 auto;}
-  .week-grid{gap:10px; max-width:none;}
-  .wday{position:relative; isolation:isolate; overflow:hidden; aspect-ratio:1/1.12; max-height:210px; width:100%; align-items:flex-start; justify-content:flex-start; gap:0; padding:12px 14px; border:0; border-radius:18px; background:color-mix(in srgb, var(--text) 5%, transparent); transition:transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .2s;}
-  .wday:hover{transform:translateY(-3px);}
-  .wday img{position:absolute; inset:0; z-index:-2; width:100%; height:100%; object-fit:cover; object-position:center 25%; opacity:0; transition:opacity .4s, transform .5s;} .wday img.ok{opacity:1;} .wday:hover img{transform:scale(1.05);}
-  .wday.plein::before{content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(180deg, rgba(8,6,5,.78), rgba(8,6,5,.12) 55%, rgba(8,6,5,.6));}
-  .wday .wd-l{font-size:12.5px; font-weight:500; color:var(--muted);} .wday .wd-n{font-family:var(--titles); font-size:30px; font-weight:600; line-height:1.1;}
-  .wday.plein{color:#fff;} .wday.plein .wd-l{color:rgba(255,255,255,.8);}
-  .wday .wd-dots{margin-top:auto; max-width:none; align-items:center; gap:4px;} .wday .wd-dots b{font-size:11px;}
-  .wday.past{opacity:1;} .wday.past img.ok{opacity:.45;} .wday.past:not(.plein){opacity:.7;}
-  .wday.today .wd-l, .wday.today:not(.plein) .wd-n{color:var(--gold); font-weight:600;}
-  .wday.sel{background:color-mix(in srgb, var(--text) 9%, transparent); color:var(--text); box-shadow:inset 0 0 0 2px var(--gold);} .wday.sel::after{content:''; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 2px var(--gold);} .wday.sel.plein{color:#fff;} .wday.sel .wd-l{color:var(--muted);} .wday.sel.plein .wd-l{color:rgba(255,255,255,.8);} .wday.sel.today .wd-l{color:var(--gold);}
-  .wday.sel .wdot{box-shadow:none;}
-  .week-jour{margin:20px 0 10px; font-weight:600; font-size:14.5px;}
-  .week-list{max-width:none; margin:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap:14px 24px;}
-  .week-item, .week-item[data-act]{background:none; border:0; padding:0; border-radius:0; gap:14px; min-width:0;}
-  .wi-img{flex:none; width:104px; aspect-ratio:16/9.5; border-radius:11px; overflow:hidden; background:color-mix(in srgb, var(--text) 7%, transparent);} .wi-img img{width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .3s;} .wi-img img.ok{opacity:1;}
-  .wi-txt{display:flex; flex-direction:column; gap:4px; min-width:0;} .wi-txt b{font-weight:600; font-size:14.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  .week-item .wi-sub{margin:0; display:flex; align-items:center; gap:7px; font-size:12.5px;}
+  .count{color:var(--muted);} .disc-card .cover .type-icon{display:none !important;}
+  .stat-box, .rec{border:0; border-radius:20px; background:color-mix(in srgb, var(--text) 5%, transparent);} .hint{border:0; border-radius:16px; background:color-mix(in srgb, var(--text) 4%, transparent);}
+  .sortie .seen-badge{display:grid; place-items:center; width:26px; height:26px; padding:0; border-radius:50%;}
+  .acc-haut{display:flex; justify-content:flex-end; margin:-60px 0 26px; height:40px;} .choix-btn{display:inline-flex; align-items:center; gap:9px;} .choix-btn .ic{width:19px; height:19px;}
+  .welcome + .acc-haut{margin-top:0;}
+  .sec-head .link-btn .ic{width:16px; height:16px; margin-right:7px; vertical-align:-3px;}
+  .fl{display:inline-flex; gap:6px; margin-left:auto;} .link-btn + .fl{margin-left:12px;}
+  .fl button{width:32px; height:32px; border-radius:50%; border:0; background:color-mix(in srgb, var(--text) 7%, transparent); color:var(--text); font-size:18px; line-height:1; cursor:pointer; transition:background .2s;} .fl button:hover{background:color-mix(in srgb, var(--text) 16%, transparent);}
+  /* sorties : la bande des jours, puis les affiches rangées par jour */
+  .bande{display:flex; gap:4px; margin:0 0 22px; overflow-x:auto; scrollbar-width:none;} .bande::-webkit-scrollbar{display:none;}
+  .jour{flex:1 0 46px; display:flex; flex-direction:column; align-items:center; gap:3px; padding:9px 0 8px; border:0; border-radius:16px; background:none; color:var(--text); font:inherit; cursor:pointer; transition:background .2s;}
+  .jour span{font-size:11.5px; color:var(--muted);} .jour b{font-size:18px; font-weight:600;} .jour .pts{display:flex; gap:3px; height:6px;} .jour .wdot{width:6px; height:6px;}
+  .jour:not(.vide):hover, .jour.sel{background:color-mix(in srgb, var(--text) 9%, transparent);} .jour.vide{cursor:default;} .jour.vide b{color:var(--muted); font-weight:400;}
+  .jour.auj b{color:var(--on-gold); background:var(--gold); border-radius:999px; min-width:32px; padding:3px 6px; margin:-3px 0; text-align:center; font-weight:600;}
+  .agenda{position:relative; display:flex; gap:30px; overflow-x:auto; scrollbar-width:none; scroll-behavior:smooth;} .agenda::-webkit-scrollbar{display:none;}
+  .ag-jour{flex:none;} .ag-nom{font-size:14px; font-weight:600; margin:0 0 12px;} .ag-liste{display:flex; gap:14px;} .ag-jour.vise .cover{animation:vise .7s ease;}
+  @keyframes vise{40%{transform:translateY(-6px);}}
+  .sortie, .idee{display:flex; flex-direction:column; gap:3px; min-width:0; width:138px; padding:0; border:0; background:none; color:var(--text); font:inherit; text-align:left; cursor:pointer;}
+  .grid > .sortie{width:auto;} .sortie .cover, .idee .cover{width:100%; margin-bottom:7px; transition:transform .25s cubic-bezier(.2,.8,.2,1);} .sortie:hover .cover, .idee:hover .cover{transform:translateY(-4px);}
+  .so-t{font-size:13.5px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%;} .so-s{display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); min-width:0;}
+  /* vue du mois */
+  .mois-tete{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 54px 20px 0;} .mois-tete h2{margin:0; font-size:28px;} .mois-nav{display:flex; align-items:center; gap:8px; margin-left:auto;}
+  .mois-nav .rond-btn{font-size:22px; line-height:1;}
+  .mois-grille{display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:6px; margin-bottom:24px; touch-action:pan-y;} .mois-l{font-size:12px; color:var(--muted); text-align:center; padding-bottom:4px;}
+  .mj{position:relative; isolation:isolate; overflow:hidden; aspect-ratio:1/.82; border:0; border-radius:12px; background:color-mix(in srgb, var(--text) 4%, transparent); color:var(--muted); font:inherit; cursor:pointer;}
+  .mj b{position:absolute; left:9px; top:7px; font-size:14px; font-weight:500;} .mj i{position:absolute; right:7px; bottom:6px; font-style:normal; font-size:11px; font-weight:600; padding:2px 6px; border-radius:999px; background:rgba(8,6,5,.72); color:#fff;}
+  .mj img{position:absolute; inset:0; z-index:-1; width:100%; height:100%; object-fit:cover; object-position:center 22%; opacity:0; transition:opacity .3s;} .mj img.ok{opacity:1;} .mj.passe img.ok{opacity:.5;}
+  .mj.plein{color:#fff; background:#1b1613;} .mj.plein::before{content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(160deg, rgba(8,6,5,.75), transparent 48%);} .mj.plein b{font-weight:600;}
+  .mj.auj b{background:var(--gold); color:var(--on-gold); border-radius:999px; padding:1px 7px; left:5px; top:5px; font-weight:600;} .mj.sel{box-shadow:0 0 0 2px var(--modal), 0 0 0 4px var(--gold);}
+  .mois-liste{overflow-x:auto; min-height:262px; align-items:flex-start; scrollbar-width:none;} .mois-liste .sortie{flex:none;}
+  /* on regarde quoi ? */
+  .modal-choix{max-width:660px;} .modal-choix h2{margin:0 50px 20px 0; font-size:28px;}
+  .cx-l{display:flex; align-items:baseline; gap:14px; margin-bottom:10px;} .cx-l > span{flex:none; width:66px; font-size:13px; color:var(--muted);} .cx-l .seg{display:flex; flex-wrap:wrap; gap:4px; background:none; border:0; padding:0;}
+  .cx-l .chip, .genres-bar .chip{flex:none; border:0; border-radius:999px; padding:8px 14px; font:inherit; font-size:13px; background:color-mix(in srgb, var(--text) 6%, transparent); color:var(--text); cursor:pointer;} .cx-l .chip.active, .genres-bar .chip.active{background:var(--gold); color:var(--on-gold);}
+  .cx-res{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:16px; margin:24px 0 20px; min-height:200px;} .cx-res > .count{grid-column:1/-1; align-self:center; text-align:center;}
+  .idee{width:auto; animation:pioche .45s cubic-bezier(.2,.8,.2,1) both; animation-delay:calc(var(--i) * 70ms);} @keyframes pioche{from{opacity:0; transform:translateY(26px) rotate(calc((var(--i) - 1) * 5deg));}}
+  .cx-mel{display:flex; align-items:center; justify-content:center; gap:9px; margin:0 auto;}
+  /* genres visibles sur Films */
+  .genres-bar{display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; margin:-8px 0 26px; position:relative;} .genres-bar::-webkit-scrollbar{display:none;}
+  /* fiches : bande-annonce, acteurs */
+  .detail-acts .ba{display:inline-flex; align-items:center; gap:8px; text-decoration:none;} .ba .ic{width:17px; height:17px;}
+  .distrib{margin-top:30px;} .distrib .set-h{margin:0; padding:0; border:0;} .row.visages{grid-auto-columns:92px; gap:14px;}
+  .visage{display:flex; flex-direction:column; align-items:center; gap:3px; padding:0; border:0; background:none; color:var(--text); font:inherit; font-size:12.5px; line-height:1.25; text-align:center; cursor:pointer; scroll-snap-align:start;} .visage b{font-weight:600;} .visage .count{font-size:11.5px;}
+  .vi{position:relative; width:78px; height:78px; border-radius:50%; overflow:hidden; display:grid; place-items:center; margin-bottom:6px; background:hsl(var(--h) 25% 28%); color:#fff; font-size:20px; transition:transform .2s;} .vi img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 20%;} .visage:hover .vi{transform:scale(1.06);}
+  .dd-meta, .dd-date{color:var(--muted);} .dd-date{color:var(--gold);} .dd-non{padding-left:0;}
+  /* coche : petit rebond, puis on passe à la suite */
+  .rond-btn.fait{background:var(--green); color:#04140b; border-color:transparent; animation:coche .35s cubic-bezier(.3,1.6,.5,1);} @keyframes coche{0%{transform:scale(.7);} 60%{transform:scale(1.18);}}
+  /* univers */
+  .univers{display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:30px 20px;} .univ{display:flex; flex-direction:column; gap:4px; min-width:0; padding:0; border:0; background:none; color:var(--text); font:inherit; text-align:left; cursor:pointer;}
+  .univ-im{display:grid; grid-template-columns:1fr 1fr; gap:3px; aspect-ratio:1/1; border-radius:22px; overflow:hidden; margin-bottom:9px; place-items:stretch; background:hsl(var(--h) 22% 20%); transition:transform .25s cubic-bezier(.2,.8,.2,1);} .univ:hover .univ-im{transform:translateY(-4px);}
+  .univ-im img{width:100%; height:100%; min-height:0; object-fit:cover; opacity:0; transition:opacity .3s;} .univ-im img.ok{opacity:1;} .univ-im.n1, .univ-im.n0{grid-template-columns:1fr;} .univ-im.n3 img:first-child{grid-row:span 2;} .univ-im .mono{place-self:center;}
+  .univ b{font-family:var(--titles); font-size:18px; font-weight:600;} .univ .progress{display:block; margin-top:6px; overflow:hidden;} .univ .progress > span{display:block; height:100%; background:var(--gold);}
+  .univ-aide{margin-top:34px;} .univ-tete{display:flex; align-items:center; gap:16px; margin:0 0 24px;} .univ-tete h2{margin:0; font-family:var(--titles); font-size:26px; font-weight:600;} .univ-tete .rond-btn{font-size:22px;}
+  /* découvrir */
+  .disc-aide{margin:-8px 0 14px;} .group .sec-head{margin-bottom:14px;}
+  /* ton année */
+  .annee{position:relative; isolation:isolate; overflow:hidden; border-radius:26px; padding:34px 34px 30px; margin:0 0 30px; background:#17110d; color:#fff;}
+  .annee-im{position:absolute; inset:0; z-index:-1; display:grid; grid-auto-flow:column; grid-auto-columns:1fr; opacity:.5;} .annee-im::after{content:''; position:absolute; inset:0; background:linear-gradient(90deg, #17110d 12%, rgba(23,17,13,.45));} .annee-im img{width:100%; height:100%; min-height:0; object-fit:cover; opacity:0;} .annee-im img.ok{opacity:1;}
+  .annee h2{margin:0 0 18px; font-family:var(--titles); font-size:28px; font-weight:600;} .annee-n{display:flex; flex-wrap:wrap; gap:14px 40px;} .annee-n div{display:flex; flex-direction:column;} .annee-n b{font-family:var(--titles); font-size:46px; font-weight:600; line-height:1;} .annee-n span{font-size:14px; opacity:.8;} .annee p{margin:20px 0 0; font-size:14.5px;}
+  /* l'affiche qui devient la fiche */
+  ::view-transition-group(affiche){animation-duration:.32s; animation-timing-function:cubic-bezier(.2,.8,.2,1);} ::view-transition-old(root), ::view-transition-new(root){animation-duration:.22s;}
+  ::view-transition-old(affiche), ::view-transition-new(affiche){height:100%; width:100%; object-fit:cover; overflow:clip; border-radius:16px;}
   .tonight{background:none; border:0; padding:0;} .tonight-title{font-size:26px; font-weight:600;}
   .tiles{display:flex; flex-wrap:wrap; gap:10px; max-width:none;}
   .tile{flex-direction:row; align-items:center; gap:9px; border-radius:999px; padding:11px 18px; border-color:var(--fil); background:color-mix(in srgb, var(--text) 4%, transparent);}
@@ -782,7 +808,7 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   /* mouvement */
   @keyframes monte{from{opacity:0; transform:translateY(14px);}} @keyframes parait{from{opacity:0;}}
   main.entre{animation:monte .28s cubic-bezier(.2,.8,.2,1);}
-  @media (prefers-reduced-motion:reduce){.overlay, .modal, main.entre, .tri-panneau, .more-sheet{animation:none !important;} .card:hover .cover{transform:none;}}
+  @media (prefers-reduced-motion:reduce){.overlay, .modal, main.entre, .tri-panneau, .more-sheet, .idee, .rond-btn.fait, .ag-jour.vise .cover{animation:none !important;} .card:hover .cover{transform:none;}}
 
   @media (max-width:640px){
     main, footer{padding-left:16px; padding-right:16px;}
@@ -805,8 +831,14 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
     .toolbar{gap:8px; padding:0 0 20px;} .toolbar > .seg{margin-left:-6px;} .toolbar > .seg .chip{padding:8px 13px;}
     .toolbar:has(.tri-panneau:not([hidden])){z-index:70;}
     .grid{gap:20px 12px;}
-    .week-grid{gap:5px;} .wday{aspect-ratio:auto; height:104px; padding:9px 2px 8px; align-items:center; border-radius:14px;} .wday .wd-l{font-size:11px;} .wday .wd-n{font-size:21px;} .wday .wd-dots{gap:3px; min-height:8px; flex-wrap:nowrap;} .wday .wdot{width:7px; height:7px;} .wday .wd-dots .wdot:nth-of-type(n+4){display:none;}
-    .week-legend{font-size:11px; gap:9px;} .week .sec-head .count{display:none;}
+    .acc-haut{margin:-52px 0 20px;} .choix-btn{padding:9px 15px;}
+    .bande{margin:0 -16px 18px; padding:0 12px;} .jour{flex:0 0 50px;}
+    .agenda, .genres-bar{margin-right:-16px; padding-right:16px;} .genres-bar{margin-left:-16px; padding-left:16px;} .sortie{width:118px;} .agenda{gap:24px;}
+    .mois-tete{margin-right:0; gap:4px 10px;} .mois-tete h2{font-size:25px; width:100%; padding-right:54px;} .mois-grille{gap:4px;} .mj{aspect-ratio:1/1.3; border-radius:9px;} .mj b{left:6px; top:4px; font-size:13px;} .mj.auj b{left:3px; top:3px; padding:1px 5px;} .mj i{right:3px; bottom:3px; padding:1px 5px; font-size:10px;}
+    .mois-liste{margin-right:-18px;}
+    .cx-l{flex-direction:column; gap:7px; margin-bottom:16px;} .cx-res{gap:11px;}
+    .univers{grid-template-columns:1fr 1fr; gap:24px 14px;} .univ-im{border-radius:18px;} .univ b{font-size:16px;}
+    .annee{padding:26px 22px;} .annee-n{gap:12px 26px;} .annee-n b{font-size:38px;} .annee-im img:nth-child(n+5){display:none;}
     .card-title{font-size:12.5px;}
     .disc-card .toggle{font-size:14px; padding:7px 0;} .disc-card .toggle span{display:none;} .disc-card .toggles{gap:5px;}
     .row{margin-right:-16px; padding-right:16px;} .row.row-wide{grid-auto-columns:min(76%, 300px);}
@@ -1899,7 +1931,7 @@ function matchSearch(...texts){
 }
 
 // ---------- Rendu ----------
-const SVG = {"home": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z\"/></svg>", "film": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4M3 12h18\"/></svg>", "tv": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"2.5\" y=\"6\" width=\"19\" height=\"13\" rx=\"2\"/><path d=\"m8 2.5 4 3.5 4-3.5\"/></svg>", "anime": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 3l2.1 6.4L21 12l-6.9 2.6L12 21l-2.1-6.4L3 12l6.9-2.6z\"/></svg>", "planet": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"5.5\"/><path d=\"M4.5 17.5C2 20 5 21 9.5 19.2c3-1.2 6.5-3.6 9-6.3 3.5-3.8 2.8-6.2-1.2-4.7\"/></svg>", "compass": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m15.5 8.5-2 5-5 2 2-5z\"/></svg>", "heart": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 20s-7.5-4.6-9.2-9.4A4.7 4.7 0 0 1 12 7a4.7 4.7 0 0 1 9.2 3.6C19.5 15.4 12 20 12 20z\"/></svg>", "chart": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 20V11M10 20V5M16 20v-6M2 20h20\"/></svg>", "refresh": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M20 12a8 8 0 1 1-2.3-5.7\"/><path d=\"M20 4v5h-5\"/></svg>", "image": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.8\"/><path d=\"m3 17 5-5 4 4 3-3 6 6\"/></svg>", "settings": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1\"/></svg>", "search": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-4-4\"/></svg>"};
+const SVG = {"cal": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"3\"/><path d=\"M3.5 10h17M8 3v4M16 3v4\"/></svg>", "des": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"4\"/><circle cx=\"9\" cy=\"9\" r=\".9\"/><circle cx=\"15\" cy=\"15\" r=\".9\"/><circle cx=\"15\" cy=\"9\" r=\".9\"/><circle cx=\"9\" cy=\"15\" r=\".9\"/></svg>", "home": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z\"/></svg>", "film": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4M3 12h18\"/></svg>", "tv": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"2.5\" y=\"6\" width=\"19\" height=\"13\" rx=\"2\"/><path d=\"m8 2.5 4 3.5 4-3.5\"/></svg>", "anime": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 3l2.1 6.4L21 12l-6.9 2.6L12 21l-2.1-6.4L3 12l6.9-2.6z\"/></svg>", "planet": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"5.5\"/><path d=\"M4.5 17.5C2 20 5 21 9.5 19.2c3-1.2 6.5-3.6 9-6.3 3.5-3.8 2.8-6.2-1.2-4.7\"/></svg>", "compass": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m15.5 8.5-2 5-5 2 2-5z\"/></svg>", "heart": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 20s-7.5-4.6-9.2-9.4A4.7 4.7 0 0 1 12 7a4.7 4.7 0 0 1 9.2 3.6C19.5 15.4 12 20 12 20z\"/></svg>", "chart": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 20V11M10 20V5M16 20v-6M2 20h20\"/></svg>", "refresh": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M20 12a8 8 0 1 1-2.3-5.7\"/><path d=\"M20 4v5h-5\"/></svg>", "image": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.8\"/><path d=\"m3 17 5-5 4 4 3-3 6 6\"/></svg>", "settings": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1\"/></svg>", "search": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-4-4\"/></svg>"};
 const TABS = [{id: 'accueil', label: 'Accueil', ic: 'home'}, {id: 'films', label: 'Films', ic: 'film'}, {id: 'series', label: 'Séries', ic: 'tv'},
   {id: 'animes', label: 'Animes', ic: 'anime'}, {sep: 1}, {id: 'univers', label: 'Univers', ic: 'planet'}, {id: 'decouvrir', label: 'Découvrir', ic: 'compass'},
   {id: 'manquants', label: 'Ma liste', ic: 'heart', title: 'Tes envies et ce qu\'il te manque'}, {id: 'stats', label: 'Stats', ic: 'chart'}];
@@ -2035,7 +2067,7 @@ function groupOrder(a, b){
 }
 function renderFilms(){
   const genreSel = document.getElementById('genreFilter');
-  genreSel.style.display = '';
+  genreSel.style.display = 'none';   // le choix se fait avec les pastilles au-dessus de la grille
   const animeAsFilms = catalog.animeMovies.map(m => {
     const parts = (m.path || '').split('/');
     return Object.assign({}, m, {genre: parts.length > 1 ? parts[0] : 'Animes', franchise: parts.length > 2 ? parts[1] : null});
@@ -2050,6 +2082,7 @@ function renderFilms(){
   if (currentGenre && !groups.includes(currentGenre)) currentGenre = '';
   const label = {dossiers: 'Tous les dossiers', genres: 'Tous les genres', decennies: 'Toutes les décennies', alpha: 'Toutes les lettres', realisateurs: 'Tous les réalisateurs'}[sortMode];
   genreSel.innerHTML = `<option value="">${label}</option>` + groups.map(g => `<option ${g === currentGenre ? 'selected' : ''} value="${esc(g)}">${esc(g)}</option>`).join('');
+  const barre = groups.length > 1 && !animeOnly ? `<div class="genres-bar"><button class="chip${currentGenre ? '' : ' active'}" data-act="genre" data-g="">${label}</button>${groups.map(g => `<button class="chip${g === currentGenre ? ' active' : ''}" data-act="genre" data-g="${esc(g)}">${esc(g)}</button>`).join('')}</div>` : '';
   const byGroup = {};
   for (const it of items){
     const k = filmGroupKey(it);
@@ -2059,7 +2092,7 @@ function renderFilms(){
     (byGroup[k] = byGroup[k] || []).push(it);
   }
   const order = Object.keys(byGroup).sort(groupOrder);
-  if (!order.length) return animeOnly ? '' : '<div class="empty">Aucun film ne correspond.</div>';
+  if (!order.length) return animeOnly ? '' : barre + '<div class="empty">Aucun film ne correspond.</div>';
   let fresh = '';
   if (currentFilter === 'tous' && !currentGenre){
     const list = items.filter(it => flags(it).disque && isNewFilm(it)).sort((a, b) => addedAt[b.id] - addedAt[a.id] || dispTitle(a).localeCompare(dispTitle(b), 'fr', {numeric: true}));
@@ -2072,7 +2105,7 @@ function renderFilms(){
   }
   const byTitle = (a, b) => dispTitle(a).localeCompare(dispTitle(b), 'fr', {numeric: true});
   const byYear = (a, b) => (parseInt(dispYear(a), 10) || 9999) - (parseInt(dispYear(b), 10) || 9999) || byTitle(a, b);
-  return fresh + note + order.map(g => {
+  return barre + fresh + note + order.map(g => {
     const list = byGroup[g];
     let html = `<div class="group"><h2>${esc(g)} <span class="count">${list.length}</span></h2>`;
     if (sortMode !== 'dossiers'){
@@ -2112,7 +2145,6 @@ function resumeCard(n){
     </div></div>`;
 }
 // ---------- Accueil : la semaine des sorties (L M M J V S D, une bulle par sortie) ----------
-let weekSel = null;
 function weekDays(){
   const t = new Date(TODAY + 'T12:00:00'), dow = (t.getDay() + 6) % 7;   // lundi = 0
   return Array.from({length: 7}, (_, i) => { const d = new Date(t); d.setDate(t.getDate() - dow + i); return localDay(d); });
@@ -2135,7 +2167,7 @@ function weekReleases(days, episodesOnly){
   if (episodesOnly) return by;
   // films : suites de tes sagas et nouveaux films des réalisateurs que tu suis
   const kn = knownTitles(), seenM = new Set();
-  const film = (r, why) => { if (!r.d || r.d < first || r.d > last || seenM.has(r.id) || isKnown(kn, r)) return; seenM.add(r.id); add(r.d, {k: 'film', t: r.t, sub: why, p: r.p, img: r.p}); };
+  const film = (r, why) => { if (!r.d || r.d < first || r.d > last || seenM.has(r.id) || isKnown(kn, r)) return; seenM.add(r.id); add(r.d, {k: 'film', t: r.t, sub: why, p: r.p, img: r.p, r: Object.assign({g: [], o: '', y: (r.d || '').slice(0, 4)}, r)}); };
   const ownedColl = new Set();
   for (const it of catalog.films.concat(catalog.animeMovies, custom.filter(c => !c.wish))){ const md = movieMeta(it); if (md && md.coll) ownedColl.add(md.coll.id); }
   for (const cid of ownedColl){ const c = tmdbColl[cid]; if (c) for (const pt of c.parts || []) film({id: pt.id, k: 'movie', t: pt.title, d: pt.date, p: pt.poster}, 'saga ' + cleanCollName(c.name)); }
@@ -2171,26 +2203,248 @@ async function disableNotif(){
   KV.removeItem(NOTIF_KEY);
   try{ const reg = await navigator.serviceWorker.ready; await reg.periodicSync.unregister('lif-sorties'); }catch(e){}
 }
+// Les sorties : une bande de 14 jours, et dessous les affiches rangées jour par jour. Rien ne s'affiche pour un jour vide.
+const K_ORDRE = {anime: 0, series: 1, film: 2};
+let agendaItems = [];   // sorties affichées (accueil et mois), retrouvées par leur numéro au toucher
+const trierSorties = l => (l || []).slice().sort((a, b) => K_ORDRE[a.k] - K_ORDRE[b.k] || a.t.localeCompare(b.t, 'fr'));
+function joursDepuis(depart, n){ const t = new Date(depart + 'T12:00:00'); return Array.from({length: n}, (_, i) => { const d = new Date(t); d.setDate(t.getDate() + i); return localDay(d); }); }
+function nomJour(d){
+  const n = Math.round((Date.parse(d + 'T12:00:00') - Date.parse(TODAY + 'T12:00:00')) / 864e5);
+  if (n === 0) return 'Aujourd\u2019hui';
+  if (n === 1) return 'Demain';
+  if (n === -1) return 'Hier';
+  const j = new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', {weekday: n > 0 && n < 7 ? 'long' : 'short', day: 'numeric', month: n > 0 && n < 7 ? undefined : 'short'});
+  return j[0].toUpperCase() + j.slice(1);
+}
+function sortieHTML(x){
+  const i = agendaItems.push(x) - 1;
+  return `<button class="sortie" data-act="sortie" data-i="${i}"><span class="cover" style="--h:${hash(x.t) % 360}"><span class="mono">${esc(monogram(x.t))}</span>${x.p ? `<img class="poster" data-poster="${esc(x.p)}" alt="">` : ''}</span>
+    <span class="so-t">${esc(x.t)}</span><span class="so-s"><i class="wdot ${x.k}"></i>${esc(x.sub || '')}</span></button>`;
+}
+function ouvrirSortie(el){
+  const x = agendaItems[+el.dataset.i];
+  if (!x) return;
+  if (x.open) fluide(el, () => openShow(x.open)); else if (x.r) fluide(el, () => openDiscDetail(x.r));
+}
 function renderWeek(){
+  agendaItems = [];
   if (!Object.keys(tmdbTv).length) return '';
-  const days = weekDays(), by = weekReleases(days);
-  const n = days.reduce((a, d) => a + (by[d] || []).length, 0);
-  if (!weekSel || !days.includes(weekSel)) weekSel = (by[TODAY] && by[TODAY].length) ? TODAY : days.find(d => d > TODAY && by[d]) || TODAY;
-  const L = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'], order = {anime: 0, series: 1, film: 2};
-  const tri = l => (l || []).slice().sort((a, b) => order[a.k] - order[b.k] || a.t.localeCompare(b.t, 'fr'));
-  const sel = tri(by[weekSel]);
-  const jour = new Date(weekSel + 'T12:00:00').toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'});
-  const label = weekSel === TODAY ? 'Aujourd\u2019hui' : jour[0].toUpperCase() + jour.slice(1);
-  return `<section class="home-sec week"><div class="sec-head"><h2>Cette semaine</h2><span class="count">${n ? n + ' sortie' + (n > 1 ? 's' : '') : 'rien de prévu'}</span>
-      <div class="week-legend"><span><i class="wdot film"></i>Films</span><span><i class="wdot series"></i>Séries</span><span><i class="wdot anime"></i>Animes</span></div></div>
-    <div class="week-grid">${days.map((d, i) => { const l = tri(by[d]), im = l.find(x => x.p);
-      return `<button class="wday${d < TODAY ? ' past' : ''}${d === TODAY ? ' today' : ''}${d === weekSel ? ' sel' : ''}${im ? ' plein' : ''}" data-act="week-day" data-d="${d}" aria-pressed="${d === weekSel}" title="${esc(l.map(x => x.t).join(', '))}">
-        ${im ? `<img class="poster" data-poster="${esc(im.p)}" alt="">` : ''}
-        <span class="wd-l">${L[i]}</span><span class="wd-n">${+d.slice(8)}</span>
-        <span class="wd-dots">${l.slice(0, 4).map(x => `<i class="wdot ${x.k}"></i>`).join('')}${l.length > 4 ? `<b>+${l.length - 4}</b>` : ''}</span></button>`; }).join('')}</div>
-    <div class="week-jour">${esc(label)}</div>
-    <div class="week-list">${sel.length ? sel.map(x => `<div class="week-item"${x.open ? ` data-act="open-show" data-id="${esc(x.open)}"` : ''}><span class="wi-img">${x.img ? `<img class="poster" data-poster="${esc(x.img)}" alt="">` : ''}</span><span class="wi-txt"><b>${esc(x.t)}</b><span class="wi-sub"><i class="wdot ${x.k}"></i>${esc(x.sub || '')}</span></span></div>`).join('')
-      : '<div class="count">Rien ne sort ce jour-là.</div>'}</div></section>`;
+  const bande = joursDepuis(TODAY, 14);
+  let jours = bande, by = weekReleases(jours), pleins = jours.filter(d => by[d]);
+  // rien avant deux semaines : on montre les toutes prochaines sorties connues
+  if (!pleins.length){ jours = joursDepuis(TODAY, 120); by = weekReleases(jours); pleins = jours.filter(d => by[d]).slice(0, 4); }
+  const L = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+  return `<section class="home-sec agenda-sec"><div class="sec-head"><h2>À venir</h2><button class="link-btn" data-act="mois">${SVG.cal}Voir le mois</button></div>
+    <div class="bande">${bande.map(d => { const l = trierSorties(by[d]), date = new Date(d + 'T12:00:00');
+      return `<button class="jour${d === TODAY ? ' auj' : ''}${l.length ? '' : ' vide'}" data-act="jour" data-d="${d}"${l.length ? '' : ' disabled'} aria-label="${esc(nomJour(d))}, ${l.length ? l.length + ' sortie' + (l.length > 1 ? 's' : '') : 'rien de prévu'}"><span>${L[date.getDay()]}</span><b>${date.getDate()}</b><span class="pts">${[...new Set(l.map(x => x.k))].map(k => `<i class="wdot ${k}"></i>`).join('')}</span></button>`; }).join('')}</div>
+    ${pleins.length ? `<div class="agenda">${pleins.map(d => `<div class="ag-jour" data-jour="${d}"><div class="ag-nom">${esc(nomJour(d))}</div><div class="ag-liste">${trierSorties(by[d]).map(sortieHTML).join('')}</div></div>`).join('')}</div>`
+      : '<div class="count">Rien d\u2019annoncé pour l\u2019instant.</div>'}</section>`;
+}
+// Vue du mois : affiches dans les cases, et le détail du jour choisi dessous.
+let mois = null;
+function ouvrirMois(){
+  mois = {a: +TODAY.slice(0, 4), m: +TODAY.slice(5, 7) - 1, sel: TODAY};
+  const ov = document.createElement('div');
+  ov.className = 'overlay'; ov.id = 'moisOverlay';
+  ov.innerHTML = '<div class="modal modal-mois"></div>';
+  dessinerMois(ov);
+  document.body.appendChild(ov);
+  ov.addEventListener('click', e => {
+    if (e.target === ov || e.target.closest('.close')){ ov.remove(); return; }
+    const el = e.target.closest('[data-act]'); if (!el) return;
+    if (el.dataset.act === 'mois-va') changerMois(ov, +el.dataset.n);
+    if (el.dataset.act === 'mois-jour'){ mois.sel = el.dataset.d; dessinerMois(ov); }
+    if (el.dataset.act === 'sortie') ouvrirSortie(el);
+  });
+  // glisser à gauche ou à droite : mois suivant ou précédent
+  let x0 = null, y0 = 0;
+  ov.addEventListener('touchstart', e => { x0 = e.target.closest('.mois-grille') ? e.touches[0].clientX : null; y0 = e.touches[0].clientY; }, {passive: true});
+  ov.addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) changerMois(ov, dx < 0 ? 1 : -1); }, {passive: true});
+}
+function changerMois(ov, n){
+  const d = n ? new Date(mois.a, mois.m + n, 1, 12) : new Date(TODAY + 'T12:00:00');
+  mois = {a: d.getFullYear(), m: d.getMonth(), sel: null};
+  dessinerMois(ov);
+}
+function dessinerMois(ov){
+  const box = ov.querySelector('.modal'), haut = box.scrollTop;
+  const p = new Date(mois.a, mois.m, 1, 12), nb = new Date(mois.a, mois.m + 1, 0).getDate();
+  const jours = joursDepuis(localDay(p), nb), by = weekReleases(jours);
+  const ici = TODAY.slice(0, 7) === jours[0].slice(0, 7);
+  if (!mois.sel || !jours.includes(mois.sel)) mois.sel = ici ? TODAY : jours.find(d => by[d]) || jours[0];
+  const base = agendaItems.findIndex(x => x.mois); if (base >= 0) agendaItems.length = base;
+  const titre = p.toLocaleDateString('fr-FR', {month: 'long', year: 'numeric'}), l = trierSorties(by[mois.sel]);
+  const total = jours.reduce((n, d) => n + (by[d] || []).length, 0);
+  box.innerHTML = `<button class="close" title="Fermer">✕</button>
+    <div class="mois-tete"><h2>${esc(titre[0].toUpperCase() + titre.slice(1))}</h2><span class="count">${total ? total + ' sortie' + (total > 1 ? 's' : '') : 'rien de prévu'}</span>
+      <span class="mois-nav">${ici ? '' : '<button class="btn ghost small" data-act="mois-va" data-n="0">Aujourd\u2019hui</button>'}<button class="rond-btn" data-act="mois-va" data-n="-1" aria-label="Mois précédent">‹</button><button class="rond-btn" data-act="mois-va" data-n="1" aria-label="Mois suivant">›</button></span></div>
+    <div class="mois-grille">${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map(x => `<span class="mois-l">${x}</span>`).join('')}${'<span></span>'.repeat((p.getDay() + 6) % 7)}${jours.map(d => { const x = trierSorties(by[d]), im = x.find(y => y.p);
+      return `<button class="mj${x.length ? ' plein' : ''}${d === TODAY ? ' auj' : ''}${d < TODAY ? ' passe' : ''}${d === mois.sel ? ' sel' : ''}" data-act="mois-jour" data-d="${d}" aria-pressed="${d === mois.sel}" aria-label="${esc(nomJour(d))}, ${x.length} sortie${x.length > 1 ? 's' : ''}">${im ? `<img class="poster" data-poster="${esc(im.p)}" alt="">` : ''}<b>${+d.slice(8)}</b>${x.length > 1 ? `<i>+${x.length - 1}</i>` : ''}</button>`; }).join('')}</div>
+    <div class="ag-nom">${esc(nomJour(mois.sel))}</div>
+    <div class="ag-liste mois-liste">${l.length ? l.map(x => sortieHTML(Object.assign({mois: true}, x))).join('') : '<div class="count">Rien ce jour-là.</div>'}</div>`;
+  box.scrollTop = haut;
+  hydratePosters(box);
+}
+
+// ---------- On regarde quoi ? ----------
+// Trois idées tirées de ce que tu peux regarder : films pas encore vus (disque, liste d'envies) et épisodes en cours.
+const HUMEURS = [['', 'Peu importe'], ['rire', 'Rire'], ['frisson', 'Frissonner'], ['evasion', 'M\u2019évader'], ['emotion', 'Être ému'], ['action', 'De l\u2019action'], ['anime', 'Animation']];
+const HUMEUR_GENRES = {rire: /com[ée]die/i, frisson: /horreur|thriller|myst[èe]re|crime/i, evasion: /science|fantas|aventure/i, emotion: /drame|romance|musique/i, action: /action|guerre|western/i, anime: /animation/i};
+const TEMPS = [['', 'J\u2019ai le temps'], ['100', 'Moins d\u20191 h 40'], ['60', 'Moins d\u20191 h']];
+let choix = {quoi: '', humeur: '', temps: '', graine: 0, tour: 0};
+function duree(min){ return min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}` : min + ' min'; }
+function idees(){
+  const out = [];
+  if (choix.quoi !== 'episode'){
+    const vus = new Set(), films = catalog.films.concat(catalog.animeMovies, custom.filter(c => (c.cat === 'films' || c.cat === 'animeMovies')));
+    for (const it of films){
+      const f = flags(it), t = tmdb[it.id] || {}, cle = t.tmdbId || it.id;
+      if (f.vu || !(f.disque || f.possede || it.wish) || vus.has(cle)) continue;
+      vus.add(cle);
+      const md = movieMeta(it) || {};
+      out.push({id: it.id, film: true, t: stripYear(dispTitle(it)), rt: md.rt || 0, g: (md.genres || []).concat(isAnimeItem(it) ? ['Animation'] : []), sub: it.wish ? 'dans ta liste' : f.disque ? 'sur ton disque' : 'à toi'});
+    }
+  }
+  if (choix.quoi !== 'film') for (const n of nextUp(null)){
+    const tv = tvDataFor(n.sh);
+    out.push({id: n.sh.id, t: n.sh.name, rt: n.it.rt || (tv && tv.tv.rt) || 0, g: n.sh.cat === 'animes' ? ['Animation'] : (tv && tv.tv.genres) || [], sub: itemLabel(n.it)});
+  }
+  const h = HUMEUR_GENRES[choix.humeur], max = +choix.temps;
+  return out.filter(x => (!h || x.g.some(g => h.test(g))) && (!max || (x.rt && x.rt <= max)));
+}
+function ouvrirChoix(){
+  choix.graine = Math.floor(Math.random() * 2 ** 31); choix.tour = 0;
+  const ov = document.createElement('div');
+  ov.className = 'overlay'; ov.id = 'choixOverlay';
+  const grp = (nom, k, l) => `<div class="cx-l"><span>${nom}</span><div class="seg">${l.map(([v, t]) => `<button class="chip" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div></div>`;
+  ov.innerHTML = `<div class="modal modal-choix"><button class="close" title="Fermer">✕</button><h2>On regarde quoi ?</h2>
+    ${grp('Je veux', 'quoi', [['', 'Tout'], ['film', 'Un film'], ['episode', 'Un épisode']])}${grp('Envie de', 'humeur', HUMEURS)}${grp('Durée', 'temps', TEMPS)}
+    <div class="cx-res"></div><button class="btn cx-mel" data-mel="1">${SVG.des}Trois autres idées</button></div>`;
+  document.body.appendChild(ov);
+  dessinerChoix(ov);
+  ov.addEventListener('click', e => {
+    if (e.target === ov || e.target.closest('.close')){ ov.remove(); return; }
+    const c = e.target.closest('[data-k]'), m = e.target.closest('[data-mel]'), o = e.target.closest('[data-idee]');
+    if (c){ choix[c.dataset.k] = c.dataset.v; choix.tour = 0; dessinerChoix(ov); }
+    else if (m){ choix.tour++; dessinerChoix(ov); }
+    else if (o) fluide(o, () => o.dataset.film ? openFilmDetail(o.dataset.idee) : openShow(o.dataset.idee));
+  });
+}
+function dessinerChoix(ov){
+  ov.querySelectorAll('[data-k]').forEach(b => { const on = choix[b.dataset.k] === b.dataset.v; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
+  const l = idees();
+  // ordre mélangé à l'ouverture ; « trois autres » avance de trois, sans répéter avant d'avoir fait le tour
+  const ordre = l.map(x => ({x, k: Math.imul(hash(x.id) ^ choix.graine, 1597334677) >>> 0})).sort((a, b) => a.k - b.k).map(y => y.x);
+  const mel = ordre.length <= 3 ? ordre : [0, 1, 2].map(i => ordre[(choix.tour * 3 + i) % ordre.length]);
+  ov.querySelector('.cx-res').innerHTML = mel.length ? mel.map((x, i) => `<button class="idee" style="--i:${i}" data-idee="${esc(x.id)}"${x.film ? ' data-film="1"' : ''}>${coverHTML(x.id, x.t, x.t, '', '')}<span class="so-t">${esc(x.t)}</span><span class="so-s">${esc([x.rt ? duree(x.rt) : '', x.sub].filter(Boolean).join(' · '))}</span></button>`).join('')
+    : '<div class="count">Rien ne colle à cette envie. Élargis un peu le choix.</div>';
+  ov.querySelector('.cx-mel').style.visibility = l.length > 3 ? '' : 'hidden';
+  hydratePosters(ov);
+}
+
+// ---------- Bande-annonce et acteurs (jamais de plateforme où regarder : choix de Tito) ----------
+const extras = new Map();
+const IMG_VISAGE = 'https://image.tmdb.org/t/p/w185';
+async function chargerExtra(k, id){
+  const cle = k + '-' + id;
+  if (extras.has(cle)) return extras.get(cle);
+  if (!tmdbKey() || navigator.onLine === false) return null;
+  const d = await tmdbGet(`/${k}/${id}`, {language: 'fr-FR', append_to_response: 'videos,credits', include_video_language: 'fr,en,null'});
+  const v = ((d.videos || {}).results || []).filter(x => x.site === 'YouTube' && /^[\w-]{6,20}$/.test(x.key || '') && /Trailer|Teaser/.test(x.type));
+  const pts = x => (x.type === 'Trailer' ? 4 : 0) + (x.iso_639_1 === 'fr' ? 2 : 0) + (x.official ? 1 : 0);
+  v.sort((a, b) => pts(b) - pts(a));
+  const x = {ba: v[0] ? v[0].key : null, bd: d.backdrop_path || null, g: (d.genres || []).map(g => g.name), rt: d.runtime || 0, o: d.overview || '',
+    cast: ((d.credits || {}).cast || []).slice(0, 14).map(c => ({id: c.id, n: c.name || '', r: c.character || '', p: c.profile_path || null}))};
+  extras.set(cle, x);
+  return x;
+}
+// Ajoute le bouton « Bande-annonce » et les acteurs à une fiche ouverte (tout de suite si on les a déjà).
+function completerFiche(ov, k, id){
+  if (!id) return;
+  const poser = x => {
+    if (!x || !ov.isConnected) return;
+    const acts = ov.querySelector('.detail-acts');
+    if (x.ba && acts && !ov.querySelector('.ba')) acts.insertAdjacentHTML('beforeend', `<a class="btn ghost ba" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v=${esc(x.ba)}">${SVG.film}Bande-annonce</a>`);
+    if (x.cast.length && !ov.querySelector('.distrib')){
+      const t = ov.querySelector('.avec-texte'); if (t) t.remove();
+      const sec = document.createElement('section'); sec.className = 'distrib';
+      sec.innerHTML = `<div class="sec-head"><h3 class="set-h">Distribution</h3></div><div class="row visages">${x.cast.map(c => `<button class="visage" data-perso="${c.id}" data-nom="${esc(c.n)}"><span class="vi" style="--h:${hash(c.n) % 360}"><span>${esc(monogram(c.n))}</span>${c.p ? `<img loading="lazy" src="${IMG_VISAGE + esc(c.p)}" alt="" data-retirer-si-erreur>` : ''}</span><b>${esc(c.n)}</b><span class="count">${esc(c.r)}</span></button>`).join('')}</div>`;
+      const m = ov.querySelector('.modal'), avant = m.querySelector('.related');
+      if (avant) m.insertBefore(sec, avant); else m.appendChild(sec);
+      sec.addEventListener('click', e => { const b = e.target.closest('[data-perso]'); if (b){ e.stopPropagation(); ouvrirPerso(+b.dataset.perso, b.dataset.nom); } });
+      poserFleches(sec);
+    }
+  };
+  const deja = extras.get(k + '-' + id);
+  if (deja) poser(deja); else chargerExtra(k, id).then(poser).catch(() => {});
+}
+// Un acteur : ses films et séries les plus connus, ceux que tu as vus ou possèdes en premier.
+function ouvrirPerso(id, nom){
+  const ov = document.createElement('div');
+  ov.className = 'overlay'; ov.style.zIndex = 145;
+  ov.innerHTML = `<div class="modal"><button class="close" title="Fermer">✕</button><h2>${esc(nom)}</h2><div class="perso-res"><div class="count">Chargement…</div></div></div>`;
+  document.body.appendChild(ov);
+  let liste = [];
+  ov.addEventListener('click', e => {
+    if (e.target === ov || e.target.closest('.close')){ ov.remove(); return; }
+    const el = e.target.closest('[data-n]'); if (!el) return;
+    const r = liste[+el.dataset.n], chez = trouverTmdb(r.k, r.id);
+    // une fiche à la fois : on ferme l'acteur et la fiche d'où l'on vient
+    document.querySelectorAll('body > .overlay').forEach(o => { if (o.id !== 'moisOverlay' && o.id !== 'choixOverlay') closeOverlay(o); });
+    if (chez) showById.has(chez) || isVirtualShow(chez) ? openShow(chez) : openFilmDetail(chez); else if (r.k === 'tv') openSeriesPreview(r); else openDiscDetail(r);
+  });
+  tmdbGet(`/person/${id}/combined_credits`, {language: 'fr-FR'}).then(d => {
+    const kn = knownTitles(), vus = new Set();
+    // les plateaux télé et cérémonies (genres 10767, 10763, 10764) noient les vrais rôles
+    liste = (d.cast || []).filter(x => !(x.genre_ids || []).some(g => g === 10767 || g === 10763 || g === 10764)).map(x => slim(x)).filter(r => (r.k === 'movie' || r.k === 'tv') && r.p && !vus.has(r.k + r.id) && vus.add(r.k + r.id));
+    const st = r => kn.seen[r.k].has(r.id) || kn.own[r.k].has(r.id) ? 2 : kn.wish[r.k].has(r.id) ? 1 : 0;
+    liste.sort((a, b) => (st(b) > 0) - (st(a) > 0) || b.vc - a.vc);
+    const n = liste.filter(st).length;
+    liste = liste.slice(0, 40);
+    ov.querySelector('.perso-res').innerHTML = (n ? `<p class="count">Tu en as déjà ${n} dans ta médiathèque.</p>` : '') + `<div class="grid">${liste.map((r, i) => `<button class="sortie" data-n="${i}"><span class="cover"><img class="poster ok" loading="lazy" src="${IMG_BASE + esc(r.p)}" alt="">${st(r) === 2 ? '<span class="seen-badge">✓</span>' : ''}</span><span class="so-t">${esc(r.t)}</span><span class="so-s">${esc([r.y, st(r) === 2 ? 'chez toi' : st(r) ? 'dans ta liste' : ''].filter(Boolean).join(' · '))}</span></button>`).join('')}</div>`;
+  }).catch(() => { ov.querySelector('.perso-res').innerHTML = '<div class="count">Impossible de charger sa liste pour l\u2019instant.</div>'; });
+}
+function trouverTmdb(k, id){
+  for (const it of catalog.films.concat(catalog.animeMovies, catalog.shows, custom)){ const t = tmdb[it.id]; if (t && +t.tmdbId === +id && (t.type === 'movie') === (k === 'movie')) return it.id; }
+  return null;
+}
+
+// ---------- Mouvement ----------
+// L'affiche touchée devient celle de la fiche. Sans prise en charge (ou animations réduites) : ouverture normale.
+function fluide(source, ouvrir){
+  const cov = source && source.closest && (source.querySelector('.cover, .follow-img') || source.closest('.cover, .follow-img'));
+  if (!cov || !document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches){ ouvrir(); return; }
+  cov.style.viewTransitionName = 'affiche';
+  let but = null;
+  const vt = document.startViewTransition(() => {
+    cov.style.viewTransitionName = '';
+    ouvrir();
+    const l = document.querySelectorAll('body > .overlay'), ov = l[l.length - 1];
+    if (!ov) return;
+    ov.classList.add('deja');
+    but = [...ov.querySelectorAll('.show-head .cover, .fiche-img')].find(x => x.offsetParent);
+    if (but) but.style.viewTransitionName = 'affiche';
+  });
+  vt.ready.catch(() => {});
+  vt.finished.catch(() => {}).then(() => { if (but) but.style.viewTransitionName = ''; });
+}
+// À la souris, deux flèches pour faire défiler une rangée (au doigt, on glisse).
+function poserFleches(racine){
+  if (!matchMedia('(hover:hover)').matches) return;
+  racine.querySelectorAll('.row, .agenda').forEach(z => {
+    const tete = z.parentNode.querySelector('.sec-head');
+    if (!tete || tete.querySelector('.fl') || z.scrollWidth <= z.clientWidth + 8) return;
+    const f = document.createElement('span'); f.className = 'fl';
+    f.innerHTML = '<button aria-label="Précédents">‹</button><button aria-label="Suivants">›</button>';
+    f.onclick = e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); z.scrollBy({left: (b === f.firstChild ? -1 : 1) * z.clientWidth * .8, behavior: 'smooth'}); };
+    tete.appendChild(f);
+  });
+}
+// Coché par erreur ? Un message laisse revenir en arrière.
+function annulable(id, nom){
+  document.querySelectorAll('.toast.annul').forEach(x => x.remove());
+  toastAction(`${nom} : vu`, 'Annuler', () => { setFlag(id, 'vu', false); invalidateViews(); render(); }, 6000);
+  document.getElementById('toasts').lastElementChild.classList.add('annul');
 }
 // Première visite (rien sur l'appareil) : une carte qui dit ce qu'est l'app. Elle disparaît dès le premier titre.
 function welcomeHTML(){
@@ -2215,7 +2469,7 @@ function majFond(next){
   loadPoster(f.firstChild);
 }
 function renderHome(){
-  let html = welcomeHTML() + quoteDayHTML() + renderWeek();
+  let html = welcomeHTML() + (catalog.films.length || catalog.shows.length || custom.length ? `<div class="acc-haut"><button class="btn choix-btn" data-act="choix">${SVG.des}On regarde quoi ?</button></div>` : '') + renderWeek();
   // 1. reprendre
   const next = nextUp(null);
   majFond(next);
@@ -2263,6 +2517,7 @@ function renderHome(){
     .map(id => ({id, at: state[id].at, it: findItem(id)})).filter(x => x.it && !x.it.ghost && !showById.has(x.id))
     .sort((a, b) => b.at - a.at).slice(0, 20);
   if (recent.length) html += rowHTML('Vus récemment', '', recent.map(x => movieCard(x.it, filmIcon(x.it))).join(''), null);
+  html += quoteDayHTML();
   // 6. raccourcis
   const nAvoir = pool.length;
   const nCours = next.length;
@@ -2272,6 +2527,7 @@ function renderHome(){
     <button class="tile" data-go="series"><span class="tile-n">${nCours}</span><span>séries en cours</span></button>
     <button class="tile" data-go="manquants"><span class="tile-n">${nWish}</span><span>titres dans ma liste</span></button>
     <button class="tile" data-go="decouvrir">${SVG.compass}<span>Idées à découvrir</span></button>
+    ${/-(12|01)-/.test(TODAY) ? `<button class="tile" data-go="stats">${SVG.chart || ''}<span>Mon année ${anneeBilan()}</span></button>` : ''}
   </div></section>`;
   return html || '<div class="empty">Lance « Mettre à jour » (à gauche) pour lire ton disque.</div>';
 }
@@ -2396,7 +2652,7 @@ function render(){
   animeExclude = !searchTerm && (currentTab === 'films' || currentTab === 'series');
   document.body.dataset.page = searchTerm ? 'recherche' : currentTab;
   if (!['films', 'series', 'animes', 'univers'].includes(currentTab)) closeTri();
-  document.getElementById('pageTitle').textContent = searchTerm ? 'Recherche' : PAGE_TITLES[currentTab] || '';
+  document.getElementById('pageTitle').textContent = searchTerm ? 'Recherche' : currentTab === 'accueil' ? (new Date().getHours() >= 18 || new Date().getHours() < 5 ? 'Bonsoir' : 'Bonjour') : PAGE_TITLES[currentTab] || '';
   renderTabs();
   // l'ancien filtre « En cours » (retiré) peut revenir d'une vue gardée : retour à « Tous »
   if (currentFilter === 'encours'){
@@ -2429,7 +2685,8 @@ function render(){
     document.getElementById('genreFilter').style.display = 'none';
     document.getElementById('sortMode').style.display = 'none';
   }
-  hydratePosters(content);
+  hydratePosters(content); poserFleches(content);
+  const gc = content.querySelector('.genres-bar .active'); if (gc) gc.parentNode.scrollLeft = gc.offsetLeft - 60;
   window.scrollTo(0, scrollY);
   renderStats();
   const ls = KV.getItem(KEYS.lastScan);
@@ -2565,8 +2822,9 @@ function renderShowPanel(){
     ${relatedHTML('show', sh)}
   </div>`;
   document.body.appendChild(ov);
+  hydratePosters(ov); heroBackdrop(ov); poserFleches(ov);
+  if (t.type !== 'movie') completerFiche(ov, 'tv', t.tmdbId);
   ov.querySelector('.modal').scrollTop = scroll;
-  hydratePosters(ov); heroBackdrop(ov);
   ov.addEventListener('click', onShowPanelClick);
   ov.addEventListener('change', e => {
     const id = e.target.dataset && e.target.dataset.ep;
@@ -3948,6 +4206,7 @@ function universeGrid(u){
     + u.shows.map(showCard).join('')
     + u.ghosts.map(g => { ghostIndex.set(g.id, g); return ghostCard(g); }).join('') + '</div>';
 }
+let universOuvert = '';
 function renderUniverses(){
   ghostIndex = new Map();
   const list = buildUniverses();
@@ -3957,16 +4216,23 @@ function renderUniverses(){
     if (!tops.has(top)) tops.set(top, []);
     tops.get(top).push(u);
   }
-  let html = `<div class="hint" style="margin-bottom:16px;">Chaque univers réunit ce qui va ensemble, quel que soit le dossier : films, séries, animes. Les grands univers (DC…) regroupent leurs sous-univers. Un titre mal placé ? Ouvre sa fiche, puis 🌌.</div>`;
-  if (!tops.size) return html + '<div class="empty">Aucun univers trouvé.</div>';
-  for (const top of [...tops.keys()].sort((a, b) => a.localeCompare(b, 'fr'))){
-    const parts = tops.get(top).sort((a, b) => (a.name === top ? -1 : b.name === top ? 1 : a.name.localeCompare(b.name, 'fr')));
-    html += `<div class="group"><h2>${esc(top)} <span class="count">${universeStatsLine(parts)}</span></h2>`;
-    if (parts.length === 1 && parts[0].name === top) html += universeGrid(parts[0]);
-    else for (const u of parts) html += `<div class="franchise-label">${esc(u.name)} <span class="count">· ${universeStatsLine([u])}</span></div>` + universeGrid(u);
-    html += '</div>';
+  if (!tops.size) return '<div class="empty">Aucun univers trouvé.</div>';
+  if (universOuvert && tops.has(universOuvert)){
+    const top = universOuvert, parts = tops.get(top).sort((a, b) => (a.name === top ? -1 : b.name === top ? 1 : a.name.localeCompare(b.name, 'fr')));
+    return `<div class="univ-tete"><button class="rond-btn" data-act="univ" data-u="" aria-label="Tous les univers">‹</button><div><h2>${esc(top)}</h2><span class="count">${universeStatsLine(parts)}</span></div></div>`
+      + (parts.length === 1 && parts[0].name === top ? universeGrid(parts[0]) : parts.map(u => `<div class="franchise-label">${esc(u.name)} <span class="count">· ${universeStatsLine([u])}</span></div>` + universeGrid(u)).join(''));
   }
-  return html;
+  universOuvert = '';
+  return `<div class="univers">${[...tops.keys()].sort((a, b) => a.localeCompare(b, 'fr')).map(top => {
+    const parts = tops.get(top), films = parts.flatMap(u => u.films), shows = parts.flatMap(u => u.shows), gh = parts.flatMap(u => u.ghosts);
+    const im = shows.concat(films).map(x => (tmdb[x.id] || {}).poster).concat(gh.map(g => g.poster)).filter(Boolean).slice(0, 4);
+    const sortis = films.concat(gh.filter(g => !g.upcoming));
+    let tot = sortis.length, vus = sortis.filter(f => flags(f).vu).length;
+    for (const sh of shows){ const p = showProgress(sh); if (p.total){ tot++; vus += p.seen / p.total; } }
+    const n = films.length + shows.length + gh.length, pct = tot ? Math.round(100 * vus / tot) : 0;
+    return `<button class="univ" data-act="univ" data-u="${esc(top)}"><span class="univ-im n${im.length}" style="--h:${hash(top) % 360}">${im.length ? im.map(p => `<img class="poster" data-poster="${esc(p)}" alt="">`).join('') : `<span class="mono">${esc(monogram(top))}</span>`}</span>
+      <b>${esc(top)}</b><span class="count">${n} titre${n > 1 ? 's' : ''} · ${pct === 100 ? 'tout vu' : pct + ' % vu'}</span><span class="progress"><span style="width:${pct}%"></span></span></button>`; }).join('')}</div>
+    <div class="hint univ-aide">Un titre mal rangé ? Ouvre sa fiche, puis Options, puis Univers.</div>`;
 }
 function relatedHTML(kind, it){
   const u = universeOf(kind, it);
@@ -3982,7 +4248,7 @@ function relatedHTML(kind, it){
   const tile = (id, name, key, year, act, seen) => `<div class="rel-tile" data-act="${act}" data-id="${esc(id)}" title="${esc(name)}">
       ${coverHTML(id, name, key, '', year, seen ? '<span class="seen-badge">✓</span>' : '')}
       <div class="rel-name">${esc(stripYear(name))}</div></div>`;
-  return `<div class="related"><h3 class="set-h">🌌 Du même univers : ${esc(u)}</h3><div class="related-grid">
+  return `<div class="related"><h3 class="set-h">Du même univers : ${esc(u)}</h3><div class="related-grid">
     ${shows.map(sh => { const p = showProgress(sh); return tile(sh.id, sh.name, sh.name, (tmdb[sh.id] || {}).year || '', 'rel-show', p.total && p.seen === p.total); }).join('')}
     ${films.map(f => tile(f.id, dispTitle(f), f.franchise || dispTitle(f), dispYear(f), 'rel-film', flags(f).vu)).join('')}
     ${ghosts.map(g => `<div class="rel-tile ghost" data-act="rel-film" data-id="${esc(g.id)}" title="${esc(g.title)} : ${g.upcoming ? 'à venir' : 'pas sur le disque'}">
@@ -3997,7 +4263,7 @@ function sameDirectorHTML(it){
   const others = catalog.films.concat(catalog.animeMovies).filter(f => f.id !== it.id && (movieMeta(f) || {}).director && movieMeta(f).director.some(d => ds.includes(d)))
     .sort((a, b) => (parseInt(dispYear(a), 10) || 9999) - (parseInt(dispYear(b), 10) || 9999));
   if (!others.length) return '';
-  return `<div class="related"><h3 class="set-h">🎬 Du même réalisateur : ${esc(ds.join(', '))}</h3><div class="related-grid">
+  return `<div class="related"><h3 class="set-h">Du même réalisateur : ${esc(ds.join(', '))}</h3><div class="related-grid">
     ${others.map(f => `<div class="rel-tile" data-act="rel-film" data-id="${esc(f.id)}" title="${esc(dispTitle(f))}">
       ${coverHTML(f.id, dispTitle(f), f.franchise || dispTitle(f), '', dispYear(f), flags(f).vu ? '<span class="seen-badge">✓</span>' : '')}
       <div class="rel-name">${esc(stripYear(dispTitle(f)))}</div></div>`).join('')}
@@ -4188,7 +4454,7 @@ function renderFilmDetail(){
         ${md && md.orig && SL.norm(md.orig) !== SL.norm(stripYear(title)) ? `<div class="count">${esc(md.orig)}</div>` : ''}
         <div>${esc(meta)}</div>
         ${md && md.director && md.director.length ? `<div><span class="count">Réalisation :</span> ${esc(md.director.join(', '))}</div>` : ''}
-        ${md && md.cast && md.cast.length ? `<div><span class="count">Avec :</span> ${esc(md.cast.join(', '))}</div>` : ''}
+        ${md && md.cast && md.cast.length ? `<div class="avec-texte"><span class="count">Avec :</span> ${esc(md.cast.join(', '))}</div>` : ''}
         ${(md && md.overview) || t.overview ? `<div class="overview synopsis">${md && md.overview && md.ovEn ? '<span class="tag">EN</span> ' : ''}${esc((md && md.overview) || t.overview)}</div>` : ''}
         <div>Ma note : ${starsHTML(it.id)}</div>${communityHTML(it.id)}
         <div class="detail-acts big">
@@ -4214,7 +4480,8 @@ function renderFilmDetail(){
     ${it.ghost ? '' : sameDirectorHTML(it)}
   </div>`;
   document.body.appendChild(ov);
-  hydratePosters(ov); heroBackdrop(ov);
+  hydratePosters(ov); heroBackdrop(ov); poserFleches(ov);
+  completerFiche(ov, t.type === 'tv' ? 'tv' : 'movie', t.tmdbId);
   ov.addEventListener('click', async e => {
     if (e.target === ov){ closeFilmDetail(); return; }
     const el = e.target.closest('[data-act]');
@@ -4308,7 +4575,7 @@ function openWishSearch(){
 }
 function renderWishlist(){
   const list = wishes().sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
-  return `<div class="group"><h2>❤ Liste d'envies <span class="count">${list.length}</span></h2>
+  return `<div class="group"><h2>Mes envies <span class="count">${list.length}</span></h2>
     <div style="margin-bottom:12px;"><button class="btn small" data-act="wish-add">+ Ajouter un film ou une série</button>
     <span class="count" style="margin-left:8px;">Quand un titre arrive sur ton disque, il quitte la liste tout seul.</span></div>
     ${list.length ? `<div class="grid">${list.map(w => movieCard(w, w.kind === 'tv' ? ICONS.series : ICONS.films)).join('')}</div>` : '<div class="empty">Liste vide. Tu peux aussi ajouter un film de saga manquant avec son bouton ❤.</div>'}
@@ -4486,6 +4753,25 @@ function diskBox(){
   const oldAvi = catalog.films.concat(catalog.animeMovies).filter(f => /\.avi$/i.test(f.path || '') ).length;
   return `<div class="hint" style="margin-bottom:14px;">💾 Sur le disque : films ${esc(fmtSize(films))} · séries ${esc(fmtSize(ser))} · animes ${esc(fmtSize(ani + anim))} · total ${esc(fmtSize(films + ser + ani + anim))}${oldAvi ? ` — ${oldAvi} films en ancien format .avi (souvent de moindre qualité)` : ''}</div>`;
 }
+// en janvier, le bilan reste celui de l'année qui vient de finir
+function anneeBilan(){ return +TODAY.slice(0, 4) - (TODAY.slice(5, 7) === '01' ? 1 : 0); }
+function anneeHTML(months){
+  const an = anneeBilan(), films = [], series = new Map();
+  let eps = 0;
+  const cette = id => state[id] && state[id].vu && state[id].at && new Date(state[id].at).getFullYear() === an;
+  for (const it of catalog.films.concat(catalog.animeMovies, custom.filter(c => !c.wish && (c.cat === 'films' || c.cat === 'animeMovies')))) if (cette(it.id)) films.push(it);
+  for (const id of Object.keys(state)) if (id.startsWith('tm-') && cette(id)) films.push(null);
+  const shows = catalog.shows.concat(custom.filter(c => !c.wish && (c.cat === 'series' || c.cat === 'animeShows')).map(c => getShow(c.id)).filter(v => v && tvDataFor(v)));
+  for (const sh of shows) for (const g of showView(sh).groups) if (g.counts) for (const it of g.items) if (!it.bonus && cette(it.id)){ eps++; series.set(sh, (series.get(sh) || 0) + 1); }
+  if (!films.length && !eps) return '';
+  const h = Math.round(Object.entries(months).filter(([k]) => +k.slice(0, 4) === an).reduce((a, [, m]) => a + m, 0) / 60);
+  const top = [...series.entries()].sort((a, b) => b[1] - a[1])[0];
+  const im = [...series.keys()].concat(films.filter(Boolean)).map(x => (tmdb[x.id] || {}).poster).filter(Boolean).slice(0, 8);
+  const c = (n, un, des) => n ? `<div><b>${n}</b><span>${n > 1 ? des : un}</span></div>` : '';
+  return `<section class="annee"><div class="annee-im" aria-hidden="true">${im.map(p => `<img class="poster" data-poster="${esc(p)}" alt="">`).join('')}</div>
+    <h2>Ton année ${an}</h2><div class="annee-n">${c(films.length, 'film', 'films')}${c(eps, 'épisode', 'épisodes')}${c(h, 'heure', 'heures')}</div>
+    ${top ? `<p>Ta série de l'année : <b>${esc(top[0].name)}</b>, ${top[1]} épisode${top[1] > 1 ? 's' : ''}.</p>` : ''}</section>`;
+}
 function renderStatsTab(){
   const months = {};
   const addMonth = (at, min) => { if (!at || !min) return; const d = new Date(at); const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); months[k] = (months[k] || 0) + min; };
@@ -4605,25 +4891,25 @@ function renderStatsTab(){
   const tDirs = top(dirs, 2), tAct = top(actors, 3);
   const rankList = (list) => list.length ? list.map(([n, c], i) => `<div class="rank-row"><span class="rank-i">${i + 1}</span><span class="rank-n">${esc(n)}</span><span class="count">${c} films</span></div>`).join('') : '<div class="empty" style="padding:10px;">Pas encore assez de données.</div>';
   const habitHTML = tDirs.length || tAct.length ? `<div class="group"><h2>Tes habitués</h2>
-    <div class="two-cols"><div><div class="stat-label">🎬 Réalisateurs</div>${rankList(tDirs)}</div><div><div class="stat-label">⭐ Acteurs et actrices</div>${rankList(tAct)}</div></div>
+    <div class="two-cols"><div><div class="stat-label">Réalisateurs</div>${rankList(tDirs)}</div><div><div class="stat-label">Acteurs et actrices</div>${rankList(tAct)}</div></div>
   </div>` : '';
 
   // ---- 5. records ----
   const rec = [];
   const longest = seenFilms.filter(f => f.rt).sort((x, y) => y.rt - x.rt)[0];
-  if (longest) rec.push(['⏱ Le plus long', esc(longest.title), fmtHoursShort(longest.rt)]);
+  if (longest) rec.push(['Le plus long', esc(longest.title), fmtHoursShort(longest.rt)]);
   const oldest = seenFilms.filter(f => f.year).sort((x, y) => x.year - y.year)[0];
-  if (oldest) rec.push(['🎞 Le plus ancien', esc(oldest.title), String(oldest.year)]);
+  if (oldest) rec.push(['Le plus ancien', esc(oldest.title), String(oldest.year)]);
   const newest = seenFilms.filter(f => f.year).sort((x, y) => y.year - x.year)[0];
-  if (newest) rec.push(['🆕 Le plus récent', esc(newest.title), String(newest.year)]);
+  if (newest) rec.push(['Le plus récent', esc(newest.title), String(newest.year)]);
   const years = new Map(); for (const f of seenFilms) if (f.year) years.set(f.year, (years.get(f.year) || 0) + 1);
   const bestYear = [...years.entries()].sort((x, y) => y[1] - x[1] || y[0] - x[0])[0];
-  if (bestYear) rec.push(['📅 Ton année préférée', String(bestYear[0]), bestYear[1] + ' films vus']);
+  if (bestYear) rec.push(['Ton année préférée', String(bestYear[0]), bestYear[1] + ' films vus']);
   const done = catalog.shows.map(sh => ({sh, p: showProgress(sh)})).filter(x => x.p.total && x.p.seen === x.p.total);
   const bigDone = done.map(x => ({name: x.sh.name, min: (perShow.find(y => y.name === x.sh.name) || {}).min || 0, n: x.p.total})).sort((x, y) => y.min - x.min || y.n - x.n)[0];
-  if (bigDone) rec.push(['🏁 Plus longue série terminée', esc(bigDone.name), bigDone.min ? fmtHoursShort(bigDone.min) : bigDone.n + ' épisodes']);
+  if (bigDone) rec.push(['Plus longue série terminée', esc(bigDone.name), bigDone.min ? fmtHoursShort(bigDone.min) : bigDone.n + ' épisodes']);
   const best = perShow[0];
-  if (best) rec.push(['📺 Ta série la plus regardée', esc(best.name), fmtHoursShort(best.min) || best.n + ' ép.']);
+  if (best) rec.push(['Ta série la plus regardée', esc(best.name), fmtHoursShort(best.min) || best.n + ' ép.']);
   const recHTML = rec.length ? `<div class="group"><h2>Tes records</h2><div class="rec-grid">${rec.map(([l, v, sub]) => `<div class="rec"><div class="stat-label">${l}</div><div class="rec-v">${v}</div><div class="count">${sub}</div></div>`).join('')}</div></div>` : '';
 
   // ---- 6. par mois : seulement quand il y a de quoi ----
@@ -4638,7 +4924,7 @@ function renderStatsTab(){
   </div>` : `<div class="hint" style="margin:14px 0;">📅 Le graphique « par mois » apparaîtra quand tu auras coché des titres sur au moins 2 mois différents (la date est notée quand tu coches « vu »).</div>`;
 
   const noRt = fNoRt + eNoRt;
-  return `<div class="stats-grid">
+  return anneeHTML(months) + `<div class="stats-grid">
     <div class="stat-box"><div class="stat-label">Temps total devant l'écran</div><div class="stat-big">${fmtDuration(fMin + eMin)}</div></div>
     <div class="stat-box"><div class="stat-label">Films</div><div class="stat-big">${fmtDuration(fMin)}</div><div class="count">${fSeen} films vus</div></div>
     <div class="stat-box"><div class="stat-label">Séries et animes</div><div class="stat-big">${fmtDuration(eMin)}</div><div class="count">${eSeen} épisodes vus</div></div>
@@ -4831,7 +5117,7 @@ async function fetchTv(tvId){
   const rts = info.episode_run_time || [];
   tmdbTv[tvId] = {at: Date.now(), v: 4, status: info.status || '', rt: rts.length ? rts[0] : null, seasons,
     anime: (info.genres || []).some(g => g.id === 16) && ['ja', 'zh', 'ko'].includes(info.original_language || ''),
-    creators: (info.created_by || []).map(c => c.name), ov, ovEn};
+    creators: (info.created_by || []).map(c => c.name), genres: (info.genres || []).map(g => g.name), ov, ovEn};
 }
 async function fetchMovie(mId){
   const d = await tmdbGet(`/movie/${mId}`, {language: 'fr-FR', append_to_response: 'credits,keywords'});
@@ -5555,11 +5841,11 @@ let discFrozenSave = null;
 function discSection(id, title, entries, hint){
   if (discKind !== 'all') entries = entries.filter(h => h.includes(`data-dk="${discKind}-`));
   if (!entries.length) return '';
-  const lim = discLimits[id] || 18;
-  return `<div class="group"><h2>${title} <span class="count">${entries.length}</span></h2>
-    ${hint ? `<div class="hint" style="margin-bottom:10px;">${hint}</div>` : ''}
-    <div class="grid">${entries.slice(0, lim).join('')}</div>
-    ${entries.length > lim ? `<button class="btn secondary small disc-more" data-dmore="${id}">Voir plus (${entries.length - lim})</button>` : ''}</div>`;
+  const lim = discLimits[id] || 18, tout = !!discLimits[id];
+  return `<section class="group"><div class="sec-head"><h2>${title}</h2>${entries.length > 5 && !tout ? `<button class="link-btn" data-dmore="${id}">Tout voir</button>` : ''}</div>
+    ${hint ? `<p class="count disc-aide">${hint}</p>` : ''}
+    <div class="${tout ? 'grid' : 'row'}">${entries.slice(0, lim).join('')}</div>
+    ${tout && entries.length > lim ? `<button class="btn secondary small disc-more" data-dmore="${id}">Voir plus (${entries.length - lim})</button>` : ''}</section>`;
 }
 function targetedUpcoming(kn){
   const out = [];
@@ -5631,8 +5917,8 @@ function renderWall(kn){
   const cur = (discover.wall || {})[key];
   if (!cur) setTimeout(() => loadWall(false), 0);
   const items = cur ? discStable('wall:' + key, cur.list.filter(r => !isKnown(kn, r)).map(r => ({r, o: {why: r.vc ? r.vc.toLocaleString('fr-FR') + ' votes sur TMDB' : ''}})), kn).items.map(x => discCard(x.r, x.o)) : [];
-  return `<div class="group"><h2>👁 Déjà vu ? <span class="count">les plus connus</span></h2>
-    <div class="hint" style="margin-bottom:10px;">Fais défiler comme au vidéoclub : marque « 👁 Déjà vu » ce que tu as vu un jour. Ça rejoint tes films et séries (avec la mention « pas sur le disque »), compte dans tes stats et affine tes suggestions.</div>
+  return `<div class="group"><h2>Déjà vu ? <span class="count">les plus connus</span></h2>
+    <div class="hint" style="margin-bottom:10px;">Comme au vidéoclub : coche ce que tu as vu un jour, tes stats et tes idées s'affinent.</div>
     <div class="disc-bar">
       ${types.map(([v, l]) => `<span class="chip ${w.type === v ? 'active' : ''}" data-wtype="${v}">${l}</span>`).join('')}
       <select data-wgenre><option value="">Tous les genres</option>${genres.filter(g => !(w.type.startsWith('anime') && g[0] === 16)).map(([id, l]) => `<option value="${id}" ${+w.genre === id ? 'selected' : ''}>${l}</option>`).join('')}</select>
@@ -5663,17 +5949,17 @@ function renderDiscover(){
   const stF = loading ? {items: []} : discStable('films', recs.filter(e => e.r.k === 'movie').map(e => ({r: e.r, o: {why: why(e)}})), kn);
   const stS = loading ? {items: []} : discStable('series', recs.filter(e => e.r.k === 'tv').map(e => ({r: e.r, o: {why: why(e)}})), kn);
   if (stF.created || stS.created) noteShown(stF.items.slice(0, 18).concat(stS.items.slice(0, 18)));
-  html += discSection('films', '✨ Pour toi · films', stF.items.map(x => discCard(x.r, x.o)),
-    'Les titres recommandés par plusieurs de tes films passent devant. La liste reste la même toute la journée ; ce que tu laisses de côté plusieurs jours de suite cède sa place à d\'autres.');
-  html += discSection('series', '✨ Pour toi · séries & animes', stS.items.map(x => discCard(x.r, x.o)));
-  html += discSection('cible', '📅 À venir pour toi', targetedUpcoming(kn), 'Nouvelles saisons de tes séries, suites de tes sagas, prochains films des réalisateurs que tu suis.');
+  html += discSection('films', 'Des films pour toi', stF.items.map(x => discCard(x.r, x.o)),
+    'D\'après ce que tu as vu. La liste change chaque jour.');
+  html += discSection('series', 'Des séries et animes pour toi', stS.items.map(x => discCard(x.r, x.o)));
+  html += discSection('cible', 'À venir pour toi', targetedUpcoming(kn), 'Nouvelles saisons de tes séries, suites de tes sagas, prochains films des réalisateurs que tu suis.');
   const upM = ((discover.upMovies || {}).list || []).filter(r => !isKnown(kn, r) && r.d && r.d >= TODAY).sort((a, b) => a.d.localeCompare(b.d));
-  html += discSection('cinema', '🎬 Bientôt au cinéma (Belgique)', discStable('cinema', upM.map(r => ({r, o: {date: r.d, upcoming: true, taste: r.g.some(g => taste.has(g))}})), kn).items.map(x => discCard(x.r, x.o)));
+  html += discSection('cinema', 'Bientôt au cinéma', discStable('cinema', upM.map(r => ({r, o: {date: r.d, upcoming: true, taste: r.g.some(g => taste.has(g))}})), kn).items.map(x => discCard(x.r, x.o)));
   const upT = ((discover.upTv || {}).list || []).filter(r => !isKnown(kn, r)).sort((a, b) => (a.d || '').localeCompare(b.d || ''));
-  html += discSection('newtv', '📺 Nouvelles séries à venir', discStable('newtv', upT.map(r => ({r, o: {date: r.d, upcoming: true, taste: r.g.some(g => taste.has(g))}})), kn).items.map(x => discCard(x.r, x.o)));
+  html += discSection('newtv', 'Nouvelles séries à venir', discStable('newtv', upT.map(r => ({r, o: {date: r.d, upcoming: true, taste: r.g.some(g => taste.has(g))}})), kn).items.map(x => discCard(x.r, x.o)));
   html += renderCommunityTop(kn);
   const tr = ((discover.trending || {}).list || []).filter(r => !isKnown(kn, r));
-  html += discSection('trend', '🔥 Tendances de la semaine', discStable('trend', tr.map(r => ({r, o: {upcoming: !!(r.d && r.d > TODAY), taste: r.g.some(g => taste.has(g))}})), kn).items.map(x => discCard(x.r, x.o)));
+  html += discSection('trend', 'Tendances de la semaine', discStable('trend', tr.map(r => ({r, o: {upcoming: !!(r.d && r.d > TODAY), taste: r.g.some(g => taste.has(g))}})), kn).items.map(x => discCard(x.r, x.o)));
   html += renderWall(kn);
   return html;
 }
@@ -5731,8 +6017,8 @@ function renderCommunityTop(kn){
   if (!views.follows.some(Boolean) && !views.rated.some(Boolean) && !views.seen.some(Boolean)) return '';
   const chips = [['follows', 'Les plus suivis'], ['rated', 'Les mieux notés'], ['seen', 'Les plus vus']]
     .map(([v, l]) => `<span class="chip ${commView === v ? 'active' : ''}" data-cview="${v}">${l}</span>`).join('');
-  return discSection('comm-' + commView, `👥 La communauté <span class="comm-chips">${chips}</span>`, views[commView].filter(Boolean),
-    'Ce que regardent les autres membres. Seuls des nombres sont partagés, jamais qui a vu quoi.') || `<div class="group"><h2>👥 La communauté <span class="comm-chips">${chips}</span></h2><div class="hint">Pas encore assez d'avis ici.</div></div>`;
+  return discSection('comm-' + commView, `La communauté <span class="comm-chips">${chips}</span>`, views[commView].filter(Boolean),
+    'Ce que regardent les autres membres. Seuls des nombres sont partagés, jamais qui a vu quoi.') || `<div class="group"><h2>La communauté <span class="comm-chips">${chips}</span></h2><div class="hint">Pas encore assez d'avis ici.</div></div>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-cview]'); if (!b) return;
@@ -5802,20 +6088,37 @@ function discAct(act, r){
   else if (act === 'hide') discHide(r);
 }
 function openDiscDetail(r, card){
+  const tog = card && card.querySelector('.toggles'), pas = !!(r.d && r.d > TODAY), x0 = extras.get('movie-' + r.id);
+  const kn = knownTitles(), deja = isKnown(kn, r);
+  const boutons = card ? !!tog : !deja;
   const ov = document.createElement('div');
   ov.className = 'overlay'; ov.style.zIndex = 140;
-  ov.innerHTML = `<div class="modal" style="max-width:620px;">
+  const tete = bd => bd ? ficheImg({backdrop: bd}) : '';
+  ov.innerHTML = `<div class="modal has-hero${x0 && x0.bd ? ' avec-image' : ''}"><div class="hero-bg"></div>${tete(x0 && x0.bd)}
     <button class="close" title="Fermer">✕</button>
     <div class="show-head">
       <div class="cover" style="--h:${hash(r.t) % 360}"><span class="mono">${esc(monogram(r.t))}</span>${r.p ? `<img class="poster ok" src="${IMG_BASE + esc(r.p)}" alt="">` : ''}</div>
       <div class="meta">
-        <h2>${esc(r.t)}${r.y ? ` <span class="count">(${esc(r.y)})</span>` : ''}</h2>
-        <div class="count">${r.k === 'tv' ? 'Série' : 'Film'}${r.d && r.d > TODAY ? ' · sortie le ' + esc(fmtDate(r.d)) + ' (' + esc(countdown(r.d)) + ')' : ''}</div>
-        ${r.o ? `<div class="overview synopsis">${esc(r.o)}</div>` : '<div class="hint">Pas de résumé disponible.</div>'}
-        ${card.querySelector('.toggles') ? `<div class="toggles" style="max-width:340px;">${card.querySelector('.toggles').innerHTML}</div>` : ''}
+        <h2>${esc(r.t)}</h2>
+        <div class="dd-meta">${esc(r.y || '')}</div>
+        ${pas ? `<div class="dd-date">Sortie le ${esc(fmtDate(r.d))} (${esc(countdown(r.d))})</div>` : ''}
+        <div class="overview synopsis">${esc(r.o || 'Pas de résumé disponible.')}</div>
+        <div class="detail-acts big">${boutons ? `${pas ? '' : '<button class="btn" data-dact="seen">✓ Je l\'ai vu</button>'}<button class="btn${pas ? '' : ' ghost'}" data-dact="wish">♥ Ma liste</button>` : ''}</div>
+        ${tog && tog.querySelector('[data-dact=hide]') ? '<button class="link-btn dd-non" data-dact="hide">Ne plus me le proposer</button>' : ''}
       </div>
     </div></div>`;
   document.body.appendChild(ov);
+  const completer = x => {
+    if (!x || !ov.isConnected) return;
+    const m = ov.querySelector('.modal');
+    if (x.bd && !m.classList.contains('avec-image')){ m.classList.add('avec-image'); m.querySelector('.hero-bg').insertAdjacentHTML('afterend', tete(x.bd)); }
+    m.querySelector('.dd-meta').textContent = [r.y, x.rt ? duree(x.rt) : '', x.g.slice(0, 3).join(', ')].filter(Boolean).join(' · ');
+    if (!r.o && x.o) m.querySelector('.synopsis').textContent = x.o;
+    hydratePosters(ov);
+  };
+  hydratePosters(ov); heroBackdrop(ov);
+  if (x0) completer(x0); else chargerExtra(r.k, r.id).then(completer).catch(() => {});
+  completerFiche(ov, r.k, r.id);
   ov.addEventListener('click', e => {
     if (e.target === ov || e.target.classList.contains('close')){ ov.remove(); return; }
     const a = e.target.closest('[data-dact]');
@@ -5839,8 +6142,7 @@ function onDiscoverClick(e){
     const a = t.closest('[data-dact]');
     if (a && r){ discAct(a.dataset.dact, r); return true; }
     if (card.dataset.dshow){ openShow(card.dataset.dshow); return true; }
-    if (r && r.k === 'tv'){ openSeriesPreview(r); return true; }
-    if (r){ openDiscDetail(r, card); return true; }
+    if (r){ fluide(card, () => r.k === 'tv' ? openSeriesPreview(r) : openDiscDetail(r, card)); return true; }
   }
   const dk = t.closest('[data-dkind]');
   if (dk){
@@ -5873,12 +6175,23 @@ document.getElementById('content').addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
   if (!el) return;
   if (el.dataset.act === 'home-reroll'){ homeSeed++; render(); return; }
-  if (el.dataset.act === 'week-day'){ weekSel = el.dataset.d; render(); return; }
+  if (el.dataset.act === 'mois'){ ouvrirMois(); return; }
+  if (el.dataset.act === 'choix'){ ouvrirChoix(); return; }
+  if (el.dataset.act === 'sortie'){ ouvrirSortie(el); return; }
+  if (el.dataset.act === 'genre'){ currentGenre = el.dataset.g; render(); return; }
+  if (el.dataset.act === 'univ'){ universOuvert = el.dataset.u; render(); window.scrollTo(0, 0); return; }
+  if (el.dataset.act === 'jour'){
+    const a = document.querySelector('.agenda'), j = a && a.querySelector(`[data-jour="${el.dataset.d}"]`);
+    if (j) a.scrollTo({left: j.offsetLeft - a.offsetLeft, behavior: 'smooth'});
+    document.querySelectorAll('.bande .jour').forEach(b => b.classList.toggle('sel', b === el));
+    if (j){ j.classList.remove('vise'); void j.offsetWidth; j.classList.add('vise'); }
+    return;
+  }
   const card = el.closest('[data-id]');
   const id = card && card.dataset.id;
   const act = el.dataset.act;
   if (act === 'play-setup'){ e.preventDefault(); e.stopPropagation(); openSettings(); return; }
-  if (act === 'open-show' && !e.target.closest('.mini-actions')){ openShow(el.dataset.id || id); return; }
+  if (act === 'open-show' && !e.target.closest('.mini-actions')){ fluide(e.target, () => openShow(el.dataset.id || id)); return; }
   e.stopPropagation();
   if (act === 'vu' && id.startsWith('tm-')){
     const g = findItem(id);
@@ -5891,6 +6204,7 @@ document.getElementById('content').addEventListener('click', e => {
     if (act === 'vu' && it.ghost && !state[id].vu) delete state[id];
     if (act === 'vu' && it.ghost && state[id] && state[id].vu && tmdbKey() && !tmdbMovie[it.tmdbId]) syncDetails();
     lsSet(KEYS.state, state);
+    if (act === 'vu' && flags(it).vu && !it.ghost) annulable(id, stripYear(dispTitle(it)));
     refreshCard(id); return;
   }
   if (act === 'poster'){
@@ -5905,12 +6219,19 @@ document.getElementById('content').addEventListener('click', e => {
     return;
   }
   if (act === 'edit'){ editTitle(id); render(); return; }
-  if (act === 'detail'){ if (findItem(id)) openFilmDetail(id); return; }
-  if (act === 'next-seen'){ setFlag(el.dataset.ep, 'vu', true); invalidateViews(); render(); return; }
+  if (act === 'detail'){ if (findItem(id)) fluide(e.target, () => openFilmDetail(id)); return; }
+  if (act === 'next-seen'){
+    if (el.classList.contains('fait')) return;
+    el.classList.add('fait');
+    setFlag(el.dataset.ep, 'vu', true); invalidateViews();
+    const c = el.closest('.resume'); annulable(el.dataset.ep, c ? c.querySelector('.resume-name').textContent + ', ' + c.querySelector('.resume-ep b').textContent : 'Épisode');
+    setTimeout(render, 380); return;
+  }
   if (act === 'follow-seen'){
     if (el.classList.contains('on')) return;
     el.classList.add('on'); el.querySelector('.fs-ic').textContent = '✓'; el.querySelector('.fs-l').textContent = 'Vu';
     setFlag(el.dataset.ep, 'vu', true); invalidateViews();
+    annulable(el.dataset.ep, 'Épisode');
     setTimeout(render, 650);   // le temps de voir la coche, puis l'épisode suivant prend sa place
     return;
   }
@@ -5995,7 +6316,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // l'app reste en mémoire sur le téléphone : au changement de jour, calendrier, décomptes et « à regarder » se recalent
 function checkNewDay(){
   const d = localDay(); if (d === TODAY) return false;
-  TODAY = d; weekSel = null; saveNotifPlan(); render(); return true;
+  TODAY = d; saveNotifPlan(); render(); return true;
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkNewDay(); });
 setInterval(() => { if (document.visibilityState === 'visible') checkNewDay(); }, 60000);
@@ -6015,11 +6336,12 @@ document.addEventListener('visibilitychange', () => {
 // retour sur l'app : range ce qui serait arrivé entre-temps (ne fait rien si tout est déjà connu)
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && tmdbKey() && navigator.onLine !== false) setTimeout(() => checkAnimes(), 2000); if (document.visibilityState === 'hidden') syncVotesSoon(0); });
 function goTab(id){
+  if (id === 'univers' && currentTab === id && universOuvert){ universOuvert = ''; render(); window.scrollTo(0, 0); return; }
   if (id === currentTab && !searchTerm){ window.scrollTo({top: 0, behavior: 'smooth'}); return; }
   if (!searchTerm) tabScroll[currentTab] = window.scrollY;
   if (id === 'decouvrir' && currentTab !== 'decouvrir') discRefreshed = false;
   if (searchTerm){ searchTerm = ''; document.getElementById('search').value = ''; document.body.classList.remove('searching'); }
-  currentTab = id; currentGenre = ''; discLimits = {};
+  currentTab = id; currentGenre = ''; discLimits = {}; universOuvert = '';
   window.scrollTo(0, 0); render(); window.scrollTo(0, tabScroll[id] || 0);
   const m = document.querySelector('main'); m.classList.remove('entre'); void m.offsetWidth; m.classList.add('entre');
 }
