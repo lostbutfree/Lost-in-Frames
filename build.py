@@ -18,7 +18,7 @@ out = out.replace('__TMDB_COMMON__', tmdb)
 prod_repo = os.environ.get('GITHUB_REPOSITORY', '').lower() == 'lostinframes/lostinframes.github.io'
 test = not prod_repo or os.environ.get('LIF_ENV') == 'test'
 FIREBASE_TEST = '{apiKey: \'AIzaSyDbhi6UafDzjlzo38NEmaBD5WRjtBSOgjQ\', projectId: \'lost-in-frames-test\'}'  # clé web publique (pas un secret)
-VERSION_APP = 'v2.2.7.1'  # affichée dans le pied de page (et dans la page à partager)
+VERSION_APP = 'v2.2.7.2'  # affichée dans le pied de page (et dans la page à partager)
 out = (out.replace('__LIF_ENV__', 'test' if test else 'prod')
           .replace('__LIF_VERSION__', VERSION_APP)
           .replace('__LIF_FIREBASE__', FIREBASE_TEST if test else 'null')
