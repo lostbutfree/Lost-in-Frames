@@ -829,6 +829,15 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
     .toast{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;} .toast .btn{margin:0 !important;}
     .cols{gap:4px;} .col{min-width:0;} .col-l, .col-n{font-size:10px;}   /* les 12 mois tiennent sur un téléphone */
     .bar-val{width:auto; max-width:42%;} .bar{min-width:0;} .bar-row{min-width:0;}
+    /* rien ne doit élargir la page : sinon la barre du bas s'élargit avec elle */
+    main{overflow-x:clip;}
+    .bar-label{flex:0 1 auto; max-width:40%;}
+    .sec-head h2{min-width:0;} .sec-head .link-btn{flex:none; white-space:nowrap;} .btn{max-width:100%;}
+    .sec-head:has(.comm-chips){flex-wrap:wrap;} .sec-head h2:has(.comm-chips){display:contents;} .group h2:has(.comm-chips){flex-wrap:wrap;}
+    .comm-chips{display:flex; order:3; flex:1 0 100%; min-width:0; margin:0; overflow-x:auto; scrollbar-width:none;} .comm-chips::-webkit-scrollbar{display:none;} .comm-chips .chip{flex:none;}
+    .disc-card:has(.taste) .year-badge{display:none;}
+    .miss-head{flex-wrap:wrap;}
+    #search{min-width:0;}
     #pageTitle{font-size:30px; margin:12px 0 10px;}
     /* barre du bas : une pastille de verre qui flotte */
     #sidebar{inset:auto 14px calc(12px + env(safe-area-inset-bottom)) 14px; height:62px; padding:0 6px; border:1px solid var(--fil); border-radius:31px; background:var(--verre) !important; backdrop-filter:blur(22px) saturate(1.4); -webkit-backdrop-filter:blur(22px) saturate(1.4); box-shadow:0 14px 40px rgba(0,0,0,.5);}
