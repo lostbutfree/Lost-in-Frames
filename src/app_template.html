@@ -932,7 +932,7 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   footer{text-align:center; line-height:1.9;} footer .liens{display:flex; flex-wrap:wrap; justify-content:center; gap:4px 22px; margin-bottom:8px;} footer .liens a{padding:8px 0; color:var(--text); font-size:14px; text-decoration:underline; text-decoration-color:var(--faint); text-underline-offset:4px;} footer .liens a:hover{color:var(--gold);}
   .lbf-logo{width:22px; height:22px; flex:none; border-radius:50%;}
   /* les trois espaces : même ligne que dans le bas de page de Lost but Free (themes.css du site) */
-  footer .espaces{display:flex; flex-wrap:wrap; justify-content:center; gap:0 clamp(12px, 4vw, 24px); margin:0 0 6px; font:600 clamp(13.5px, 3.9vw, 15.5px)/1.3 'Fraunces', Georgia, serif;}
+  footer .espaces{display:flex; flex-wrap:wrap; justify-content:center; gap:0 clamp(10px, 3.6vw, 24px); margin:0 0 6px; font:600 clamp(12px, 3.75vw, 15.5px)/1.3 'Fraunces', Georgia, serif;}
   .espaces a{display:inline-flex; align-items:center; min-height:44px; color:var(--gold); text-decoration:none; white-space:nowrap;} .espaces a:hover{text-decoration:underline; text-underline-offset:4px;} .espaces a[aria-current]{color:inherit;}
   footer .origine{margin:8px auto 0; max-width:46em; font-size:12px; line-height:1.5;} footer .origine a{color:inherit;}
   /* Réglages et Mon espace : le même panneau que sur Lost but Free (themes.css du site), mêmes tailles, mêmes lignes */
@@ -1056,7 +1056,7 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
 </main>
 <footer>
   <nav class="liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="https://lostbutfree.github.io/suivre/" target="_blank" rel="noopener">Être prévenu</a><a href="https://lostbutfree.github.io/vie-privee/" target="_blank" rel="noopener">Vie privée</a></nav>
-  <nav class="espaces" aria-label="Les trois espaces"><a data-hub="" href="https://lostbutfree.github.io/">Lost but Free</a><a href="./" aria-current="page">Lost in Frames</a><a data-hub="radio/" href="https://lostbutfree.github.io/radio/">Globe Radio</a></nav>
+  <nav class="espaces" aria-label="Les trois espaces"><a data-hub="" href="https://lostbutfree.github.io/">Lost but Free</a><a href="./" aria-current="page">Lost in Frames</a><a data-hub="radio/" href="https://lostbutfree.github.io/radio/">Lost in Waves</a></nav>
   Made with ♥ by Tito <span title="Version de l'app">(__LIF_VERSION__)</span>
   <p class="origine">Affiches et informations : <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.</p>
 </footer>
@@ -3145,6 +3145,9 @@ function download(name, text){
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
+let inviteInstall = null;   // donné par le navigateur quand l'app peut s'installer (donc pas si elle l'est déjà)
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); inviteInstall = e; });
+window.addEventListener('appinstalled', () => { inviteInstall = null; });
 let reglageOuvert = '';   // la ligne dépliée, gardée quand le panneau se redessine
 function openSettings(){
   const ov = document.createElement('div');
@@ -3161,6 +3164,7 @@ function openSettings(){
     ${window.LIFAccount ? `<h3 class="rg-t">Mon compte</h3>
     <button class="rg-l rg-va open-acc"><span>Mon espace<small class="acc-line">…</small></span></button>` : ''}
     <h3 class="rg-t">Lost in Frames</h3>
+    ${inviteInstall ? '<button class="rg-l rg-va installer"><span>Installer Lost in Frames<small>Son icône sur ton écran d\'accueil.</small></span></button>' : ''}
     <button class="rg-l ${notifOn() ? 'notif-off' : 'notif-on'}" role="switch" aria-checked="${notifOn()}"><span>Notification du matin<small>Seulement les jours où sort un épisode que tu suis.</small></span><i></i></button>
     ${window.LIFAccount ? `<label class="rg-l"><span>Notes de la communauté<small>Tes étoiles comptent dans la moyenne, sans ton nom.</small></span><input type="checkbox" class="share-notes" role="switch" ${shareNotesOn() ? 'checked' : ''}><i></i></label>` : ''}
     ${ligne('voyage', 'Mode voyage', '…', `<p>Garde toutes les affiches sur cet appareil, pour tout consulter sans réseau.</p>
@@ -3263,6 +3267,7 @@ function openSettings(){
     if (e.target.closest('.rm-disk2')){ if (confirm('Retirer le deuxième disque de l\'app ? Ses titres disparaîtront du catalogue au prochain passage (les coches sont gardées). Rien n\'est touché sur le disque.')){ ov.remove(); removeDisk2(); } return; }
     if (e.target.closest('.dl-reg')){ download('installer-lecture-vlc.reg', regInstaller()); return; }
     if (e.target.closest('.dl-unreg')){ download('desinstaller-lecture-vlc.reg', regUninstaller()); return; }
+    if (e.target.closest('.installer')){ const i = inviteInstall; inviteInstall = null; e.target.closest('.installer').remove(); if (i) i.prompt(); return; }
     if (e.target.closest('.do-export')){ document.getElementById('exportBtn').click(); return; }
     if (e.target.closest('.do-import')){ ov.remove(); document.getElementById('importBtn').click(); return; }
     if (e.target.closest('.mm-folder')){ ov.remove(); importFromMaMediatheque(); return; }
