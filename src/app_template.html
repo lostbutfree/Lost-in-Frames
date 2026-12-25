@@ -723,6 +723,14 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   .sortie, .idee{display:flex; flex-direction:column; gap:3px; min-width:0; width:138px; padding:0; border:0; background:none; color:var(--text); font:inherit; text-align:left; cursor:pointer;}
   .grid > .sortie{width:auto;} .sortie .cover, .idee .cover{width:100%; margin-bottom:7px; transition:transform .25s cubic-bezier(.2,.8,.2,1);} .sortie:hover .cover, .idee:hover .cover{transform:translateY(-4px);}
   .so-t{font-size:13.5px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%;} .so-s{display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); min-width:0;}
+  /* recherche : volet d'idées et réglages */
+  #idRech{position:absolute; left:0; right:0; top:calc(100% + 10px); z-index:3; padding:18px 18px 14px; border-radius:22px; background:var(--modal); border:1px solid var(--fil); box-shadow:0 24px 60px rgba(0,0,0,.55); max-height:min(62vh, 460px); overflow-y:auto; animation:monte .2s ease;} #idRech[hidden]{display:none;}
+  .ir-l{margin-bottom:14px;} .ir-l > span{display:block; font-size:12.5px; color:var(--muted); margin-bottom:7px;} .ir-l > div{display:flex; flex-wrap:wrap; gap:6px;}
+  .ir-l button{border:0; border-radius:999px; padding:8px 13px; font:inherit; font-size:13px; color:var(--text); background:color-mix(in srgb, var(--text) 7%, transparent); cursor:pointer;} .ir-l button:hover{background:color-mix(in srgb, var(--text) 15%, transparent);} #idRech p{margin:0; font-size:12.5px; color:var(--muted);}
+  .affine{display:flex; gap:7px; overflow-x:auto; scrollbar-width:none; margin:0 0 28px;} .affine::-webkit-scrollbar{display:none;}
+  .af{flex:none; width:auto; max-width:210px; border:0; border-radius:999px; padding:9px 30px 9px 15px; font:inherit; font-size:13px; color:var(--text); cursor:pointer; appearance:none; -webkit-appearance:none; background:color-mix(in srgb, var(--text) 7%, var(--bg)) linear-gradient(currentColor,currentColor) no-repeat right 14px center/0 0; text-overflow:ellipsis;}
+  .af{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23999' stroke-width='1.6'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E"); background-size:10px 6px;} .af.on{background-color:var(--gold); color:var(--on-gold); font-weight:600;} .af option{background:var(--modal); color:var(--text); font-weight:400;}
+  .mot-cle{display:inline; padding:0; border:0; background:none; color:inherit; font:inherit; cursor:pointer; text-decoration:underline; text-decoration-color:color-mix(in srgb, currentColor 30%, transparent); text-underline-offset:4px;} .mot-cle:hover{color:var(--gold);}
   /* vue du mois */
   .mois-tete{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 54px 20px 0;} .mois-tete h2{margin:0; font-size:28px;} .mois-nav{display:flex; align-items:center; gap:8px; margin-left:auto;}
   .mois-nav .rond-btn{font-size:22px; line-height:1;}
@@ -831,6 +839,7 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
     .toolbar{gap:8px; padding:0 0 20px;} .toolbar > .seg{margin-left:-6px;} .toolbar > .seg .chip{padding:8px 13px;}
     .toolbar:has(.tri-panneau:not([hidden])){z-index:70;}
     .grid{gap:20px 12px;}
+    .affine{margin-right:-16px; padding-right:16px;} .af{font-size:14px;}
     .acc-haut{margin:-52px 0 20px;} .choix-btn{padding:9px 15px;}
     .bande{margin:0 -16px 18px; padding:0 12px;} .jour{flex:0 0 50px;}
     .agenda, .genres-bar{margin-right:-16px; padding-right:16px;} .genres-bar{margin-left:-16px; padding-left:16px;} .sortie{width:118px;} .agenda{gap:24px;}
@@ -874,7 +883,7 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
 <div id="fond" aria-hidden="true"></div>
 <div id="mainCol">
 <div id="topbar">
-  <div class="search-box"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="text" id="search" placeholder="Chercher un film, une série, un épisode…  ( / )" autocomplete="off"><button class="search-clear" id="searchClear" title="Effacer">✕</button></div>
+  <div class="search-box"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="text" id="search" placeholder="Titre, acteur, style, année…" autocomplete="off"><button class="search-clear" id="searchClear" title="Effacer">✕</button><div id="idRech" hidden></div></div>
   <div class="stats" id="statsBar"></div>
 </div>
 <main>
@@ -2396,7 +2405,7 @@ function ouvrirPerso(id, nom){
   tmdbGet(`/person/${id}/combined_credits`, {language: 'fr-FR'}).then(d => {
     const kn = knownTitles(), vus = new Set();
     // les plateaux télé et cérémonies (genres 10767, 10763, 10764) noient les vrais rôles
-    liste = (d.cast || []).filter(x => !(x.genre_ids || []).some(g => g === 10767 || g === 10763 || g === 10764)).map(x => slim(x)).filter(r => (r.k === 'movie' || r.k === 'tv') && r.p && !vus.has(r.k + r.id) && vus.add(r.k + r.id));
+    liste = (d.cast || []).concat((d.crew || []).filter(x => x.job === 'Director' || x.job === 'Creator')).filter(x => !(x.genre_ids || []).some(g => g === 10767 || g === 10763 || g === 10764)).map(x => slim(x)).filter(r => (r.k === 'movie' || r.k === 'tv') && r.p && !vus.has(r.k + r.id) && vus.add(r.k + r.id));
     const st = r => kn.seen[r.k].has(r.id) || kn.own[r.k].has(r.id) ? 2 : kn.wish[r.k].has(r.id) ? 1 : 0;
     liste.sort((a, b) => (st(b) > 0) - (st(a) > 0) || b.vc - a.vc);
     const n = liste.filter(st).length;
@@ -2770,7 +2779,7 @@ function renderShowPanel(){
         <div>${p.seen} / ${p.total} épisodes vus (${pct} %)${p.missing && !sh.virtual ? ` · <span class="warn">${p.missing} absents du disque</span>` : ''}${p.upcoming ? ` · ${p.upcoming} à venir` : ''}</div>
         <div class="progress"><div style="width:${pct}%"></div></div>
         <div>Ma note : ${starsHTML(sh.id)}</div>${communityHTML(sh.id)}
-        ${tvd && tvd.tv.creators && tvd.tv.creators.length ? `<div><span class="count">Créée par :</span> ${esc(tvd.tv.creators.join(', '))}</div>` : ''}
+        ${tvd && tvd.tv.creators && tvd.tv.creators.length ? `<div><span class="count">Créée par :</span> ${tvd.tv.creators.map(motCle).join(', ')}</div>` : ''}
         ${(tvd && tvd.tv.ov) || t.overview ? `<div class="overview">${tvd && tvd.tv.ov && !t.overview && tvd.tv.ovEn ? '<span class="tag">EN</span> ' : ''}${esc(t.overview || tvd.tv.ov)}</div>` : ''}
         ${!tvd && t.tmdbId && tvLoading.has(t.tmdbId) ? '<div class="count">Chargement de la liste des épisodes…</div>' : !tvd ? `<div class="hint">${tmdbKey() ? 'Liste officielle des épisodes pas encore chargée : clique sur « Affiches & infos » (barre de gauche, ou menu Plus sur téléphone).' : 'Ajoute ta clé TMDB (« Affiches & infos », barre de gauche ou menu Plus) pour voir aussi les épisodes et saisons qui ne sont pas sur le disque.'}</div>` : ''}
         <div class="detail-acts">
@@ -4287,7 +4296,117 @@ Fait-il partie d'un plus grand univers ? (ex. DC, Marvel — laisse vide sinon)`
 
 // ---------- Recherche dans toute la médiathèque ----------
 // Recherche en ligne : tous les films et séries de TMDB, en plus de la médiathèque (Tito, 24/12).
-// Résultats gardés par recherche tant que l'app est ouverte ; {list} trouvé, {error} raté, {} en cours.
+// Résultats gardés par recherche tant que l'app est ouverte ; {list, pers, crit} trouvé, {error} raté, {} en cours.
+// La recherche comprend aussi les styles, les époques, les durées, tes notes et les personnes, dans n'importe quel ordre :
+// « comédie années 90 », « Brad Pitt thriller », « horreur moins de 1h30 ». Le texte tapé reste la seule référence.
+const STYLES = [   // nom, mots reconnus (sans accents), genres TMDB des films, puis des séries, nom du genre dans la médiathèque
+  ['Action', /\bactions?\b/, 28, 10759, /action/], ['Aventure', /\baventures?\b/, 12, 10759, /avent|advent/], ['Animation', /\banimations?\b|\bdessins? animes?\b/, 16, 16, /animation/],
+  ['Comédie', /\bcomedies?\b|\bdroles?\b|\bhumour\b/, 35, 35, /comedie|comedy/], ['Policier', /\bpoliciers?\b|\bpolars?\b|\bcrimes?\b/, 80, 80, /crime/], ['Documentaire', /\bdocumentaires?\b|\bdocus?\b/, 99, 99, /documentaire/],
+  ['Drame', /\bdrames?\b|\bdramatiques?\b/, 18, 18, /drame|drama/], ['Familial', /\bfamil(?:le|ial|iaux)\b|\benfants?\b/, 10751, 10751, /famil/], ['Fantastique', /\bfantastiques?\b|\bfantasy\b/, 14, 10765, /fantas/],
+  ['Historique', /\bhistoriques?\b/, 36, 0, /histoire/], ['Horreur', /\bhorreurs?\b|\bepouvante\b/, 27, 0, /horreur/], ['Musical', /\bmusica(?:l|ux|le|les)\b|\bcomedies? musicales?\b/, 10402, 0, /musique/],
+  ['Mystère', /\bmysteres?\b/, 9648, 9648, /mystere/], ['Romance', /\bromances?\b|\bromantiques?\b/, 10749, 0, /romance/], ['Science-fiction', /\bscience[ -]fiction\b|\bs\.?f\b|\bsci-?fi\b/, 878, 10765, /science/],
+  ['Thriller', /\bthrillers?\b|\bsuspense\b/, 53, 0, /thriller/], ['Guerre', /\bguerres?\b/, 10752, 10768, /guerre|war/], ['Western', /\bwesterns?\b/, 37, 37, /western/]];
+// sans accents ni majuscules, mais de même longueur que le texte d'origine (pour y retrouver les mots)
+function plat(t){ return [...String(t || '')].map(c => { const x = c.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace('\u2019', "'"); return x.length === c.length ? x : c; }).join(''); }
+const VIDES = /\b(?:avec|par|de|des|du|d'|l'|les?|la|une?|et|en|dans|sur|a)(?=\s|$)|\bd'|\bl'/g;
+function comprendre(q){
+  let p = plat(q);
+  const c = {styles: [], bouts: {genre: [], epoque: [], duree: [], note: [], type: []}};
+  const prendre = (cat, re) => { const m = p.match(re); if (!m) return null; c.bouts[cat].push([m.index, m[0].length]); p = p.slice(0, m.index) + ' '.repeat(m[0].length) + p.slice(m.index + m[0].length); return m; };
+  let m = prendre('duree', /\b(moins|plus) (?:de |d')(?:(\d{1,2}) ?h(?:eures?)?(?: ?(\d{1,2})(?!\d))?(?: ?min(?:utes?)?)?|(\d{2,3}) ?min(?:utes?)?)\b/);
+  if (m){ const n = m[4] ? +m[4] : +m[2] * 60 + (+m[3] || 0); c.duree = {max: m[1] === 'moins' ? n : 0, min: m[1] === 'plus' ? n : 0, nom: (m[1] === 'moins' ? 'Moins de ' : 'Plus de ') + duree(n)}; }
+  if ((m = prendre('note', /\b([1-5]) ?etoiles?\b/))) c.note = +m[1];
+  const an4 = n => n.length === 4 ? +n : +n + (+n < 30 ? 2000 : 1900), CETTE = +TODAY.slice(0, 4);
+  const dec = a => ({a, b: a + 9, nom: 'Années ' + (a < 2000 ? String(a).slice(2) : a)});
+  if ((m = prendre('epoque', /\bentre ((?:19|20)\d\d) et ((?:19|20)\d\d)\b/))) c.epoque = {a: Math.min(m[1], m[2]), b: Math.max(m[1], m[2]), nom: `${m[1]} à ${m[2]}`};
+  else if ((m = prendre('epoque', /\bavant ((?:19|20)\d\d)\b/))) c.epoque = {a: 1870, b: +m[1] - 1, nom: 'Avant ' + m[1]};
+  else if ((m = prendre('epoque', /\b(?:apres|depuis) ((?:19|20)\d\d)\b/))) c.epoque = {a: +m[1] + (/^apres/.test(m[0]) ? 1 : 0), b: CETTE + 5, nom: (/^apres/.test(m[0]) ? 'Après ' : 'Depuis ') + m[1]};
+  else if ((m = prendre('epoque', /\bannees ((?:19|20)\d0|\d0)\b/)) || (m = prendre('epoque', /\b((?:19|20)\d0|[2-9]0)'?s\b/))) c.epoque = dec(an4(m[1]));
+  else if ((m = prendre('epoque', /\b(?:annees? )?((?:19|20)\d\d)\b/))) c.epoque = {a: +m[1], b: +m[1], nom: m[1]};
+  for (const st of STYLES) if (prendre('genre', st[1])) c.styles.push(st);
+  if ((m = prendre('type', /\b(films?|series?|animes?|mangas?)\b/))) c.type = /^f/.test(m[1]) ? 'film' : /^s/.test(m[1]) ? 'serie' : 'anime';
+  c.n = c.styles.length + (c.epoque ? 1 : 0) + (c.duree ? 1 : 0) + (c.note ? 1 : 0);
+  c.reste = (c.n || c.type ? p.replace(VIDES, ' ') : p.replace(/^\s*(?:avec|par)\s+/, '')).replace(/[,;+]/g, ' ').replace(/\s+/g, ' ').trim();
+  c.nom = c.styles.map(x => x[0]).concat(c.epoque ? c.epoque.nom : [], c.duree ? c.duree.nom : [], c.note ? c.note + (c.note < 5 ? ' étoiles et plus' : ' étoiles') : []).join(' · ');
+  return c;
+}
+// remplace (ou retire) un critère dans le texte de la recherche
+function reecrire(cat, mot){
+  const inp = document.getElementById('search'), bouts = comprendre(inp.value).bouts[cat].sort((a, b) => b[0] - a[0]);
+  let q = inp.value;
+  for (const [i, n] of bouts) q = q.slice(0, i) + q.slice(i + n);
+  lancerRecherche((q + ' ' + mot).replace(/\s+/g, ' ').trim());
+}
+function lancerRecherche(q){
+  document.querySelectorAll('body > .overlay').forEach(o => closeOverlay(o));
+  const inp = document.getElementById('search');
+  inp.value = q; inp.dispatchEvent(new Event('input')); inp.blur(); fermerIdees();
+}
+const nomColle = (nom, reste) => (' ' + SL.norm(nom)).includes(' ' + SL.norm(reste));
+function affinerHTML(c){
+  const sel = (cat, titre, opts, val) => `<select class="af${val ? ' on' : ''}" data-af="${cat}" aria-label="${titre}"><option value="">${titre}</option>${(val && !opts.some(o => o[1] === val) ? [[val, val]] : []).concat(opts).map(([v, l]) => `<option value="${esc(v)}"${l === val ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  const decs = [2020, 2010, 2000, 1990, 1980, 1970, 1960, 1950].map(a => ['années ' + (a < 2000 ? String(a).slice(2) : a), 'Années ' + (a < 2000 ? String(a).slice(2) : a)]);
+  return `<div class="affine">${sel('genre', 'Style', STYLES.map(x => [x[0].toLowerCase(), x[0]]), c.styles.map(x => x[0]).join(' + '))}${sel('epoque', 'Époque', decs, c.epoque ? c.epoque.nom : '')}
+    ${sel('duree', 'Durée', [['moins de 1h', 'Moins de 1 h 00'], ['moins de 1h30', 'Moins de 1 h 30'], ['moins de 2h', 'Moins de 2 h 00'], ['plus de 2h', 'Plus de 2 h 00']], c.duree ? c.duree.nom : '')}
+    ${sel('type', 'Films et séries', [['film', 'Films'], ['série', 'Séries'], ['anime', 'Animes']], {film: 'Films', serie: 'Séries', anime: 'Animes'}[c.type] || '')}
+    ${sel('note', 'Ma note', [['5 étoiles', '5 étoiles'], ['4 étoiles', '4 étoiles et plus'], ['3 étoiles', '3 étoiles et plus']], c.note ? c.note + (c.note < 5 ? ' étoiles et plus' : ' étoiles') : '')}</div>`;
+}
+// ce que tu as (ou veux voir) et qui répond aux critères ; « reste » peut être un acteur, un réalisateur, un titre ou un univers
+function chezToi(c){
+  const out = [], q = SL.norm(c.reste);
+  if (!c.n && q.length < 4) return out;
+  const garde = (x) => {
+    if (c.type && c.type !== x.type) return;
+    if (c.epoque && !(x.an >= c.epoque.a && x.an <= c.epoque.b)) return;
+    if (c.duree && !(x.rt && (!c.duree.max || x.rt <= c.duree.max) && (!c.duree.min || x.rt >= c.duree.min))) return;
+    if (c.note && !(noteOf(x.id) >= c.note)) return;
+    if (c.styles.some(st => !x.g.some(g => st[4].test(plat(g))))) return;
+    if (q && !x.gens.some(n => nomColle(n, c.reste)) && !(c.n && x.titres.some(t => SL.norm(t || '').includes(q)))) return;
+    out.push(x);
+  };
+  for (const it of catalog.films.concat(catalog.animeMovies, custom.filter(k => k.cat === 'films' || k.cat === 'animeMovies'))){
+    if (!it.wish && !matchFilm(flags(it))) continue;
+    const md = movieMeta(it) || {}, an = isAnimeItem(it);
+    garde({id: it.id, type: an ? 'anime' : 'film', an: parseInt(dispYear(it), 10) || 0, rt: md.rt || 0, g: (md.genres || []).concat(an ? ['Animation'] : []), gens: (md.cast || []).concat(md.director || []), titres: [dispTitle(it), it.franchise, universeOf('film', it)], html: () => movieCard(it, filmIcon(it))});
+  }
+  const virt = custom.filter(k => k.cat === 'series' || k.cat === 'animeShows');
+  for (const sh of catalog.shows.concat(virt)){
+    const v = sh.wish ? null : getShow(sh.id), tv = v && tvDataFor(v), surDisque = !sh.custom;
+    if (surDisque ? !matchShow(showProgress(sh)) : !sh.wish && !matchFilm(flags(sh))) continue;
+    const an = (v || sh).cat === 'animes' || sh.cat === 'animeShows', s1 = tv && (tv.tv.seasons || []).find(x => x.n === 1);
+    garde({id: sh.id, type: an ? 'anime' : 'serie', an: parseInt((tmdb[sh.id] || {}).year || sh.year || (s1 && s1.air) || '', 10) || 0, rt: (tv && tv.tv.rt) || 0, g: ((tv && tv.tv.genres) || []).concat(an ? ['Animation'] : []), gens: (tv && tv.tv.creators) || [], titres: [sh.name || sh.title], html: () => surDisque ? showCard(sh) : movieCard(sh, ICONS.series)});
+  }
+  return out;
+}
+// les mêmes critères, parmi tous les titres TMDB
+async function chercherAilleurs(c, perso){
+  const film = {language: 'fr-FR', include_adult: 'false', sort_by: 'vote_count.desc'}, tv = Object.assign({}, film), anime = c.type === 'anime';
+  if (perso) film.with_people = perso.id;
+  const g = c.styles.map(x => x[2]), gt = c.styles.map(x => x[3]);
+  if (anime){ g.push(16); gt.push(16); film.with_original_language = tv.with_original_language = 'ja'; }
+  if (g.length){ film.with_genres = [...new Set(g)].join(','); tv.with_genres = [...new Set(gt)].join(','); }
+  if (c.epoque){ film['primary_release_date.gte'] = tv['first_air_date.gte'] = c.epoque.a + '-01-01'; film['primary_release_date.lte'] = tv['first_air_date.lte'] = c.epoque.b + '-12-31'; }
+  if (c.duree){ film['with_runtime.gte'] = c.duree.min || 40; if (c.duree.max) film['with_runtime.lte'] = c.duree.max; }
+  const [a, b] = await Promise.all([
+    c.type === 'serie' ? [] : tmdbPages('/discover/movie', film, 2),
+    c.type === 'film' || perso || c.duree || gt.includes(0) ? [] : tmdbPages('/discover/tv', tv, 1)]);
+  return a.map(x => slim(x, 'movie')).concat(b.map(x => slim(x, 'tv')));
+}
+// Au toucher de la barre vide : quelques départs possibles, dans un petit volet qui flotte.
+function gensPreferes(){
+  const n = new Map();
+  for (const it of catalog.films.concat(catalog.animeMovies, custom.filter(c => !c.wish))){ const md = movieMeta(it); if (md) for (const x of (md.director || []).concat((md.cast || []).slice(0, 4))) n.set(x, (n.get(x) || 0) + 1); }
+  return [...n.entries()].filter(x => x[1] > 1).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'fr')).slice(0, 7).map(x => x[0]);
+}
+function ouvrirIdees(){
+  const el = document.getElementById('idRech');
+  if (document.getElementById('search').value.trim() || !el.hidden) return;
+  const l = (t, mots) => mots.length ? `<div class="ir-l"><span>${t}</span><div>${mots.map(m => `<button data-cherche="${esc(m)}">${esc(m)}</button>`).join('')}</div></div>` : '';
+  el.innerHTML = l('Style', ['Comédie', 'Action', 'Thriller', 'Horreur', 'Science-fiction', 'Animation', 'Romance', 'Drame']) + l('Époque', ['Années 80', 'Années 90', 'Années 2000', 'Années 2010', TODAY.slice(0, 4)])
+    + l('Durée', ['Moins de 1h30', 'Plus de 2h']) + l('Tes habitués', gensPreferes()) + '<p>Tu peux tout mélanger : « comédie années 90 », « horreur moins de 1h30 »…</p>';
+  el.hidden = false;
+}
+function fermerIdees(){ document.getElementById('idRech').hidden = true; }
 const webSearches = new Map();
 let webSearchTimer = null;
 function webSearchSoon(){
@@ -4298,8 +4417,14 @@ function webSearchSoon(){
     webSearches.set(q, {});
     try{
       const params = {query: q, language: 'fr-FR', include_adult: 'false'};
-      const [m, t] = await Promise.all([tmdbGet('/search/movie', params), tmdbGet('/search/tv', params)]);
-      webSearches.set(q, {list: (m.results || []).map(x => slim(x, 'movie')).concat((t.results || []).map(x => slim(x, 'tv')))});
+      const c = comprendre(q), titre = !(c.n > 1 && !c.reste), vide = {results: []}, nomPossible = SL.norm(c.reste).length >= 3;
+      const [m, t, pe] = await Promise.all([titre ? tmdbGet('/search/movie', params) : vide, titre ? tmdbGet('/search/tv', params) : vide,
+        nomPossible ? tmdbGet('/search/person', {query: c.reste, language: 'fr-FR', include_adult: 'false'}) : vide]);
+      const pers = (pe.results || []).filter(x => x.name && x.profile_path && nomColle(x.name, c.reste)).sort((a, b) => (b.popularity || 0) - (a.popularity || 0)).slice(0, 8).map(x => ({id: x.id, n: x.name, p: x.profile_path, r: x.known_for_department === 'Directing' ? 'Réalisation' : x.known_for_department === 'Acting' ? 'Acteur, actrice' : ''}));
+      // un nom complet, ou un nom avec un critère : on montre tout de suite ses films
+      const perso = pers[0] && (c.n || c.type || SL.norm(pers[0].n) === SL.norm(c.reste)) ? pers[0] : null;
+      const crit = (c.n && !c.note && !c.reste) || perso ? {perso, list: await chercherAilleurs(c, perso).catch(() => [])} : null;
+      webSearches.set(q, {pers, crit, list: (m.results || []).map(x => slim(x, 'movie')).concat((t.results || []).map(x => slim(x, 'tv')))});
     }catch(e){ webSearches.set(q, {error: true}); }
     if (searchTerm === q) render();
   }, 350);
@@ -4325,11 +4450,12 @@ function webResultsHTML(shown){
     if (res) return say('Les titres que tu n\'as pas n\'ont pas pu être cherchés (connexion internet ?).');
   }
   if (!res || !res.list) return {n: 0, wait: true, html: '<div class="hint">Je cherche aussi parmi les titres que tu n\'as pas…</div>'};
-  const local = localByTmdb();
-  const part = (k, label) => {
+  const local = localByTmdb(), dejaMis = new Set();
+  const part = (k, label, liste) => {
     const cards = [];
-    for (const r of res.list){
-      if (r.k !== k) continue;
+    for (const r of liste){
+      if (r.k !== k || dejaMis.has(k + r.id)) continue;
+      dejaMis.add(k + r.id);
       const l = local.get(k + '-' + r.id);
       if (l){ if (!shown.has(l.id)) cards.push(l.html()); continue; }
       const seen = k === 'movie' && state['tm-' + r.id] && state['tm-' + r.id].vu;
@@ -4337,9 +4463,14 @@ function webResultsHTML(shown){
     }
     return {n: cards.length, html: cards.length ? `<div class="group"><h2>${label} <span class="count">${cards.length}</span></h2><div class="grid">${cards.join('')}</div></div>` : ''};
   };
-  const parts = [part('movie', 'Autres films'), part('tv', 'Autres séries et animes')];
-  if (currentTab === 'series' || currentTab === 'animes') parts.reverse();
-  return {n: parts[0].n + parts[1].n, html: parts[0].html + parts[1].html};
+  // les titres d'abord quand on tape un titre ; les critères d'abord quand on cherche un style, une époque ou quelqu'un
+  const crit = res.crit ? res.crit.list : [], c = comprendre(searchTerm), nom = [c.nom, res.crit && res.crit.perso ? 'avec ' + res.crit.perso.n : ''].filter(Boolean).join(' · ');
+  const Nom = esc(nom ? nom[0].toUpperCase() + nom.slice(1) : '');
+  const critiques = crit.length ? [part('movie', Nom + ' : films', crit), part('tv', Nom + ' : séries', crit)] : [];
+  const parts = [part('movie', 'Autres films', res.list), part('tv', 'Autres séries et animes', res.list)];
+  if (currentTab === 'series' || currentTab === 'animes'){ parts.reverse(); critiques.reverse(); }
+  const tout = critiques.concat(parts);
+  return {n: tout.reduce((a, x) => a + x.n, 0), html: tout.map(x => x.html).join('')};
 }
 function renderSearch(){
   ghostIndex = new Map();
@@ -4359,10 +4490,18 @@ function renderSearch(){
       }
     }
   }
-  const total = films.length + shows.length + customShows.length + wish.length + eps.length;
-  const web = webResultsHTML(new Set(films.concat(shows, customShows, wish).map(x => x.id)));
-  let html = `<div class="hint" style="margin-bottom:16px;">Résultats pour « ${esc(searchTerm)} » : ta médiathèque d'abord, puis tous les autres titres, même ceux que tu n'as pas. Efface la recherche pour revenir à l'onglet.</div>`;
-  if (!total && !web.n) return html + (web.wait ? '' : '<div class="empty">Rien trouvé.</div>') + web.html;
+  const c = comprendre(searchTerm), mis = new Set(films.concat(shows, customShows, wish).map(x => x.id));
+  const chez = chezToi(c).filter(x => !mis.has(x.id)).sort((a, b) => b.an - a.an);
+  chez.forEach(x => mis.add(x.id));
+  const total = films.length + shows.length + customShows.length + wish.length + eps.length + chez.length;
+  const web = webResultsHTML(mis), pers = ((webSearches.get(searchTerm) || {}).pers || []);
+  const noms = [...new Set(chez.flatMap(x => x.gens.filter(n => c.reste && nomColle(n, c.reste))))];
+  const chezNom = [c.nom, c.reste && noms.length ? 'avec ' + (noms.length === 1 ? noms[0] : '« ' + c.reste + ' »') : c.reste ? '« ' + c.reste + ' »' : ''].filter(Boolean).join(' · ');
+  const chezHTML = chez.length ? `<div class="group"><h2>${esc(chezNom[0].toUpperCase() + chezNom.slice(1))} <span class="count">chez toi, ${chez.length}</span></h2><div class="grid">${chez.map(x => x.html()).join('')}</div></div>` : '';
+  const persHTML = pers.length ? `<section class="group"><div class="sec-head"><h2>Personnes</h2></div><div class="row visages">${pers.map(p => `<button class="visage" data-perso="${p.id}" data-nom="${esc(p.n)}"><span class="vi" style="--h:${hash(p.n) % 360}"><span>${esc(monogram(p.n))}</span><img loading="lazy" src="${IMG_VISAGE + esc(p.p)}" alt="" data-retirer-si-erreur></span><b>${esc(p.n)}</b><span class="count">${p.r}</span></button>`).join('')}</div></section>` : '';
+  const nomEntier = pers.length && SL.norm(pers[0].n) === SL.norm(c.reste);   // on cherche bien quelqu'un : la personne passe devant
+  let html = affinerHTML(c) + (nomEntier || !films.length && !shows.length ? persHTML : '') + (nomEntier || c.n ? chezHTML : '');
+  if (!total && !web.n && !pers.length) return html + (web.wait ? '' : '<div class="empty">Rien trouvé.</div>') + web.html;
   if (films.length) html += `<div class="group"><h2>Films <span class="count">${films.length}</span></h2><div class="grid">${films.map(f => movieCard(f, filmIcon(f))).join('')}</div></div>`;
   if (shows.length || customShows.length) html += `<div class="group"><h2>Séries et animes <span class="count">${shows.length + customShows.length}</span></h2><div class="grid">${shows.map(showCard).join('')}${customShows.map(c => movieCard(c, ICONS.series)).join('')}</div></div>`;
   if (eps.length) html += `<div class="group"><h2>Épisodes <span class="count">${eps.length >= 40 ? '40+' : eps.length}</span></h2>
@@ -4373,6 +4512,8 @@ function renderSearch(){
       <span class="next-title">${esc(x.it.title)}${isSeen(x.it.id) ? ' <span class="tag">✓ vu</span>' : ''}</span>
       <button class="btn secondary small" data-act="open-show" data-id="${esc(x.sh.id)}">Fiche</button></div>`).join('')}</div>`;
   if (wish.length) html += `<div class="group"><h2>Dans mes envies <span class="count">${wish.length}</span></h2><div class="grid">${wish.map(w => movieCard(w, w.kind === 'tv' ? ICONS.series : ICONS.films)).join('')}</div></div>`;
+  if (!html.includes(chezHTML)) html += chezHTML;
+  if (!html.includes(persHTML)) html += persHTML;
   return html + web.html;
 }
 
@@ -4430,6 +4571,8 @@ function openFilmDetail(id){
   }
   detailId = id; renderFilmDetail();
 }
+// un mot de la fiche qui lance la recherche (année, style, réalisateur)
+function motCle(t){ return `<button class="mot-cle" data-cherche="${esc(t)}">${esc(t)}</button>`; }
 function renderFilmDetail(){
   const old = document.getElementById('filmOverlay');
   const options = !!(old && old.querySelector('.options[open]'));
@@ -4442,7 +4585,7 @@ function renderFilmDetail(){
   const title = dispTitle(it), year = dispYear(it);
   const at = state[it.id] && state[it.id].at;
   const u = universeOf('film', it);
-  const meta = [year, md && md.rt ? `${Math.floor(md.rt / 60)} h ${String(md.rt % 60).padStart(2, '0')}` : '', md && md.genres ? md.genres.join(', ') : ''].filter(Boolean).join(' · ');
+
   const ov = document.createElement('div');
   ov.className = 'overlay' + (old ? ' deja' : ''); ov.id = 'filmOverlay';
   ov.innerHTML = `<div class="modal has-hero${t.backdrop ? ' avec-image' : ''}"><div class="hero-bg"></div>${ficheImg(t)}
@@ -4452,8 +4595,8 @@ function renderFilmDetail(){
       <div class="meta">
         <h2>${esc(stripYear(title))}</h2>
         ${md && md.orig && SL.norm(md.orig) !== SL.norm(stripYear(title)) ? `<div class="count">${esc(md.orig)}</div>` : ''}
-        <div>${esc(meta)}</div>
-        ${md && md.director && md.director.length ? `<div><span class="count">Réalisation :</span> ${esc(md.director.join(', '))}</div>` : ''}
+        <div>${[year ? motCle(year) : '', md && md.rt ? duree(md.rt) : '', md && md.genres ? md.genres.map(g => motCle(g)).join(', ') : ''].filter(Boolean).join(' · ')}</div>
+        ${md && md.director && md.director.length ? `<div><span class="count">Réalisation :</span> ${md.director.map(motCle).join(', ')}</div>` : ''}
         ${md && md.cast && md.cast.length ? `<div class="avec-texte"><span class="count">Avec :</span> ${esc(md.cast.join(', '))}</div>` : ''}
         ${(md && md.overview) || t.overview ? `<div class="overview synopsis">${md && md.overview && md.ovEn ? '<span class="tag">EN</span> ' : ''}${esc((md && md.overview) || t.overview)}</div>` : ''}
         <div>Ma note : ${starsHTML(it.id)}</div>${communityHTML(it.id)}
@@ -6358,7 +6501,18 @@ document.getElementById('content').addEventListener('click', e => {
   goTab(g.dataset.go);
 }, true);
 let searchTimer = null;
+document.addEventListener('click', e => {
+  const m = e.target.closest('[data-cherche]');
+  if (m){ e.preventDefault(); lancerRecherche(m.dataset.cherche); return; }
+  if (!e.target.closest('.search-box')) fermerIdees();
+  const v = e.target.closest('#content [data-perso]');
+  if (v) ouvrirPerso(+v.dataset.perso, v.dataset.nom);
+});
+document.addEventListener('change', e => { if (e.target.matches('[data-af]')) reecrire(e.target.dataset.af, e.target.value); });
+document.getElementById('search').addEventListener('focus', ouvrirIdees);
+document.getElementById('search').addEventListener('click', ouvrirIdees);
 document.getElementById('search').addEventListener('input', e => {
+  if (e.target.value.trim()) fermerIdees(); else if (document.activeElement === e.target) ouvrirIdees();
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => {
     const was = searchTerm;
@@ -6376,6 +6530,7 @@ document.getElementById('searchClear').addEventListener('click', () => {
 document.addEventListener('keydown', e => {
   const tag = (e.target.tagName || '').toLowerCase();
   if (e.key === '/' && tag !== 'input' && tag !== 'textarea' && tag !== 'select' && !document.querySelector('.overlay')){ e.preventDefault(); document.getElementById('search').focus(); }
+  if (e.key === 'Escape') fermerIdees();
   if (e.key === 'Escape' && e.target.id === 'search' && e.target.value){ document.getElementById('searchClear').click(); }
 });
 document.querySelectorAll('.chip[data-filter]').forEach(chip => chip.addEventListener('click', () => {
