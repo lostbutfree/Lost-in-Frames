@@ -2310,13 +2310,40 @@ const HUMEUR_GENRES = {rire: /com[ée]die/i, frisson: /horreur|thriller|myst[èe
 const TEMPS = [['', 'J\u2019ai le temps'], ['100', 'Moins d\u20191 h 40'], ['60', 'Moins d\u20191 h']];
 let choix = {quoi: '', humeur: '', temps: '', graine: 0, tour: 0};
 function duree(min){ return min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}` : min + ' min'; }
+// Un film de ta liste qui n'est pas encore sorti ne se propose pas pour ce soir. true, false, ou null si on ne sait pas encore.
+function pasSorti(it, dates){
+  const tid = +(it.tmdbId || (tmdb[it.id] || {}).tmdbId || 0), md = tmdbMovie[tid], an = +dispYear(it) || 0, ici = +TODAY.slice(0, 4);
+  const d = md && md.d !== undefined ? md.d : dates.get(tid);
+  if (d) return d > TODAY;
+  if (an && an !== ici) return an > ici;
+  return md && md.d === '' && Date.now() - md.at < 14 * DAY ? true : null;   // sans date : on redemande au bout de deux semaines
+}
+function datesConnues(){
+  const m = new Map(), l = [discover.upMovies, discover.trending].concat(Object.values(discover.people || {}), Object.values(discover.recs || {}));
+  for (const x of l) for (const r of (x && x.list) || []) if (r.k === 'movie' && r.d) m.set(+r.id, r.d);
+  for (const c of Object.values(tmdbColl)) for (const p of c.parts || []) if (p.date) m.set(+p.id, p.date);
+  return m;
+}
+// Les films de l'année dont la date manque : on la demande une fois, puis elle reste gardée.
+async function chercherDates(ov){
+  if (!tmdbKey() || navigator.onLine === false) return;
+  const dates = datesConnues(), aVoir = [...new Set(custom.filter(c => (c.wish || dansListe(c.id)) && (c.cat === 'films' || c.cat === 'animeMovies') && !flags(c).possede && !flags(c).vu && pasSorti(c, dates) === null)
+    .map(c => +(c.tmdbId || (tmdb[c.id] || {}).tmdbId || 0)).filter(Boolean))].slice(0, 40);
+  if (!aVoir.length) return;
+  let n = 0;
+  await inParallel(async () => { while (aVoir.length){ try{ await fetchMovie(aVoir.shift()); n++; }catch(e){ if (e.auth) return; } } });
+  if (!n) return;
+  lsSet(KEYS.tmdbMovie, tmdbMovie);
+  if (ov.isConnected) dessinerChoix(ov);
+}
 function idees(){
   const out = [];
   if (choix.quoi !== 'episode'){
-    const vus = new Set(), films = catalog.films.concat(catalog.animeMovies, custom.filter(c => (c.cat === 'films' || c.cat === 'animeMovies')));
+    const vus = new Set(), dates = datesConnues(), films = catalog.films.concat(catalog.animeMovies, custom.filter(c => (c.cat === 'films' || c.cat === 'animeMovies')));
     for (const it of films){
       const f = flags(it), t = tmdb[it.id] || {}, cle = t.tmdbId || it.id;
       if (vus.has(cle) || (!dansListe(it.id) && (f.vu || !(f.disque || f.possede || it.wish)))) continue;
+      if (!f.disque && !f.possede && !f.vu && pasSorti(it, dates) !== false) continue;
       vus.add(cle);
       const md = movieMeta(it) || {};
       out.push({id: it.id, film: true, t: stripYear(dispTitle(it)), rt: md.rt || 0, g: (md.genres || []).concat(isAnimeItem(it) ? ['Animation'] : []), sub: it.wish || dansListe(it.id) ? 'dans ta liste' : f.disque ? 'sur ton disque' : 'à toi'});
@@ -2338,7 +2365,7 @@ function ouvrirChoix(){
     ${grp('Je veux', 'quoi', [['', 'Tout'], ['film', 'Un film'], ['episode', 'Un épisode']])}${grp('Envie de', 'humeur', HUMEURS)}${grp('Durée', 'temps', TEMPS)}
     <div class="cx-res"></div><button class="btn cx-mel" data-mel="1">${SVG.des}Trois autres idées</button></div>`;
   document.body.appendChild(ov);
-  dessinerChoix(ov);
+  dessinerChoix(ov); chercherDates(ov);
   ov.addEventListener('click', e => {
     if (e.target === ov || e.target.closest('.close')){ ov.remove(); return; }
     const c = e.target.closest('[data-k]'), m = e.target.closest('[data-mel]'), o = e.target.closest('[data-idee]');
@@ -5411,7 +5438,7 @@ async function fetchMovie(mId){
   const d = await tmdbGet(`/movie/${mId}`, {language: 'fr-FR', append_to_response: 'credits,keywords'});
   animeMeta['movie:' + mId] = {a: animeFromTmdb(d, 'movie'), at: Date.now()};
   const cr = d.credits || {};
-  tmdbMovie[mId] = {at: Date.now(), rt: d.runtime || null,
+  tmdbMovie[mId] = {at: Date.now(), rt: d.runtime || null, d: d.release_date || '',
     coll: d.belongs_to_collection ? {id: d.belongs_to_collection.id, name: d.belongs_to_collection.name} : null,
     genres: (d.genres || []).map(g => g.name),
     overview: d.overview || '', ovEn: false, orig: d.original_title || '', vote: d.vote_average || null,
@@ -6246,8 +6273,8 @@ function renderDiscover(){
   const upT = ((discover.upTv || {}).list || []).filter(r => !isKnown(kn, r)).sort((a, b) => (a.d || '').localeCompare(b.d || ''));
   html += discSection('newtv', 'Nouvelles séries à venir', discStable('newtv', upT.map(r => ({r, o: {date: r.d, upcoming: true, taste: r.g.some(g => taste.has(g))}})), kn).items.map(x => discCard(x.r, x.o)));
   html += renderCommunityTop(kn);
-  const tr = ((discover.trending || {}).list || []).filter(r => !isKnown(kn, r));
-  html += discSection('trend', 'Tendances de la semaine', discStable('trend', tr.map(r => ({r, o: {upcoming: !!(r.d && r.d > TODAY), taste: r.g.some(g => taste.has(g))}})), kn).items.map(x => discCard(x.r, x.o)));
+  const tr = ((discover.trending || {}).list || []).filter(r => !isKnown(kn, r) && r.d && r.d <= TODAY);   // ce qui n'est pas sorti a déjà ses rangées « à venir »
+  html += discSection('trend', 'Tendances de la semaine', discStable('trend', tr.map(r => ({r, o: {taste: r.g.some(g => taste.has(g))}})), kn).items.filter(x => x.r.d && x.r.d <= TODAY).map(x => discCard(x.r, x.o)));
   html += renderWall(kn);
   return html;
 }
