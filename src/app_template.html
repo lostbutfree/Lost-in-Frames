@@ -769,7 +769,7 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   /* ton année */
   .annee{position:relative; isolation:isolate; overflow:hidden; border-radius:26px; padding:34px 34px 30px; margin:0 0 30px; background:#17110d; color:#fff;}
   .annee-im{position:absolute; inset:0; z-index:-1; display:grid; grid-auto-flow:column; grid-auto-columns:1fr; opacity:.5;} .annee-im::after{content:''; position:absolute; inset:0; background:linear-gradient(90deg, #17110d 12%, rgba(23,17,13,.45));} .annee-im img{width:100%; height:100%; min-height:0; object-fit:cover; opacity:0;} .annee-im img.ok{opacity:1;}
-  .annee h2{margin:0 0 18px; font-family:var(--titles); font-size:28px; font-weight:600;} .annee-n{display:flex; flex-wrap:wrap; gap:14px 40px;} .annee-n div{display:flex; flex-direction:column;} .annee-n b{font-family:var(--titles); font-size:46px; font-weight:600; line-height:1;} .annee-n span{font-size:14px; opacity:.8;} .annee p{margin:20px 0 0; font-size:14.5px;}
+  .annee h2{margin:0 0 18px; font-family:var(--titles); font-size:28px; font-weight:600;} .annee-n{display:flex; flex-wrap:wrap; gap:14px 40px;} .annee-n div{display:flex; flex-direction:column;} .annee-n b{font-family:var(--titles); font-size:46px; font-weight:600; line-height:1;} .annee-n span{font-size:14px; opacity:.8;} .annee p{margin:20px 0 0; font-size:14.5px;} .annee .annee-note{margin-top:8px; font-size:12px; opacity:.65;}
   /* l'affiche qui devient la fiche */
   ::view-transition-group(affiche){animation-duration:.32s; animation-timing-function:cubic-bezier(.2,.8,.2,1);} ::view-transition-old(root), ::view-transition-new(root){animation-duration:.22s;}
   ::view-transition-old(affiche), ::view-transition-new(affiche){height:100%; width:100%; object-fit:cover; overflow:clip; border-radius:16px;}
@@ -795,6 +795,7 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   .overlay{backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); animation:parait .2s ease;}
   .modal{border-radius:26px; border-color:var(--fil); max-width:920px; animation:monte .28s cubic-bezier(.2,.8,.2,1);}
   .overlay.deja, .overlay.deja > .modal{animation:none !important;}
+  .perso ~ .fiche{z-index:145 !important;}   /* un film ouvert depuis un acteur se pose par-dessus */
   .modal h2{font-size:32px; font-weight:600; line-height:1.1;}
   .modal .close{width:40px; height:40px; background:rgba(12,9,7,.6); color:#fff; backdrop-filter:blur(8px); z-index:6;}
   .fiche-img{position:relative; z-index:-1; margin:-26px -28px 0; height:min(46vh, 400px); overflow:hidden;}
@@ -825,6 +826,7 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
     body[data-page=stats] #statsBar{display:none;}
     #toasts{left:14px; right:14px; transform:none; align-items:stretch;}
     .toast{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;} .toast .btn{margin:0 !important;}
+    .cols{gap:4px;} .col{min-width:0;} .col-l, .col-n{font-size:10px;}   /* les 12 mois tiennent sur un téléphone */
     .bar-val{width:auto; max-width:42%;} .bar{min-width:0;} .bar-row{min-width:0;}
     #pageTitle{font-size:30px; margin:12px 0 10px;}
     /* barre du bas : une pastille de verre qui flotte */
@@ -1731,10 +1733,15 @@ function setVu(id, val){
   const next = Object.assign({}, cur, {vu: val});
   if (val && !cur.vu) next.at = Date.now();     // date de visionnage
   if (!val) delete next.at;
+  if (val && !cur.vu) delete next.liste;   // vu : il quitte ta liste
   state[id] = next;
 }
 function setFlag(id, key, val){
-  if (key === 'vu') setVu(id, val);
+  if (key === 'vu'){
+    setVu(id, val);
+    const w = val && custom.find(c => c.id === id && c.wish && !(c.kind === 'tv' || c.cat === 'series' || c.cat === 'animeShows'));
+    if (w) envieVue(w);
+  }
   else state[id] = Object.assign({}, state[id], {[key]: val});
   lsSet(KEYS.state, state);
 }
@@ -1958,7 +1965,7 @@ function navCounts(){
     if (isVirtualShow(c.id)) n[(getShow(c.id) || {}).cat === 'animes' ? 'animes' : 'series']++;
     else if (c.cat === 'films' || c.cat === 'animeMovies') n[isAnimeItem(c) ? 'animes' : 'films']++;
   }
-  return Object.assign(n, {disque, manquants: wishes().length || ''});
+  return Object.assign(n, {disque, manquants: maListeN() || ''});
 }
 function renderTabs(){
   const el = document.getElementById('tabs');
@@ -1986,11 +1993,12 @@ function movieCard(it, icon){
       ${isVirtualShow(it.id) ? '' : `<div class="toggles hov">
         ${(it.custom && !f.possede) || it.path ? '' : `<div class="toggle ${f.possede ? 'on-possede' : ''}" data-act="possede">📀 Possédé</div>`}
         <div class="toggle ${f.vu ? 'on-vu' : ''}" data-act="vu">${f.vu ? '✓ Vu' : '👁 Marquer vu'}</div>
+        <div class="toggle ${it.wish || dansListe(it.id) ? 'on-wish' : ''}" data-act="liste">♥ Ma liste</div>
       </div>`}
     </div>
     <div class="card-body">
       <div class="card-title" title="${esc(title)}">${esc(stripYear(title))}</div>
-      <div class="card-sub">${it.wish ? '❤ dans mes envies' : notOwned ? (isVirtualShow(it.id) && tvDataFor(it) ? (() => { const p = showProgress(getShow(it.id)); return `${p.seen}/${p.total} ép. vus · <span class="nodisk">pas sur le disque</span>`; })() : '<span class="nodisk">pas sur le disque</span>') : esc(year || '')}</div>
+      <div class="card-sub">${it.wish ? '♥ dans ma liste' : notOwned ? (isVirtualShow(it.id) && tvDataFor(it) ? (() => { const p = showProgress(getShow(it.id)); return `${p.seen}/${p.total} ép. vus · <span class="nodisk">pas sur le disque</span>`; })() : '<span class="nodisk">pas sur le disque</span>') : esc(year || '')}</div>
     </div>
   </div>`;
 }
@@ -2308,10 +2316,10 @@ function idees(){
     const vus = new Set(), films = catalog.films.concat(catalog.animeMovies, custom.filter(c => (c.cat === 'films' || c.cat === 'animeMovies')));
     for (const it of films){
       const f = flags(it), t = tmdb[it.id] || {}, cle = t.tmdbId || it.id;
-      if (f.vu || !(f.disque || f.possede || it.wish) || vus.has(cle)) continue;
+      if (vus.has(cle) || (!dansListe(it.id) && (f.vu || !(f.disque || f.possede || it.wish)))) continue;
       vus.add(cle);
       const md = movieMeta(it) || {};
-      out.push({id: it.id, film: true, t: stripYear(dispTitle(it)), rt: md.rt || 0, g: (md.genres || []).concat(isAnimeItem(it) ? ['Animation'] : []), sub: it.wish ? 'dans ta liste' : f.disque ? 'sur ton disque' : 'à toi'});
+      out.push({id: it.id, film: true, t: stripYear(dispTitle(it)), rt: md.rt || 0, g: (md.genres || []).concat(isAnimeItem(it) ? ['Animation'] : []), sub: it.wish || dansListe(it.id) ? 'dans ta liste' : f.disque ? 'sur ton disque' : 'à toi'});
     }
   }
   if (choix.quoi !== 'film') for (const n of nextUp(null)){
@@ -2387,34 +2395,36 @@ function completerFiche(ov, k, id){
   const deja = extras.get(k + '-' + id);
   if (deja) poser(deja); else chargerExtra(k, id).then(poser).catch(() => {});
 }
-// Un acteur : ses films et séries les plus connus, ceux que tu as vus ou possèdes en premier.
+// Un acteur : tous ses films et séries, ceux que tu as vus ou possèdes en premier.
 function ouvrirPerso(id, nom){
   const ov = document.createElement('div');
-  ov.className = 'overlay'; ov.style.zIndex = 145;
+  ov.className = 'overlay perso'; ov.style.zIndex = 145;
   ov.innerHTML = `<div class="modal"><button class="close" title="Fermer">✕</button><h2>${esc(nom)}</h2><div class="perso-res"><div class="count">Chargement…</div></div></div>`;
   document.body.appendChild(ov);
+  const attente = mettreEnAttente();
   let liste = [];
   ov.addEventListener('click', e => {
-    if (e.target === ov || e.target.closest('.close')){ ov.remove(); return; }
+    if (e.target === ov || e.target.closest('.close')){ ov.remove(); reprendreFiches(attente); return; }
     const el = e.target.closest('[data-n]'); if (!el) return;
     const r = liste[+el.dataset.n], chez = trouverTmdb(r.k, r.id);
-    // une fiche à la fois : on ferme l'acteur et la fiche d'où l'on vient
-    document.querySelectorAll('body > .overlay').forEach(o => { if (o.id !== 'moisOverlay' && o.id !== 'choixOverlay') closeOverlay(o); });
     if (chez) showById.has(chez) || isVirtualShow(chez) ? openShow(chez) : openFilmDetail(chez); else if (r.k === 'tv') openSeriesPreview(r); else openDiscDetail(r);
   });
-  tmdbGet(`/person/${id}/combined_credits`, {language: 'fr-FR'}).then(d => {
-    const kn = knownTitles(), vus = new Set();
-    // les plateaux télé et cérémonies (genres 10767, 10763, 10764) noient les vrais rôles
-    liste = (d.cast || []).concat((d.crew || []).filter(x => x.job === 'Director' || x.job === 'Creator')).filter(x => !(x.genre_ids || []).some(g => g === 10767 || g === 10763 || g === 10764)).map(x => slim(x)).filter(r => (r.k === 'movie' || r.k === 'tv') && r.p && !vus.has(r.k + r.id) && vus.add(r.k + r.id));
-    const st = r => kn.seen[r.k].has(r.id) || kn.own[r.k].has(r.id) ? 2 : kn.wish[r.k].has(r.id) ? 1 : 0;
+  filmographie(id).then(l => {
+    let kn = knownTitles(); liste = l;
+    const st = r => kn.seen[r.k].has(r.id) || kn.own[r.k].has(r.id) ? 2 : kn.wish[r.k].has(r.id) || enListe(r.k, r.id) ? 1 : 0;
     liste.sort((a, b) => (st(b) > 0) - (st(a) > 0) || b.vc - a.vc);
-    const n = liste.filter(st).length;
-    liste = liste.slice(0, 40);
-    ov.querySelector('.perso-res').innerHTML = (n ? `<p class="count">Tu en as déjà ${n} dans ta médiathèque.</p>` : '') + `<div class="grid">${liste.map((r, i) => `<button class="sortie" data-n="${i}"><span class="cover"><img class="poster ok" loading="lazy" src="${IMG_BASE + esc(r.p)}" alt="">${st(r) === 2 ? '<span class="seen-badge">✓</span>' : ''}</span><span class="so-t">${esc(r.t)}</span><span class="so-s">${esc([r.y, st(r) === 2 ? 'chez toi' : st(r) ? 'dans ta liste' : ''].filter(Boolean).join(' · '))}</span></button>`).join('')}</div>`;
+    const carte = (r, i) => `<button class="sortie" data-n="${i}" data-st="${st(r)}"><span class="cover" style="--h:${hash(r.t) % 360}"><span class="mono">${esc(monogram(r.t))}</span>${r.p ? `<img class="poster ok" loading="lazy" src="${IMG_BASE + esc(r.p)}" alt="" data-retirer-si-erreur>` : ''}${st(r) === 2 ? '<span class="seen-badge">✓</span>' : ''}</span><span class="so-t">${esc(r.t)}</span><span class="so-s">${esc([r.y, st(r) === 2 ? 'chez toi' : st(r) ? 'dans ta liste' : ''].filter(Boolean).join(' · '))}</span></button>`;
+    const compte = () => { const n = liste.filter(st).length; return `${liste.length} titre${liste.length > 1 ? 's' : ''}${n ? `, dont ${n} que tu connais ou veux voir` : ''}.`; };
+    ov.querySelector('.perso-res').innerHTML = `<p class="count">${compte()}</p><div class="grid">${liste.map(carte).join('')}</div>`;
+    ov._maj = () => {   // un titre ajouté ou coché depuis sa fiche : seule sa vignette change, rien ne bouge
+      kn = knownTitles();
+      ov.querySelectorAll('.sortie').forEach(el => { const i = +el.dataset.n; if (+el.dataset.st !== st(liste[i])) el.outerHTML = carte(liste[i], i); });
+      ov.querySelector('.perso-res .count').textContent = compte();
+    };
   }).catch(() => { ov.querySelector('.perso-res').innerHTML = '<div class="count">Impossible de charger sa liste pour l\u2019instant.</div>'; });
 }
 function trouverTmdb(k, id){
-  for (const it of catalog.films.concat(catalog.animeMovies, catalog.shows, custom)){ const t = tmdb[it.id]; if (t && +t.tmdbId === +id && (t.type === 'movie') === (k === 'movie')) return it.id; }
+  for (const it of catalog.films.concat(catalog.animeMovies, catalog.shows, custom)){ const t = tmdb[it.id], n = it.tmdbId || (t && t.tmdbId), tv = it.custom ? it.kind === 'tv' || it.cat === 'series' || it.cat === 'animeShows' : t && t.type !== 'movie'; if (n && +n === +id && !!tv === (k !== 'movie')) return it.id; }
   return null;
 }
 
@@ -2449,10 +2459,54 @@ function poserFleches(racine){
     tete.appendChild(f);
   });
 }
+// Une page redessinée après une coche ou un ajout garde chaque rangée là où tu l'avais fait défiler.
+function rangees(racine){
+  const n = {};
+  return [...racine.querySelectorAll('.row, .agenda, .season-tabs')].map(z => {
+    const h = z.parentNode.querySelector('h2, h3'), t = z.classList[0] + '|' + (h && h.firstChild ? h.firstChild.textContent.trim() : '');
+    n[t] = (n[t] || 0) + 1; return [t + '|' + n[t], z];
+  });
+}
+function placeRangees(racine){ return new Map(rangees(racine).filter(x => x[1].scrollLeft > 0).map(([k, z]) => [k, z.scrollLeft])); }
+function remettreRangees(racine, places){
+  if (places && places.size) for (const [k, z] of rangees(racine)) if (places.has(k)) z.scrollTo({left: places.get(k), behavior: 'instant'});
+}
+// Fiches empilées : la fiche d'où l'on part attend, telle quelle, sous l'acteur ; elle redevient active quand on ferme l'acteur.
+function mettreEnAttente(){
+  const l = [];
+  for (const id of ['filmOverlay', 'showOverlay']){
+    const el = document.getElementById(id);
+    if (el){ el.removeAttribute('id'); l.push({el, id, detail: detailId, show: openShowId, preview: previewShow}); }
+  }
+  detailId = null; openShowId = null; previewShow = null;
+  return l;
+}
+function reprendreFiches(l){
+  for (const x of l){
+    if (!x.el.isConnected) continue;
+    x.el.id = x.id;
+    if (x.id === 'filmOverlay'){ detailId = x.detail; renderFilmDetail(); }
+    else {
+      const chez = x.preview && trouverTmdb('tv', x.preview.r.id), pris = chez && isVirtualShow(chez);   // un aperçu coché entre-temps est devenu une vraie série
+      previewShow = pris ? null : x.preview; openShowId = pris ? chez : x.show; renderShowPanel();
+    }
+  }
+}
+function fermerFiches(){   // tout fermer d'un coup, fiches en attente comprises
+  const l = [...document.querySelectorAll('body > .overlay')];
+  if (previewShow && openShowId === previewShow.id) closeSeriesPreview();
+  detailId = null; openShowId = null; previewShow = null;
+  l.forEach(o => { if (o.matches('.fiche, .perso')) o.remove(); else closeOverlay(o); });
+}
 // Coché par erreur ? Un message laisse revenir en arrière.
-function annulable(id, nom){
+function annulable(id, nom, avant){
   document.querySelectorAll('.toast.annul').forEach(x => x.remove());
-  toastAction(`${nom} : vu`, 'Annuler', () => { setFlag(id, 'vu', false); invalidateViews(); render(); }, 6000);
+  toastAction(`${nom} : vu`, 'Annuler', () => {
+    setFlag(id, 'vu', false);
+    if (avant && avant.liste){ state[id].liste = avant.liste; lsSet(KEYS.state, state); }
+    if (avant && avant.wish){ const c = custom.find(x => x.id === id); if (c){ c.wish = true; c.vu = false; lsSet(KEYS.custom, custom); } }
+    invalidateViews(); render();
+  }, 6000);
   document.getElementById('toasts').lastElementChild.classList.add('annul');
 }
 // Première visite (rien sur l'appareil) : une carte qui dit ce qu'est l'app. Elle disparaît dès le premier titre.
@@ -2530,7 +2584,7 @@ function renderHome(){
   // 6. raccourcis
   const nAvoir = pool.length;
   const nCours = next.length;
-  const nWish = wishes().length;
+  const nWish = maListeN();
   html += `<section class="home-sec"><div class="tiles">
     <button class="tile" data-go="films" data-filter="avoir"><span class="tile-n">${nAvoir}</span><span>films à voir sur le disque</span></button>
     <button class="tile" data-go="series"><span class="tile-n">${nCours}</span><span>séries en cours</span></button>
@@ -2681,6 +2735,8 @@ function render(){
   if (toolbarless) document.getElementById('addForm').classList.remove('open');
   const content = document.getElementById('content');
   content.classList.remove('instantane');
+  const rangs = content._page === currentTab + '|' + searchTerm ? placeRangees(content) : null;
+  content._page = currentTab + '|' + searchTerm;
   if (searchTerm) content.innerHTML = renderSearch();
   else if (currentTab === 'accueil'){ const h = renderHome(); content.innerHTML = h; if (bigInIdb) saveInstant(h); }
   else if (currentTab === 'animes') content.innerHTML = renderAnimesTab();
@@ -2694,9 +2750,10 @@ function render(){
     document.getElementById('genreFilter').style.display = 'none';
     document.getElementById('sortMode').style.display = 'none';
   }
-  hydratePosters(content); poserFleches(content);
+  hydratePosters(content); poserFleches(content); remettreRangees(content, rangs);
   const gc = content.querySelector('.genres-bar .active'); if (gc) gc.parentNode.scrollLeft = gc.offsetLeft - 60;
   window.scrollTo(0, scrollY);
+  document.querySelectorAll('body > .perso').forEach(o => o._maj && o._maj());
   renderStats();
   const ls = KV.getItem(KEYS.lastScan);
   if (!scanning && !syncing) setStatus(ls ? 'Dernière mise à jour : ' + new Date(ls).toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'}) : 'Jamais mis à jour depuis le disque');
@@ -2758,7 +2815,8 @@ function renderShowPanel(){
   if (!sh) return;
   let ov = document.getElementById('showOverlay');
   let scroll = 0;
-  if (ov){ scroll = ov.querySelector('.modal').scrollTop; ov.remove(); }
+  const avant = ov, rangs = ov && ov.dataset.fiche === openShowId ? placeRangees(ov) : null;
+  if (ov) scroll = ov.querySelector('.modal').scrollTop;
   const v = showView(sh);
   const p = showProgress(sh);
   const pct = p.total ? Math.round(100 * p.seen / p.total) : 0;
@@ -2767,7 +2825,7 @@ function renderShowPanel(){
   const deja = !!ov;   // fiche redessinée après une coche : pas de nouvelle animation, « Options » reste ouvert
   const options = deja && !!ov.querySelector('.options[open]');
   ov = document.createElement('div');
-  ov.className = 'overlay' + (deja ? ' deja' : ''); ov.id = 'showOverlay';
+  ov.className = 'overlay fiche' + (deja ? ' deja' : ''); ov.id = 'showOverlay'; ov.dataset.fiche = openShowId;
   ov.innerHTML = `<div class="modal has-hero${t.backdrop ? ' avec-image' : ''}"><div class="hero-bg"></div>${ficheImg(t)}
     <button class="close" data-act="close-show" title="Fermer">✕</button>
     <div class="show-head">
@@ -2785,9 +2843,10 @@ function renderShowPanel(){
         <div class="detail-acts">
           ${(() => { const n = nextUp(null).find(x => x.sh.id === sh.id) || (() => { for (const g of v.groups){ if (!g.counts) continue; for (const it of g.items) if (!it.upcoming && !it.bonus && !isSeen(it.id)) return {it}; } return null; })();
             return n && n.it.local && n.it.local.path ? bigPlay(n.it.local.path, (p.seen ? 'Reprendre · ' : 'Commencer · ') + itemLabel(n.it)) : ''; })()}
+          ${p.total && p.seen < p.total ? '<button class="btn ghost" data-act="show-all">✓ Tout vu</button>' : ''}
+          ${(on => `<button class="btn ghost state-btn ${on ? 'is-wish' : ''}" data-act="show-liste" aria-pressed="${on}">♥ ${on ? 'Dans ma liste' : 'Ma liste'}</button>`)(sh.preview ? enListe('tv', previewShow.r.id) : dansListe(sh.id))}
         </div>
         <details class="options"${options ? ' open' : ''}><summary>Options</summary><div class="detail-acts">
-          <button class="btn ghost small" data-act="show-all">✓ Tout marquer vu</button>
           <button class="btn ghost small" data-act="show-none">Tout décocher</button>
           ${sh.preview ? '' : animeButton(sh.id, sh.cat === 'animes')}
           <button class="btn ghost small" data-act="poster" data-id="${esc(sh.id)}">Changer l'affiche ou la série</button>
@@ -2830,10 +2889,10 @@ function renderShowPanel(){
     })()}
     ${relatedHTML('show', sh)}
   </div>`;
-  document.body.appendChild(ov);
+  if (avant) avant.replaceWith(ov); else document.body.appendChild(ov);
   hydratePosters(ov); heroBackdrop(ov); poserFleches(ov);
   if (t.type !== 'movie') completerFiche(ov, 'tv', t.tmdbId);
-  ov.querySelector('.modal').scrollTop = scroll;
+  ov.querySelector('.modal').scrollTop = scroll; remettreRangees(ov, rangs);
   ov.addEventListener('click', onShowPanelClick);
   ov.addEventListener('change', e => {
     const id = e.target.dataset && e.target.dataset.ep;
@@ -2867,6 +2926,11 @@ function onShowPanelClick(e){
   if (act === 'play-setup'){ e.preventDefault(); openSettings(); return; }
   if (act === 'poster'){ openPosterChooser(sh.id, 'tv', sh.name); return; }
   const v = showView(sh);
+  if (act === 'show-liste'){
+    if (sh.preview){ const x = previewShow.r; listeTmdb('tv', {tmdbId: x.id, title: x.t, year: x.y, poster: x.p, type: 'tv', overview: x.o || ''}); }
+    else basculerListe(sh.id, sh.name);
+    renderShowPanel(); return;
+  }
   if (act === 'show-all' || act === 'show-none'){
     const val = act === 'show-all';
     if (!val && !confirm('Décocher tous les épisodes de « ' + sh.name + ' » ?')) return;
@@ -4097,7 +4161,7 @@ function sagas(){
 let ghostIndex = new Map();
 function ghostCard(g){
   const f = flags(g);
-  const wished = custom.some(c => c.wish && c.tmdbId === g.tmdbId && (c.kind || 'movie') === 'movie');
+  const wished = enListe('movie', g.tmdbId);
   const h = hash(g.title) % 360;
   return `<div class="card ghost-card" data-id="${esc(g.id)}" data-kind="ghost">
     <div class="cover" style="--h:${h}">
@@ -4111,7 +4175,7 @@ function ghostCard(g){
       <div class="card-title" title="${esc(g.title)}">${esc(g.title)}</div>
       <div class="toggles">
         ${g.upcoming ? '<div class="toggle" style="cursor:default;opacity:.5;">pas encore sorti</div>' : `<div class="toggle ${f.vu ? 'on-vu' : ''}" data-act="vu">👁 Déjà vu</div>`}
-        <div class="toggle ${wished ? 'on-wish' : ''}" data-act="wish" title="${wished ? 'Dans ta liste d\'envies (clique pour l\'enlever)' : 'Ajouter à ma liste d\'envies'}">❤</div>
+        <div class="toggle ${wished ? 'on-wish' : ''}" data-act="wish" title="${wished ? 'Dans ta liste (clique pour l\'enlever)' : 'Ajouter à ma liste'}">❤</div>
       </div>
     </div>
   </div>`;
@@ -4338,7 +4402,7 @@ function reecrire(cat, mot){
   lancerRecherche((q + ' ' + mot).replace(/\s+/g, ' ').trim());
 }
 function lancerRecherche(q){
-  document.querySelectorAll('body > .overlay').forEach(o => closeOverlay(o));
+  fermerFiches();
   const inp = document.getElementById('search');
   inp.value = q; inp.dispatchEvent(new Event('input')); inp.blur(); fermerIdees();
 }
@@ -4379,7 +4443,22 @@ function chezToi(c){
   return out;
 }
 // les mêmes critères, parmi tous les titres TMDB
+// Tout ce qu'une personne a joué ou réalisé, en un seul appel : TMDB donne ici la liste entière, sans pages.
+async function filmographie(id){
+  const d = await tmdbGet(`/person/${id}/combined_credits`, {language: 'fr-FR'}), vus = new Set();
+  const plateau = g => g === 10767 || g === 10763 || g === 10764;   // talk-shows, journaux, télé-réalité : ils noient les vrais rôles
+  const soiMeme = x => /^(self|himself|herself|themselves|(lui|elle|soi)-m[eê]me)\b/i.test(x.character || '');
+  const tout = (d.cast || []).filter(x => !soiMeme(x)).concat((d.crew || []).filter(x => x.job === 'Director' || x.job === 'Creator'));
+  return (tout.length ? tout : d.cast || []).filter(x => !x.adult && !(x.genre_ids || []).some(plateau)).map(x => slim(x))
+    .filter(r => (r.k === 'movie' || r.k === 'tv') && r.t && !vus.has(r.k + r.id) && vus.add(r.k + r.id)).sort((a, b) => b.vc - a.vc);
+}
 async function chercherAilleurs(c, perso){
+  if (perso && !c.duree) return (await filmographie(perso.id)).filter(r => {
+    const an = +r.y || 0, anime = slimIsAnime(r);
+    if (c.type && c.type !== (anime ? 'anime' : r.k === 'tv' ? 'serie' : 'film')) return false;
+    if (c.epoque && !(an >= c.epoque.a && an <= c.epoque.b)) return false;
+    return c.styles.every(st => r.g.includes(r.k === 'tv' ? st[3] : st[2]));
+  });
   const film = {language: 'fr-FR', include_adult: 'false', sort_by: 'vote_count.desc'}, tv = Object.assign({}, film), anime = c.type === 'anime';
   if (perso) film.with_people = perso.id;
   const g = c.styles.map(x => x[2]), gt = c.styles.map(x => x[3]);
@@ -4388,7 +4467,7 @@ async function chercherAilleurs(c, perso){
   if (c.epoque){ film['primary_release_date.gte'] = tv['first_air_date.gte'] = c.epoque.a + '-01-01'; film['primary_release_date.lte'] = tv['first_air_date.lte'] = c.epoque.b + '-12-31'; }
   if (c.duree){ film['with_runtime.gte'] = c.duree.min || 40; if (c.duree.max) film['with_runtime.lte'] = c.duree.max; }
   const [a, b] = await Promise.all([
-    c.type === 'serie' ? [] : tmdbPages('/discover/movie', film, 2),
+    c.type === 'serie' ? [] : tmdbPages('/discover/movie', film, perso ? 10 : 2),
     c.type === 'film' || perso || c.duree || gt.includes(0) ? [] : tmdbPages('/discover/tv', tv, 1)]);
   return a.map(x => slim(x, 'movie')).concat(b.map(x => slim(x, 'tv')));
 }
@@ -4459,7 +4538,7 @@ function webResultsHTML(shown){
       const l = local.get(k + '-' + r.id);
       if (l){ if (!shown.has(l.id)) cards.push(l.html()); continue; }
       const seen = k === 'movie' && state['tm-' + r.id] && state['tm-' + r.id].vu;
-      cards.push(discCard(r, {status: seen ? '👁 Vu' : '', upcoming: !!(r.d && r.d > TODAY), noHide: true}));
+      cards.push(discCard(r, {status: seen ? '👁 Vu' : '', upcoming: r.d ? r.d > TODAY : !!(res.crit && res.crit.perso), noHide: true}));
     }
     return {n: cards.length, html: cards.length ? `<div class="group"><h2>${label} <span class="count">${cards.length}</span></h2><div class="grid">${cards.join('')}</div></div>` : ''};
   };
@@ -4511,7 +4590,7 @@ function renderSearch(){
       <span class="epnum">${esc(itemLabel(x.it))}</span>
       <span class="next-title">${esc(x.it.title)}${isSeen(x.it.id) ? ' <span class="tag">✓ vu</span>' : ''}</span>
       <button class="btn secondary small" data-act="open-show" data-id="${esc(x.sh.id)}">Fiche</button></div>`).join('')}</div>`;
-  if (wish.length) html += `<div class="group"><h2>Dans mes envies <span class="count">${wish.length}</span></h2><div class="grid">${wish.map(w => movieCard(w, w.kind === 'tv' ? ICONS.series : ICONS.films)).join('')}</div></div>`;
+  if (wish.length) html += `<div class="group"><h2>Dans ma liste <span class="count">${wish.length}</span></h2><div class="grid">${wish.map(w => movieCard(w, w.kind === 'tv' ? ICONS.series : ICONS.films)).join('')}</div></div>`;
   if (!html.includes(chezHTML)) html += chezHTML;
   if (!html.includes(persHTML)) html += persHTML;
   return html + web.html;
@@ -4576,9 +4655,9 @@ function motCle(t){ return `<button class="mot-cle" data-cherche="${esc(t)}">${e
 function renderFilmDetail(){
   const old = document.getElementById('filmOverlay');
   const options = !!(old && old.querySelector('.options[open]'));
-  if (old) old.remove();
   const it = findItem(detailId);
-  if (!it) return;
+  if (!it){ if (old) old.remove(); return; }
+  const meme = old && old.dataset.fiche === detailId, haut = meme ? old.querySelector('.modal').scrollTop : 0, rangs = meme ? placeRangees(old) : null;
   const t = tmdb[it.id] || (it.ghost ? {tmdbId: it.tmdbId, type: 'movie', year: it.year} : {});
   const md = t.tmdbId && t.type === 'movie' ? tmdbMovie[t.tmdbId] : null;
   const f = flags(it);
@@ -4587,7 +4666,7 @@ function renderFilmDetail(){
   const u = universeOf('film', it);
 
   const ov = document.createElement('div');
-  ov.className = 'overlay' + (old ? ' deja' : ''); ov.id = 'filmOverlay';
+  ov.className = 'overlay fiche' + (old ? ' deja' : ''); ov.id = 'filmOverlay'; ov.dataset.fiche = detailId;
   ov.innerHTML = `<div class="modal has-hero${t.backdrop ? ' avec-image' : ''}"><div class="hero-bg"></div>${ficheImg(t)}
     <button class="close" data-act="close-detail" title="Fermer">✕</button>
     <div class="show-head">
@@ -4603,7 +4682,7 @@ function renderFilmDetail(){
         <div class="detail-acts big">
           ${it.path ? bigPlay(it.path, 'Lire dans VLC') : ''}
           ${it.ghost && it.upcoming ? '' : `<button class="btn state-btn ${f.vu ? 'ghost is-vu' : ''}" data-act="d-vu">${f.vu ? '✓ Vu' + (at ? ' le ' + esc(fmtDate(at)) : '') : '✓ Je l\'ai vu'}</button>`}
-          ${it.ghost ? `<button class="btn ghost state-btn ${custom.some(c => c.wish && c.tmdbId === it.tmdbId) ? 'is-wish' : ''}" data-act="d-wish">❤ Envie</button>` : ''}
+          ${(on => `<button class="btn ghost state-btn ${on ? 'is-wish' : ''}" data-act="d-wish" aria-pressed="${on}">♥ ${on ? 'Dans ma liste' : 'Ma liste'}</button>`)(it.wish || (it.ghost ? enListe('movie', it.tmdbId) : dansListe(it.id)))}
           ${it.ghost || it.path || (it.custom && !f.possede) ? '' : `<button class="btn ghost state-btn ${f.possede ? 'is-own' : ''}" data-act="d-possede">📀 ${f.possede ? 'Possédé' : 'Pas possédé'}</button>`}
         </div>
         <details class="options"${options ? ' open' : ''}><summary>Options</summary><div class="detail-acts">
@@ -4622,9 +4701,10 @@ function renderFilmDetail(){
     ${it.ghost ? '' : relatedHTML('film', it)}
     ${it.ghost ? '' : sameDirectorHTML(it)}
   </div>`;
-  document.body.appendChild(ov);
+  if (old) old.replaceWith(ov); else document.body.appendChild(ov);
   hydratePosters(ov); heroBackdrop(ov); poserFleches(ov);
   completerFiche(ov, t.type === 'tv' ? 'tv' : 'movie', t.tmdbId);
+  ov.querySelector('.modal').scrollTop = haut; remettreRangees(ov, rangs);
   ov.addEventListener('click', async e => {
     if (e.target === ov){ closeFilmDetail(); return; }
     const el = e.target.closest('[data-act]');
@@ -4638,7 +4718,19 @@ function renderFilmDetail(){
       discMarkSeen({id: it.tmdbId, k: 'movie', t: it.title, y: it.year, p: it.poster, o: '', g: [], l: ''});
       detailId = custom.find(c => +c.tmdbId === +it.tmdbId && !c.wish).id; renderFilmDetail(); return;
     }
-    if (a === 'd-wish' && it.ghost){ toggleWish('movie', {tmdbId: it.tmdbId, title: it.title, year: it.year, poster: it.poster, type: 'movie', overview: ''}); renderFilmDetail(); return; }
+    if (a === 'd-wish'){
+      if (it.ghost){
+        listeTmdb('movie', {tmdbId: it.tmdbId, title: it.title, year: it.year, poster: it.poster, type: 'movie', overview: ''});
+        if (!findItem(detailId)){ const c = trouverTmdb('movie', it.tmdbId); if (c) detailId = c; }
+      } else if (it.wish){
+        const tid = it.tmdbId || t.tmdbId;
+        toggleWish(it.kind || 'movie', it); closeFilmDetail();
+        if (tid && !trouverTmdb('movie', tid)) openDiscDetail({id: +tid, k: 'movie', t: title, y: year, p: t.poster || null, o: t.overview || '', g: [], l: ''});   // la fiche reste ouverte
+        return;
+      }
+      else basculerListe(it.id, stripYear(title));
+      renderFilmDetail(); return;
+    }
     if (a === 'd-possede' || a === 'd-vu'){ const k = a.slice(2); setFlag(it.id, k, !flags(it)[k]); renderFilmDetail(); return; }
     if (a === 'd-poster'){ openPosterChooser(it.id, it.cat === 'series' || it.cat === 'animeShows' ? 'tv' : 'movie', title); return; }
     if (a === 'd-universe'){ editUniverse(it.id, 'film', it); renderFilmDetail(); return; }
@@ -4658,8 +4750,52 @@ function closeFilmDetail(){ detailId = null; const o = document.getElementById('
 
 // ---------- Liste d'envies ----------
 function wishes(){ return custom.filter(c => c.wish); }
+// « Ma liste » marche pour tous les titres : une envie (titre que tu n'as pas) est une carte à part ; un titre que tu as
+// déjà, ou déjà vu, porte juste le repère state[id].liste (il part avec la synchro, comme les notes).
+function maListeN(){ return wishes().length + catalog.films.concat(catalog.animeMovies, catalog.shows, custom.filter(c => !c.wish)).filter(it => dansListe(it.id)).length; }
+function dansListe(id){ return !!(state[id] && state[id].liste); }
+function maListe(){
+  const l = catalog.films.concat(catalog.animeMovies, custom.filter(c => !c.wish)).filter(it => dansListe(it.id)).map(it => ({it, html: movieCard(it, isVirtualShow(it.id) ? ICONS.series : filmIcon(it))}))
+    .concat(catalog.shows.filter(sh => dansListe(sh.id)).map(sh => ({it: sh, html: showCard(sh)})));
+  return wishes().map(w => ({it: w, at: w.addedAt || 0, html: movieCard(w, w.kind === 'tv' ? ICONS.series : ICONS.films)})).concat(l.map(x => Object.assign(x, {at: state[x.it.id].liste})))
+    .sort((a, b) => b.at - a.at);
+}
+function basculerListe(id, nom){
+  const on = !dansListe(id), x = Object.assign({}, state[id]);
+  if (on) x.liste = Date.now(); else delete x.liste;
+  state[id] = x; lsSet(KEYS.state, state);
+  toast(on ? `♥ Ajouté à ta liste : ${nom}` : `Retiré de ta liste : ${nom}`);
+}
+// Titre venu de TMDB (Découvrir, recherche, acteur, saga) : dans ta liste ou pas, que tu l'aies déjà ou non.
+function enListe(kind, tmdbId){
+  if (custom.some(c => c.wish && +c.tmdbId === +tmdbId && (c.kind || 'movie') === kind)) return true;
+  const chez = trouverTmdb(kind, tmdbId); return !!chez && dansListe(chez);
+}
+function listeTmdb(kind, pick){
+  const w = custom.some(c => c.wish && +c.tmdbId === +pick.tmdbId && (c.kind || 'movie') === kind), chez = !w && trouverTmdb(kind, pick.tmdbId);
+  if (chez){ basculerListe(chez, pick.title); return; }
+  // film de saga déjà coché « vu » : il devient une vraie carte vue, sinon il disparaîtrait des stats
+  const tm = 'tm-' + pick.tmdbId;
+  if (!w && kind === 'movie' && state[tm] && state[tm].vu){
+    const id = 'seen-movie-' + pick.tmdbId;
+    custom.push({id, cat: 'films', kind, title: pick.title, year: pick.year, tmdbId: +pick.tmdbId, custom: true, vu: true, possede: false, addedAt: Date.now()});
+    tmdb[id] = Object.assign({}, pick, {tmdbId: +pick.tmdbId, type: kind, manual: true});
+    moveState(tm, id); lsSet(KEYS.custom, custom); lsSet(KEYS.tmdb, tmdb);
+    basculerListe(id, pick.title); return;
+  }
+  toggleWish(kind, pick);
+}
+// Une envie que tu viens de voir rejoint tes films vus (sinon elle ne comptait pas dans les stats).
+function envieVue(c){ c.wish = false; c.vu = true; c.possede = false; lsSet(KEYS.custom, custom); }
+function rangerEnviesVues(){
+  let n = 0;
+  for (const c of custom) if (c.wish && c.kind !== 'tv' && c.cat !== 'series' && c.cat !== 'animeShows' && isSeen(c.id)){
+    c.wish = false; c.vu = true; c.possede = false; state[c.id] = Object.assign({}, state[c.id], {liste: c.addedAt || Date.now()}); n++;   // reste dans la liste, comme avant
+  }
+  if (n){ lsSet(KEYS.custom, custom); lsSet(KEYS.state, state); }
+}
 function addWish(kind, pick){
-  if (custom.some(c => c.wish && c.tmdbId === pick.tmdbId && c.kind === kind)){ toast('Déjà dans ta liste d\'envies.'); return; }
+  if (custom.some(c => c.wish && c.tmdbId === pick.tmdbId && c.kind === kind)){ toast('Déjà dans ta liste.'); return; }
   const id = `wish-${kind}-${pick.tmdbId}`;
   custom.push({id, cat: kind === 'tv' ? 'series' : 'films', kind, title: pick.title, year: pick.year, tmdbId: pick.tmdbId,
     custom: true, wish: true, vu: false, possede: false, addedAt: Date.now()});
@@ -4667,7 +4803,7 @@ function addWish(kind, pick){
   // déjà coché « vu » en tant que film de saga ?
   if (kind === 'movie') moveState('tm-' + pick.tmdbId, id);
   lsSet(KEYS.custom, custom); lsSet(KEYS.tmdb, tmdb); lsSet(KEYS.state, state);
-  toast('❤ Ajouté à ta liste d\'envies : ' + pick.title);
+  toast('♥ Ajouté à ta liste : ' + pick.title);
 }
 // ❤ une deuxième fois : retire de la liste d'envies
 function toggleWish(kind, pick){
@@ -4676,7 +4812,7 @@ function toggleWish(kind, pick){
   custom = custom.filter(c => c !== w);
   delete tmdb[w.id]; delete state[w.id];
   lsSet(KEYS.custom, custom); lsSet(KEYS.tmdb, tmdb); lsSet(KEYS.state, state);
-  toast('Retiré de ta liste d\'envies : ' + w.title);
+  toast('Retiré de ta liste : ' + w.title);
 }
 function openWishSearch(){
   if (!tmdbKey() && !askTmdbKey()) return;
@@ -4684,7 +4820,7 @@ function openWishSearch(){
   ov.className = 'overlay'; ov.style.zIndex = 150;
   ov.innerHTML = `<div class="modal" style="max-width:680px;">
     <button class="close" title="Fermer">✕</button>
-    <h2>❤ Ajouter à ma liste d'envies</h2>
+    <h2>Ajouter à ma liste</h2>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
       <input type="text" class="pq" placeholder="Titre d'un film ou d'une série" style="flex:1;min-width:200px;">
       <select class="pk"><option value="movie">Film</option><option value="tv">Série / anime</option></select>
@@ -4717,11 +4853,11 @@ function openWishSearch(){
   ov.querySelector('.pq').focus();
 }
 function renderWishlist(){
-  const list = wishes().sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
-  return `<div class="group"><h2>Mes envies <span class="count">${list.length}</span></h2>
+  const list = maListe();
+  return `<div class="group"><h2>À voir <span class="count">${list.length}</span></h2>
     <div style="margin-bottom:12px;"><button class="btn small" data-act="wish-add">+ Ajouter un film ou une série</button>
-    <span class="count" style="margin-left:8px;">Quand un titre arrive sur ton disque, il quitte la liste tout seul.</span></div>
-    ${list.length ? `<div class="grid">${list.map(w => movieCard(w, w.kind === 'tv' ? ICONS.series : ICONS.films)).join('')}</div>` : '<div class="empty">Liste vide. Tu peux aussi ajouter un film de saga manquant avec son bouton ❤.</div>'}
+    <span class="count" style="margin-left:8px;">Un film vu quitte la liste tout seul.</span></div>
+    ${list.length ? `<div class="grid">${list.map(x => x.html).join('')}</div>` : '<div class="empty">Ta liste est vide. Ajoute n\'importe quel titre avec « ♥ Ma liste » dans sa fiche.</div>'}
   </div>`;
 }
 
@@ -4882,6 +5018,7 @@ function topRated(){
   const rated = [];
   for (const it of catalog.films.concat(catalog.animeMovies)) if (noteOf(it.id)) rated.push({name: stripYear(dispTitle(it)), n: noteOf(it.id)});
   for (const sh of catalog.shows) if (noteOf(sh.id)) rated.push({name: sh.name, n: noteOf(sh.id)});
+  for (const c of custom) if (!c.wish && noteOf(c.id)) rated.push({name: c.title, n: noteOf(c.id)});
   if (!rated.length) return '';
   rated.sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'fr'));
   return `<div class="group"><h2>Mes mieux notés <span class="count">${rated.length} notés</span></h2>
@@ -4898,14 +5035,21 @@ function diskBox(){
 }
 // en janvier, le bilan reste celui de l'année qui vient de finir
 function anneeBilan(){ return +TODAY.slice(0, 4) - (TODAY.slice(5, 7) === '01' ? 1 : 0); }
-function anneeHTML(months){
+// Date de visionnage utilisable dans les bilans. Douze coches ou plus dans la même minute, c'est un rattrapage
+// (« tout marquer vu », ancienne sauvegarde) : ça compte dans les totaux, pas dans « ton année » ni « par mois ».
+function datesSures(){
+  const n = new Map(), minute = at => Math.floor(at / 60000);
+  for (const id of Object.keys(state)) if (state[id].vu && state[id].at) n.set(minute(state[id].at), (n.get(minute(state[id].at)) || 0) + 1);
+  return id => { const x = state[id]; return x && x.vu && x.at && n.get(minute(x.at)) < 12 ? x.at : 0; };
+}
+function anneeHTML(months, dateVue){
   const an = anneeBilan(), films = [], series = new Map();
   let eps = 0;
-  const cette = id => state[id] && state[id].vu && state[id].at && new Date(state[id].at).getFullYear() === an;
+  const cette = id => { const at = dateVue(id); return !!at && new Date(at).getFullYear() === an; };
   for (const it of catalog.films.concat(catalog.animeMovies, custom.filter(c => !c.wish && (c.cat === 'films' || c.cat === 'animeMovies')))) if (cette(it.id)) films.push(it);
   for (const id of Object.keys(state)) if (id.startsWith('tm-') && cette(id)) films.push(null);
   const shows = catalog.shows.concat(custom.filter(c => !c.wish && (c.cat === 'series' || c.cat === 'animeShows')).map(c => getShow(c.id)).filter(v => v && tvDataFor(v)));
-  for (const sh of shows) for (const g of showView(sh).groups) if (g.counts) for (const it of g.items) if (!it.bonus && cette(it.id)){ eps++; series.set(sh, (series.get(sh) || 0) + 1); }
+  for (const sh of shows) for (const g of showView(sh).groups) if (g.counts) for (const it of g.items) if (!it.bonus && !it.upcoming && cette(it.id)){ eps++; series.set(sh, (series.get(sh) || 0) + 1); }
   if (!films.length && !eps) return '';
   const h = Math.round(Object.entries(months).filter(([k]) => +k.slice(0, 4) === an).reduce((a, [, m]) => a + m, 0) / 60);
   const top = [...series.entries()].sort((a, b) => b[1] - a[1])[0];
@@ -4913,10 +5057,10 @@ function anneeHTML(months){
   const c = (n, un, des) => n ? `<div><b>${n}</b><span>${n > 1 ? des : un}</span></div>` : '';
   return `<section class="annee"><div class="annee-im" aria-hidden="true">${im.map(p => `<img class="poster" data-poster="${esc(p)}" alt="">`).join('')}</div>
     <h2>Ton année ${an}</h2><div class="annee-n">${c(films.length, 'film', 'films')}${c(eps, 'épisode', 'épisodes')}${c(h, 'heure', 'heures')}</div>
-    ${top ? `<p>Ta série de l'année : <b>${esc(top[0].name)}</b>, ${top[1]} épisode${top[1] > 1 ? 's' : ''}.</p>` : ''}</section>`;
+    ${top ? `<p>Ta série de l'année : <b>${esc(top[0].name)}</b>, ${top[1]} épisode${top[1] > 1 ? 's' : ''}.</p>` : ''}<p class="annee-note">D'après le jour où tu coches. Une série cochée d'un seul coup n'est pas comptée ici.</p></section>`;
 }
 function renderStatsTab(){
-  const months = {};
+  const months = {}, dateVue = datesSures();
   const addMonth = (at, min) => { if (!at || !min) return; const d = new Date(at); const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); months[k] = (months[k] || 0) + min; };
   // films
   let fSeen = 0, fMin = 0, fNoRt = 0;
@@ -4926,19 +5070,19 @@ function renderStatsTab(){
     fSeen++;
     const t = tmdb[it.id];
     const rt = t && t.tmdbId && tmdbMovie[t.tmdbId] ? tmdbMovie[t.tmdbId].rt : null;
-    if (rt){ fMin += rt; addMonth(state[it.id] && state[it.id].at, rt); } else fNoRt++;
+    if (rt){ fMin += rt; addMonth(dateVue(it.id), rt); } else fNoRt++;
   }
   for (const c of custom){
     if (c.wish || !(c.cat === 'films' || c.cat === 'animeMovies') || !flags(c).vu) continue;
     fSeen++;
     const md = movieMeta(c);
-    if (md && md.rt){ fMin += md.rt; addMonth(state[c.id] && state[c.id].at, md.rt); } else fNoRt++;
+    if (md && md.rt){ fMin += md.rt; addMonth(dateVue(c.id), md.rt); } else fNoRt++;
   }
   for (const id of Object.keys(state)){
     if (!id.startsWith('tm-') || !state[id].vu) continue;
     fSeen++;
     const md = tmdbMovie[id.slice(3)];
-    if (md && md.rt){ fMin += md.rt; addMonth(state[id].at, md.rt); } else fNoRt++;
+    if (md && md.rt){ fMin += md.rt; addMonth(dateVue(id), md.rt); } else fNoRt++;
   }
   // séries
   let eSeen = 0, eMin = 0, eNoRt = 0;
@@ -4950,7 +5094,7 @@ function renderStatsTab(){
       for (const it of g.items){
         if (it.bonus || it.upcoming || !isSeen(it.id)) continue;
         n++;
-        if (it.rt){ min += it.rt; addMonth(state[it.id].at, it.rt); } else eNoRt++;
+        if (it.rt){ min += it.rt; addMonth(dateVue(it.id), it.rt); } else eNoRt++;
       }
     }
     eSeen += n; eMin += min;
@@ -4962,7 +5106,7 @@ function renderStatsTab(){
     const vsh = getShow(c.id);
     if (!vsh || !tvDataFor(vsh)) continue;
     let n = 0, min = 0;
-    for (const g of showView(vsh).groups) if (g.counts) for (const it of g.items) if (!it.bonus && !it.upcoming && isSeen(it.id)){ n++; if (it.rt) min += it.rt; else eNoRt++; }
+    for (const g of showView(vsh).groups) if (g.counts) for (const it of g.items) if (!it.bonus && !it.upcoming && isSeen(it.id)){ n++; if (it.rt){ min += it.rt; addMonth(dateVue(it.id), it.rt); } else eNoRt++; }
     eSeen += n; eMin += min;
     if (n) perShow.push({name: c.title + ' (hors disque)', n, min});
   }
@@ -5047,9 +5191,10 @@ function renderStatsTab(){
   if (newest) rec.push(['Le plus récent', esc(newest.title), String(newest.year)]);
   const years = new Map(); for (const f of seenFilms) if (f.year) years.set(f.year, (years.get(f.year) || 0) + 1);
   const bestYear = [...years.entries()].sort((x, y) => y[1] - x[1] || y[0] - x[0])[0];
-  if (bestYear) rec.push(['Ton année préférée', String(bestYear[0]), bestYear[1] + ' films vus']);
-  const done = catalog.shows.map(sh => ({sh, p: showProgress(sh)})).filter(x => x.p.total && x.p.seen === x.p.total);
-  const bigDone = done.map(x => ({name: x.sh.name, min: (perShow.find(y => y.name === x.sh.name) || {}).min || 0, n: x.p.total})).sort((x, y) => y.min - x.min || y.n - x.n)[0];
+  if (bestYear) rec.push(['Ton année préférée', String(bestYear[0]), bestYear[1] + (bestYear[1] > 1 ? ' films vus' : ' film vu')]);
+  const horsDisque = custom.filter(c => !c.wish && (c.cat === 'series' || c.cat === 'animeShows')).map(c => getShow(c.id)).filter(v => v && tvDataFor(v));
+  const done = catalog.shows.concat(horsDisque).map(sh => ({sh, p: showProgress(sh)})).filter(x => x.p.total && x.p.seen === x.p.total);
+  const bigDone = done.map(x => ({name: x.sh.name, min: (perShow.find(y => y.name === x.sh.name + (x.sh.virtual ? ' (hors disque)' : '')) || {}).min || 0, n: x.p.total})).sort((x, y) => y.min - x.min || y.n - x.n)[0];
   if (bigDone) rec.push(['Plus longue série terminée', esc(bigDone.name), bigDone.min ? fmtHoursShort(bigDone.min) : bigDone.n + ' épisodes']);
   const best = perShow[0];
   if (best) rec.push(['Ta série la plus regardée', esc(best.name), fmtHoursShort(best.min) || best.n + ' ép.']);
@@ -5060,17 +5205,17 @@ function renderStatsTab(){
   const now = new Date();
   for (let i = 11; i >= 0; i--){ const d = new Date(now.getFullYear(), now.getMonth() - i, 1); monthKeys.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')); }
   const maxMonth = Math.max(1, ...monthKeys.map(k => months[k] || 0));
-  const monthName = k => new Date(k + '-01').toLocaleDateString('fr-FR', {month: 'short', year: '2-digit'});
+  const monthName = k => new Date(k + '-01T12:00:00').toLocaleDateString('fr-FR', {month: 'short'});
   const monthsWithData = monthKeys.filter(k => months[k]).length;
   const monthHTML = monthsWithData >= 2 ? `<div class="group"><h2>Par mois <span class="count">12 derniers mois</span></h2>
     <div class="cols">${monthKeys.map(k => `<div class="col"><span class="col-n">${months[k] ? Math.round(months[k] / 60) + ' h' : ''}</span><span class="col-bar" style="height:${months[k] ? Math.max(4, Math.round(110 * months[k] / maxMonth)) : 2}px"></span><span class="col-l">${esc(monthName(k))}</span></div>`).join('')}</div>
   </div>` : `<div class="hint" style="margin:14px 0;">📅 Le graphique « par mois » apparaîtra quand tu auras coché des titres sur au moins 2 mois différents (la date est notée quand tu coches « vu »).</div>`;
 
   const noRt = fNoRt + eNoRt;
-  return anneeHTML(months) + `<div class="stats-grid">
+  return anneeHTML(months, dateVue) + `<div class="stats-grid">
     <div class="stat-box"><div class="stat-label">Temps total devant l'écran</div><div class="stat-big">${fmtDuration(fMin + eMin)}</div></div>
-    <div class="stat-box"><div class="stat-label">Films</div><div class="stat-big">${fmtDuration(fMin)}</div><div class="count">${fSeen} films vus</div></div>
-    <div class="stat-box"><div class="stat-label">Séries et animes</div><div class="stat-big">${fmtDuration(eMin)}</div><div class="count">${eSeen} épisodes vus</div></div>
+    <div class="stat-box"><div class="stat-label">Films</div><div class="stat-big">${fmtDuration(fMin)}</div><div class="count">${fSeen} film${fSeen > 1 ? 's' : ''} vu${fSeen > 1 ? 's' : ''}</div></div>
+    <div class="stat-box"><div class="stat-label">Séries et animes</div><div class="stat-big">${fmtDuration(eMin)}</div><div class="count">${eSeen} épisode${eSeen > 1 ? 's' : ''} vu${eSeen > 1 ? 's' : ''}</div></div>
     <div class="stat-box"><div class="stat-label">Encore à voir sur ton disque</div><div class="stat-big">${fmtDuration(leftMin)}</div><div class="count">${leftFilms} films · ${leftEps} épisodes</div></div>
   </div>
   ${diskBox()}
@@ -5370,7 +5515,7 @@ function migrateGhosts(){
   if (gone.length){
     custom = custom.filter(c => !gone.includes(c));
     lsSet(KEYS.custom, custom);
-    toast('Arrivé(s) sur ton disque, retiré(s) de ta liste d\'envies : ' + gone.map(g => g.title).join(', '), 8000);
+    toast('Arrivé(s) sur ton disque, retiré(s) de ta liste : ' + gone.map(g => g.title).join(', '), 8000);
     changed = true;
   }
   const arrived = [];
@@ -5943,7 +6088,7 @@ function discCard(r, opts){
   const icon = r.k === 'tv' ? (anime ? ICONS.animes : ICONS.series) : (anime ? ICONS.animeMovies : ICONS.films);
   const acts = opts.status ? `<div class="disc-status">${esc(opts.status)}</div>` : opts.noActs ? '' : `<div class="toggles">
       ${opts.upcoming ? '' : '<div class="toggle" data-dact="seen" title="Je l\'ai déjà vu">✓<span> Déjà vu</span></div>'}
-      <div class="toggle" data-dact="wish" title="Ajouter à ma liste d'envies">♥<span> Envie</span></div>
+      <div class="toggle" data-dact="wish" title="Ajouter à ma liste">♥<span> Ma liste</span></div>
       ${opts.noHide ? '' : '<div class="toggle" data-dact="hide" title="Pas pour moi : ne plus le proposer">✕</div>'}</div>`;
   return `<div class="card disc-card" data-dk="${esc(key)}"${opts.show ? ` data-dshow="${esc(opts.show)}"` : ''}>
     <div class="cover" style="--h:${h}" data-dopen="1" title="Voir le résumé">
@@ -6197,7 +6342,8 @@ function discMarkSeen(r){
 // clic sur l'affiche d'une série dans Découvrir : sa fiche avec les saisons, sans rien ajouter tant que rien n'est coché
 function openSeriesPreview(r){
   const id = `seen-tv-${r.id}`;
-  if (custom.some(x => x.id === id)){ openShow(id); return; }
+  const chez = trouverTmdb('tv', r.id);
+  if (chez && (showById.has(chez) || isVirtualShow(chez))){ openShow(chez); return; }
   const anime = slimIsAnime(r);
   previewShow = {id, r, cat: anime ? 'animes' : 'series', hadTmdb: !!tmdb[id]};
   if (!tmdb[id]) tmdb[id] = {tmdbId: r.id, type: 'tv', poster: r.p, year: r.y, title: r.t, overview: r.o || '', manual: true, at: Date.now()};
@@ -6227,15 +6373,16 @@ function discHide(r){
 }
 function discAct(act, r){
   if (act === 'seen') discMarkSeen(r);
-  else if (act === 'wish'){ addWish(r.k, {tmdbId: r.id, title: r.t, year: r.y, poster: r.p, type: r.k, overview: r.o || ''}); render(); }
+  else if (act === 'wish'){ listeTmdb(r.k, {tmdbId: r.id, title: r.t, year: r.y, poster: r.p, type: r.k, overview: r.o || ''}); render(); }
   else if (act === 'hide') discHide(r);
 }
 function openDiscDetail(r, card){
-  const tog = card && card.querySelector('.toggles'), pas = !!(r.d && r.d > TODAY), x0 = extras.get('movie-' + r.id);
-  const kn = knownTitles(), deja = isKnown(kn, r);
-  const boutons = card ? !!tog : !deja;
+  const tog = card && card.querySelector('.toggles'), pas = r.d ? r.d > TODAY : +r.y > +TODAY.slice(0, 4), x0 = extras.get('movie-' + r.id);
+  const chez = trouverTmdb('movie', r.id);
+  if (chez){ openFilmDetail(chez); return; }   // déjà chez toi : sa vraie fiche, avec tous ses boutons
+  const vu = isSeen('tm-' + r.id);
   const ov = document.createElement('div');
-  ov.className = 'overlay'; ov.style.zIndex = 140;
+  ov.className = 'overlay fiche'; ov.style.zIndex = 140;
   const tete = bd => bd ? ficheImg({backdrop: bd}) : '';
   ov.innerHTML = `<div class="modal has-hero${x0 && x0.bd ? ' avec-image' : ''}"><div class="hero-bg"></div>${tete(x0 && x0.bd)}
     <button class="close" title="Fermer">✕</button>
@@ -6246,7 +6393,7 @@ function openDiscDetail(r, card){
         <div class="dd-meta">${esc(r.y || '')}</div>
         ${pas ? `<div class="dd-date">Sortie le ${esc(fmtDate(r.d))} (${esc(countdown(r.d))})</div>` : ''}
         <div class="overview synopsis">${esc(r.o || 'Pas de résumé disponible.')}</div>
-        <div class="detail-acts big">${boutons ? `${pas ? '' : '<button class="btn" data-dact="seen">✓ Je l\'ai vu</button>'}<button class="btn${pas ? '' : ' ghost'}" data-dact="wish">♥ Ma liste</button>` : ''}</div>
+        <div class="detail-acts big">${pas ? '' : vu ? '<span class="btn ghost is-vu">✓ Vu</span>' : '<button class="btn" data-dact="seen">✓ Je l\'ai vu</button>'}<button class="btn${pas ? '' : ' ghost'}" data-dact="wish">♥ Ma liste</button></div>
         ${tog && tog.querySelector('[data-dact=hide]') ? '<button class="link-btn dd-non" data-dact="hide">Ne plus me le proposer</button>' : ''}
       </div>
     </div></div>`;
@@ -6265,7 +6412,11 @@ function openDiscDetail(r, card){
   ov.addEventListener('click', e => {
     if (e.target === ov || e.target.classList.contains('close')){ ov.remove(); return; }
     const a = e.target.closest('[data-dact]');
-    if (a){ ov.remove(); discAct(a.dataset.dact, r); }
+    if (!a) return;
+    discAct(a.dataset.dact, r);
+    const id = a.dataset.dact !== 'hide' && trouverTmdb('movie', r.id);
+    if (id) openFilmDetail(id);   // la fiche reste ouverte, avec le bouton allumé
+    ov.remove();
   });
 }
 async function runDiscSearch(q){
@@ -6343,11 +6494,14 @@ document.getElementById('content').addEventListener('click', e => {
   if (act === 'possede' || act === 'vu'){
     const it = findItem(id);
     if (!it) return;
+    if (act === 'vu' && it.wish && (it.kind === 'tv' || it.cat === 'series' || it.cat === 'animeShows')){ openFilmDetail(id); return; }   // une série se coche par épisode, dans sa fiche
+    const avant = {wish: !!it.wish, liste: dansListe(id) ? state[id].liste : 0};
     setFlag(id, act, !flags(it)[act]);
     if (act === 'vu' && it.ghost && !state[id].vu) delete state[id];
     if (act === 'vu' && it.ghost && state[id] && state[id].vu && tmdbKey() && !tmdbMovie[it.tmdbId]) syncDetails();
     lsSet(KEYS.state, state);
-    if (act === 'vu' && flags(it).vu && !it.ghost) annulable(id, stripYear(dispTitle(it)));
+    if (act === 'vu' && flags(it).vu && !it.ghost) annulable(id, stripYear(dispTitle(it)), avant);
+    if (currentTab === 'manquants'){ render(); return; }
     refreshCard(id); return;
   }
   if (act === 'poster'){
@@ -6378,10 +6532,15 @@ document.getElementById('content').addEventListener('click', e => {
     setTimeout(render, 650);   // le temps de voir la coche, puis l'épisode suivant prend sa place
     return;
   }
+  if (act === 'liste'){
+    const it = findItem(id);
+    if (it && it.wish) toggleWish(it.kind || 'movie', it); else if (it) basculerListe(id, stripYear(dispTitle(it)));
+    render(); return;
+  }
   if (act === 'wish-add'){ openWishSearch(); return; }
   if (act === 'wish'){
     const g = findItem(id);
-    if (g && g.ghost) toggleWish('movie', {tmdbId: g.tmdbId, title: g.title, year: g.year, poster: g.poster, type: 'movie', overview: ''});
+    if (g && g.ghost) listeTmdb('movie', {tmdbId: g.tmdbId, title: g.title, year: g.year, poster: g.poster, type: 'movie', overview: ''});
     render(); return;
   }
   if (act === 'delete'){
@@ -6656,8 +6815,8 @@ document.getElementById('importFile').addEventListener('change', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  if (document.getElementById('filmOverlay')) closeFilmDetail();
-  else if (openShowId) closeShow();
+  const l = document.querySelectorAll('body > .overlay'), haut = l[l.length - 1];   // celle du dessus seulement
+  if (haut && haut.matches('.fiche, .perso, #moisOverlay, #choixOverlay')) closeOverlay(haut);
 });
 
 // films de saga cochés « déjà vu » avec l'ancienne méthode : on en fait de vraies cartes « vu, pas sur le disque »
@@ -6726,7 +6885,7 @@ new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) i
   .observe(document.body, {childList: true});
 cachesReady.then(() => { loadDiskMap().catch(() => {}); syncVotesSoon(8000); setTimeout(() => saveNotifPlan(), 5000);
   invalidateViews();
-  migrateSeenGhosts();
+  migrateSeenGhosts(); rangerEnviesVues();
   fixWrongRefs();
   fixAutoCheckedSeries();
   fixAnimeCats();
