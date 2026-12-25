@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-FyX4BQjc/HfGMbsi+rXRoO+th0zQfDnfiEQlQpjVX9U=' 'sha256-Tp2Yi1kFTVdIshH3Lc9mNSvdMaSRR0PJCVj110CCkBU=' 'sha256-cRfqFC+5dpch5TfiDDC/0+fJU6xSZg4UIRLDbqVpRgE=' 'sha256-gmkXWok4uwqRnfN28/ceFom0sASqAfpMaKIPaJfAzQM=' 'sha256-gxVAiKgewQ2tyM47LbrX3MWoaXH+SVObA23XrJWFZDM=' 'sha256-h2ZtjEhsPFz53ypIfKTuJ4haZHdhgLZNJPWsvzcFRQA=' 'sha256-tWJ0p+Ut70eWXoSvcw4opukcpibi4jpM0wNUz7NLDvw=' 'sha256-wXIEqbOuh3xnAcABRTYPQ7CS73DJHfkxmUh9lE9C/is=' 'sha256-xwNW7uz634q1alju16oN/3CT/GRK5QQ3xdVNgFX3LhQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.tmdb.org; font-src 'self'; connect-src 'self' https://api.themoviedb.org https://image.tmdb.org https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Tp2Yi1kFTVdIshH3Lc9mNSvdMaSRR0PJCVj110CCkBU=' 'sha256-cRfqFC+5dpch5TfiDDC/0+fJU6xSZg4UIRLDbqVpRgE=' 'sha256-gmkXWok4uwqRnfN28/ceFom0sASqAfpMaKIPaJfAzQM=' 'sha256-gxVAiKgewQ2tyM47LbrX3MWoaXH+SVObA23XrJWFZDM=' 'sha256-h2ZtjEhsPFz53ypIfKTuJ4haZHdhgLZNJPWsvzcFRQA=' 'sha256-tWJ0p+Ut70eWXoSvcw4opukcpibi4jpM0wNUz7NLDvw=' 'sha256-w4mw9aPsgTeyCactU3BsnXt7LsWKycsRZPbzZX8Azm8=' 'sha256-wXIEqbOuh3xnAcABRTYPQ7CS73DJHfkxmUh9lE9C/is=' 'sha256-xwNW7uz634q1alju16oN/3CT/GRK5QQ3xdVNgFX3LhQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.tmdb.org; font-src 'self'; connect-src 'self' https://api.themoviedb.org https://image.tmdb.org https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lost in Frames · tes films, séries et animes</title>
 <meta name="description" content="Appli gratuite pour suivre tes films, séries et animes : ce que tu as vu, l'épisode où tu en es, les prochaines sorties. Tout reste sur ton appareil, sans pub.">
@@ -1063,7 +1063,7 @@
 <footer>
   <nav class="liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="https://lostbutfree.github.io/suivre/" target="_blank" rel="noopener">Être prévenu</a><a href="https://lostbutfree.github.io/vie-privee/" target="_blank" rel="noopener">Vie privée</a></nav>
   <nav class="espaces" aria-label="Les trois espaces"><a data-hub="" href="https://lostbutfree.github.io/"><img src="icons/pied-lost-but-free.webp" alt="" width="18" height="18">Lost but Free</a><a href="./" aria-current="page"><img src="icons/pied-lost-in-frames.webp" alt="" width="18" height="18">Lost in Frames</a><a data-hub="radio/" href="https://lostbutfree.github.io/radio/"><img src="icons/pied-lost-in-waves.webp" alt="" width="18" height="18">Lost in Waves</a></nav>
-  Made with ♥ by Tito <span title="Version de l'app">(v2.2.7.1)</span>
+  Made with ♥ by Tito <span title="Version de l'app">(v2.2.7.2)</span>
   <p class="origine">Affiches et informations : <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.</p>
 </footer>
 </div>
@@ -1599,7 +1599,7 @@ root.ScanLogic = EXPORTS;
    Le test a sa propre base Firebase et son propre stockage dans le navigateur : rien ne s'y mélange avec la prod. */
 const LIF_ENV = 'prod';
 const LIF_FIREBASE = null;
-const LIF_VERSION = 'v2.2.7.1';   // numéro affiché en pied de page, à changer dans build.py
+const LIF_VERSION = 'v2.2.7.2';   // numéro affiché en pied de page, à changer dans build.py
 const lifNom = n => LIF_ENV === 'test' ? n + '-test' : n;
 // affiche introuvable : on la retire (remplace un « onerror » en ligne, interdit par la protection CSP)
 document.addEventListener('error', e => { const t = e.target; if (t && t.hasAttribute && t.hasAttribute('data-retirer-si-erreur')) t.remove(); }, true);
