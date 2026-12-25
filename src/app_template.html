@@ -795,7 +795,7 @@ __ROBOTS__<link rel="canonical" href="https://lostinframes.github.io/">
   .fiche .show-head h2{margin:0; padding-right:30px; font-size:clamp(28px, 3.4vw, 42px); line-height:1.08; text-wrap:balance;}
   .fi-accroche{margin-top:-4px; color:var(--soft); font-size:15px;} .fi-accroche:empty{display:none;}
   .fi-infos{display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; color:var(--soft);} .fi-infos > :empty{display:none;}
-  .fi-note{padding:3px 9px; border-radius:7px; background:var(--gold); color:var(--on-gold); font-size:12.5px; font-weight:700; font-variant-numeric:tabular-nums;}
+  .fi-note{white-space:nowrap; padding:3px 9px; border-radius:7px; background:var(--gold); color:var(--on-gold); font-size:12.5px; font-weight:700; font-variant-numeric:tabular-nums;}
   .fiche .overview{max-width:74ch; max-height:none; overflow:visible; font-size:14.5px; line-height:1.6;}
   .fiche .overview.court{display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; cursor:pointer;}
   .fi-actes{display:flex; flex-wrap:wrap; align-items:center; gap:9px; margin-top:3px;} .fi-actes .btn{min-height:42px; padding:0 18px; border-radius:12px; font-size:14px;} .fi-actes .rond-btn{width:42px; height:42px; border-radius:12px;}
@@ -1683,14 +1683,14 @@ async function fillCommunity(root){
     }
     const fol = r.followers ? `<span class="count">${r.followers} ${r.followers > 1 ? 'personnes suivent' : 'personne suit'} · </span>` : '';
     const seen = r.seen ? `<span class="count">${r.seen} ${r.seen > 1 ? 'l\u2019ont vu' : 'l\u2019a vu'} · </span>` : '';
-    el.innerHTML = `<span class="count">Communauté :</span> ${fol}${seen}` + (r.count ? `<b class="c-avg">★ ${r.avg.toLocaleString('fr-FR', {maximumFractionDigits: 1})}</b> <span class="count">· ${r.count} avis</span>`
+    el.innerHTML = `<span class="count">Membres de Lost in Frames :</span> ${fol}${seen}` + (r.count ? `<b class="c-avg">★ ${r.avg.toLocaleString('fr-FR', {maximumFractionDigits: 1})}</b> <span class="count">· ${r.count} avis</span>`
       : '<span class="count">pas encore d\u2019avis</span>');
   }
 }
 function communityHTML(id){
   const k = ratingKeyOf(id);
   if (!k || !window.LIFAccount || !LIFAccount.session() || navigator.onLine === false) return '';
-  return `<div class="community" data-crating="${esc(k)}"><span class="count">Communauté : …</span></div>`;
+  return `<div class="community" data-crating="${esc(k)}"><span class="count">Membres de Lost in Frames : …</span></div>`;
 }
 function repliquesHTML(id){
   const k = ratingKeyOf(id);
@@ -2544,7 +2544,7 @@ async function chargerExtra(k, id){
 // ---------- Morceaux communs aux trois fiches (film, série, titre de Découvrir) ----------
 const ANTI_SPOIL = 'lif_anti_spoil';   // « 0 » : les résumés des épisodes pas encore vus restent lisibles
 function antiSpoil(){ return KV.getItem(ANTI_SPOIL) !== '0'; }
-function noteTmdb(v){ return v ? `★ ${(+v).toLocaleString('fr-FR', {minimumFractionDigits: 1, maximumFractionDigits: 1})}` : ''; }
+function noteTmdb(v){ return v ? `Note internet ★ ${(+v).toLocaleString('fr-FR', {minimumFractionDigits: 1, maximumFractionDigits: 1})}/10` : ''; }
 function resumeHTML(txt, en, cls){ return txt ? `<div class="overview court${cls ? ' ' + cls : ''}">${en ? '<span class="tag">EN</span> ' : ''}${esc(txt)}</div>` : ''; }
 function boutonListe(on, act){ return `<button class="rond-btn${on ? ' is-wish' : ''}" ${act} aria-pressed="${on}" title="${on ? 'Dans ma liste' : 'Ajouter à ma liste'}" aria-label="Ma liste">♥</button>`; }
 function boutonOptions(ouvert){ return `<button class="rond-btn points" data-options aria-expanded="${ouvert}" title="Options" aria-label="Options">⋯</button>`; }
@@ -3096,7 +3096,7 @@ function renderShowPanel(){
       <div class="meta">
         <h2>${titreFiche(sh.name)}</h2>
         <div class="fi-accroche"></div>
-        <div class="fi-infos"><span class="fi-note" title="Note des spectateurs sur TMDB"></span>${(n => n ? `<span>${n} saison${n > 1 ? 's' : ''} · ${p.total + p.upcoming} épisodes</span>` : '')(v.groups.filter(g => g.counts).length)}${t.year ? `<span>${esc(t.year)}</span>` : ''}<span class="fi-genres"></span></div>
+        <div class="fi-infos"><span class="fi-note" title="Moyenne des votes du public sur TMDB, pas ta note"></span>${(n => n ? `<span>${n} saison${n > 1 ? 's' : ''} · ${p.total + p.upcoming} épisodes</span>` : '')(v.groups.filter(g => g.counts).length)}${t.year ? `<span>${esc(t.year)}</span>` : ''}<span class="fi-genres"></span></div>
         ${resumeHTML(t.overview || (tvd && tvd.tv.ov), tvd && !t.overview && tvd.tv.ovEn)}
         ${tvd && tvd.tv.creators && tvd.tv.creators.length ? `<div><span class="count">Créée par</span> ${tvd.tv.creators.map(motCle).join(', ')}</div>` : ''}
         <div class="fi-actes">
@@ -4958,7 +4958,7 @@ function renderFilmDetail(){
       <div class="meta">
         <h2>${titreFiche(stripYear(title))}</h2>
         <div class="fi-accroche"></div>
-        <div class="fi-infos"><span class="fi-note" title="Note des spectateurs sur TMDB">${noteTmdb(md && md.vote)}</span>${[year ? motCle(year) : '', md && md.rt ? duree(md.rt) : '', md && md.genres ? md.genres.map(g => motCle(g)).join(', ') : ''].filter(Boolean).map(x => `<span>${x}</span>`).join('')}</div>
+        <div class="fi-infos"><span class="fi-note" title="Moyenne des votes du public sur TMDB, pas ta note">${noteTmdb(md && md.vote)}</span>${[year ? motCle(year) : '', md && md.rt ? duree(md.rt) : '', md && md.genres ? md.genres.map(g => motCle(g)).join(', ') : ''].filter(Boolean).map(x => `<span>${x}</span>`).join('')}</div>
         ${resumeHTML((md && md.overview) || t.overview, md && md.overview && md.ovEn, 'synopsis')}
         ${md && md.director && md.director.length ? `<div><span class="count">Réalisé par</span> ${md.director.map(motCle).join(', ')}</div>` : ''}
         ${md && md.cast && md.cast.length ? `<div class="avec-texte"><span class="count">Avec</span> ${esc(md.cast.join(', '))}</div>` : ''}
@@ -6681,7 +6681,7 @@ function openDiscDetail(r, card){
       <div class="meta">
         <h2>${titreFiche(r.t)}</h2>
         <div class="fi-accroche"></div>
-        <div class="fi-infos"><span class="fi-note" title="Note des spectateurs sur TMDB"></span><span class="dd-meta">${esc(r.y || '')}</span><span class="fi-genres"></span></div>
+        <div class="fi-infos"><span class="fi-note" title="Moyenne des votes du public sur TMDB, pas ta note"></span><span class="dd-meta">${esc(r.y || '')}</span><span class="fi-genres"></span></div>
         ${pas ? `<div class="dd-date">Sortie le ${esc(fmtDate(r.d))} (${esc(countdown(r.d))})</div>` : ''}
         <div class="overview court synopsis">${esc(r.o || 'Pas de résumé disponible.')}</div>
         <div class="fi-actes">${pas ? '' : vu ? '<span class="btn ghost is-vu">✓ Vu</span>' : '<button class="btn" data-dact="seen">✓ Je l\'ai vu</button>'}${pas ? '<button class="btn" data-dact="wish">♥ Ma liste</button>' : boutonListe(false, 'data-dact="wish"')}</div>
