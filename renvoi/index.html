@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+__CSP__
+__ROBOTS__<title>Lost in Frames a déménagé</title>
+<link rel="canonical" href="__NOUVELLE__">
+<meta name="theme-color" content="#12100e">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+@font-face{font-family:Fraunces; src:url(polices/fraunces-latin.woff2) format('woff2'); font-weight:100 900; font-display:swap;}
+*{box-sizing:border-box;}
+body{margin:0; min-height:100vh; min-height:100dvh; display:grid; place-items:center; padding:24px; background:#12100e; color:#f3ead9; font:17px/1.5 Fraunces,Georgia,serif;}
+main{width:100%; max-width:440px; text-align:center;}
+main[hidden], [hidden]{display:none !important;}
+img{width:112px; height:112px; border-radius:26px;}
+h1{margin:18px 0 6px; font-size:30px; line-height:1.15;}
+p{margin:0 0 20px; color:#c9bda8;}
+.btn{display:block; width:100%; margin:0 0 12px; padding:14px 18px; border-radius:14px; border:1px solid #4a3a26; background:#1c1712; color:#f3ead9; font:inherit; font-weight:600; text-decoration:none; cursor:pointer;}
+.btn.or{background:#e58e26; border-color:#e58e26; color:#12100e;}
+.btn:focus-visible{outline:3px solid #f0b443; outline-offset:3px;}
+ol{margin:0 0 20px; padding-left:22px; text-align:left; color:#c9bda8;}
+#etat{min-height:1.5em; font-size:15px;}
+</style>
+</head>
+<body>
+<main id="page" hidden>
+  <img src="icons/icon-192.png" alt="">
+  <h1>Lost in Frames a déménagé</h1>
+  <div id="compte" hidden>
+    <p>Tout ce que tu as coché t'attend à la nouvelle adresse. Connecte-toi avec le même compte.</p>
+    <a class="btn or aller" href="__NOUVELLE__">Ouvrir Lost in Frames</a>
+    <button class="btn" type="button" data-fichier>Garder une copie de mes données</button>
+  </div>
+  <div id="sans" hidden>
+    <p>Tes titres sont gardés sur cet appareil. Emmène-les avec toi :</p>
+    <ol><li>Télécharge ton fichier.</li><li>Ouvre la nouvelle adresse.</li><li>Dans Réglages, touche « Importer » et choisis ce fichier.</li></ol>
+    <button class="btn or" type="button" data-fichier>Télécharger mon fichier</button>
+    <a class="btn aller" href="__NOUVELLE__">Ouvrir la nouvelle adresse</a>
+  </div>
+  <p id="etat" role="status"></p>
+</main>
+<noscript><p>Lost in Frames a déménagé : <a href="__NOUVELLE__" style="color:#e58e26">ouvrir la nouvelle adresse</a>.</p></noscript>
+<script>
+(function(){
+  "use strict";
+  const NOUVELLE = '__NOUVELLE__', SUF = '__SUFFIXE__', FAIT = 'lif_renvoi' + SUF;
+  const $ = id => document.getElementById(id);
+  // lit tout un magasin, sans jamais créer la base si elle n'existe pas
+  function lire(base, magasin){
+    return new Promise(res => {
+      const r = indexedDB.open(base), out = {};
+      r.onupgradeneeded = () => r.transaction.abort();
+      r.onerror = e => { e.preventDefault(); res(out); };
+      r.onsuccess = () => {
+        const d = r.result;
+        if (!d.objectStoreNames.contains(magasin)){ d.close(); return res(out); }
+        const c = d.transaction(magasin).objectStore(magasin).openCursor();
+        c.onsuccess = () => { const x = c.result; if (x){ out[x.key] = x.value; x.continue(); } else { d.close(); res(out); } };
+        c.onerror = () => { d.close(); res(null); };
+      };
+    });
+  }
+  async function donnees(){
+    const kv = await lire('lostinframes' + SUF, 'kv'), cache = await lire('mediatheque' + SUF, 'cache');
+    if (!kv || !cache) throw new Error('lecture impossible');
+    // tout premier stockage de l'app, jamais recopié si l'app n'a pas été rouverte depuis
+    if (!SUF && !kv.lif_kv_migrated) for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (k.startsWith('mediatheque_') && !(k in kv)) kv[k] = localStorage.getItem(k); }
+    const json = (k, def) => { try{ return kv[k] == null ? def : JSON.parse(kv[k]); }catch(e){ return def; } };
+    // les grosses fiches TMDB sont dans l'un ou l'autre des deux magasins
+    const gros = k => Object.assign({}, json(k, {}), cache[k] || {});
+    const reglages = {};
+    for (const k of __REGLAGES__) if (typeof kv[k] === 'string') reglages[k] = kv[k];
+    const p = {app: 'mediatheque', version: 5, exportedAt: new Date().toISOString(),
+      state: json('mediatheque_state_v1', {}), custom: json('mediatheque_custom_v1', []), overrides: json('mediatheque_overrides_v1', {}),
+      tmdb: gros('mediatheque_tmdb_v1'), addedAt: json('mediatheque_added_v1', {}), catalog: json('mediatheque_catalog_v3', null),
+      tmdbTv: gros('mediatheque_tmdb_tv_v1'), tmdbMovie: gros('mediatheque_tmdb_movie_v1'), tmdbColl: gros('mediatheque_tmdb_coll_v1'),
+      animeMeta: json('lif_anime_meta_v1', {}), anneesConnues: json('lif_known_years', {}), reglages};
+    const c = p.catalog || {};
+    return {p, compte: !!json('lif_session', null), vide: !Object.keys(p.state).length && !p.custom.length && !(c.films || []).length && !(c.shows || []).length};
+  }
+  let d = null;
+  function telecharger(){
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(d.p)], {type: 'application/json'}));
+    a.download = 'mediatheque-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    $('etat').textContent = 'Fichier enregistré dans tes téléchargements.';
+  }
+  document.querySelectorAll('[data-fichier]').forEach(b => { b.onclick = telecharger; });
+  // une fois passé par ici, l'ancienne adresse mène tout droit à la nouvelle (#donnees : revoir cette page)
+  document.querySelectorAll('.aller').forEach(a => a.addEventListener('click', () => { try{ localStorage.setItem(FAIT, '1'); }catch(e){} }));
+  function montrer(){ $('page').hidden = false; }
+  (async () => {
+    if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
+    let fait = null; try{ fait = localStorage.getItem(FAIT); }catch(e){}
+    if (fait && location.hash !== '#donnees') return location.replace(NOUVELLE);
+    try{ d = await donnees(); }
+    catch(e){ $('compte').hidden = false; $('compte').querySelector('button').hidden = true; $('etat').textContent = 'Les données de cet appareil n\'ont pas pu être lues.'; return montrer(); }
+    if (d.vide) return location.replace(NOUVELLE);
+    $(d.compte ? 'compte' : 'sans').hidden = false; montrer();
+  })();
+})();
+</script>
+</body>
+</html>
