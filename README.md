@@ -1,3 +1,9 @@
+# Lost in Frames · ancienne adresse
+
+**L'app a déménagé** dans le site Lost but Free (dossier `source-lost-in-frames/` du dépôt du site).
+Ce dépôt ne publie plus que la page de renvoi (`renvoi/`, assemblée par `build.py`). Elle propose un fichier avec toutes les données gardées
+sur l'appareil, pour les personnes sans compte. La suite de ce document décrit l'ancien code, gardé pour mémoire.
+
 # Lost in Frames · code de départ (= Ma Médiathèque V2.1, 20/12/2026)
 
 Ce dossier contient le code de « Ma Médiathèque » tel qu'il tourne chez son premier utilisateur, **sans aucune donnée personnelle**.

@@ -1,3 +1,2 @@
 User-agent: *
 Disallow: /dev/
-Sitemap: https://lostinframes.github.io/sitemap.xml
